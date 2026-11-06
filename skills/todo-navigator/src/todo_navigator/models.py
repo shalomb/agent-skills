@@ -27,6 +27,7 @@ class Task:
     created: str = ""
     goal: str = ""
     scope: str = ""
+    worktree: str = ""
 
     @property
     def wsjf_score(self) -> float:
@@ -47,6 +48,8 @@ class Task:
             tags.append(f"goal: {self.goal}")
         if self.scope:
             tags.append(f"scope: {self.scope}")
+        if self.worktree:
+            tags.append(f"worktree: {self.worktree}")
         if self.wip:
             tags.append(f"wip: {self.wip}")
             if self.wip_since:

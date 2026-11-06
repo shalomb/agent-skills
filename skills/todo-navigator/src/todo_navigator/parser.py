@@ -149,7 +149,7 @@ def parse_todo_line(line: str, current_section: str = "") -> Optional[Task]:
                         wsjf_size = float(parts[1])
                     except ValueError:
                         pass
-            elif k in ("wip", "since", "done", "commit", "created", "goal", "scope"):
+            elif k in ("wip", "since", "done", "commit", "created", "goal", "scope", "worktree"):
                 extra[k] = v
 
     if not task_id:
@@ -172,6 +172,7 @@ def parse_todo_line(line: str, current_section: str = "") -> Optional[Task]:
         created=extra.get("created", ""),
         goal=extra.get("goal", ""),
         scope=extra.get("scope", ""),
+        worktree=extra.get("worktree", ""),
     )
 
 
