@@ -5,72 +5,25 @@ description: Build and sharpen a project's domain model. Use when discussing cod
 
 # Domain Modeling
 
-Customised from [mattpocock/skills](https://github.com/mattpocock/skills) (`skills/engineering/domain-modeling`).
+> **Base definition:** Inherits from Matt Pocock's `domain-modeling` skill, cached in `${XDG_CACHE_HOME:-~/.cache}/agent-skills/mattpocock/skills/engineering/domain-modeling/SKILL.md`. Run `make sync-upstream` to refresh upstream.
 
-Actively build and sharpen the project's domain model as you design. This is the *active* discipline: challenging terms, inventing edge-case scenarios, and writing the glossary and decisions down the moment they crystallise. (Merely *reading* `GLOSSARY.md` for vocabulary is not this skill: that's a one-line habit any skill can do. This skill is for when you're changing the model, not just consuming it.)
+Actively build and sharpen the project's domain model as you design. Read the upstream skill file above for the foundational rules on context file structure (`GLOSSARY.md`, `GLOSSARY-MAP.md`), challenging terms, sharpening fuzzy language, stress-testing concrete scenarios, and cross-referencing with code.
 
-## File structure
+## Local Overrides & Biases
 
-Most repos have a single context:
-
-```
-/
-├── GLOSSARY.md
-├── docs/
-│   └── adr/
-│       ├── 0001-event-sourced-orders.md
-│       └── 0002-postgres-for-write-model.md
-└── src/
-```
-
-If a `GLOSSARY-MAP.md` exists at the root, the repo has multiple contexts. The map points to where each one lives:
-
-```
-/
-├── GLOSSARY-MAP.md
-├── docs/
-│   └── adr/                          ← system-wide decisions
-├── src/
-│   ├── ordering/
-│   │   ├── GLOSSARY.md
-│   │   └── docs/adr/                 ← context-specific decisions
-│   └── billing/
-│       ├── GLOSSARY.md
-│       └── docs/adr/
-```
-
-Create files lazily: only when you have something to write. If no `GLOSSARY.md` exists, create one when the first term is resolved. If no `docs/adr/` exists, create it when the first ADR is needed.
-
-## During the session
-
-### Challenge against the glossary
-
-When the user uses a term that conflicts with the existing language in `GLOSSARY.md`, call it out immediately. "Your glossary defines 'cancellation' as X, but you seem to mean Y. Which is it?"
-
-### Sharpen fuzzy language
-
-When the user uses vague or overloaded terms, propose a precise canonical term. "You're saying 'account': do you mean the Customer or the User? Those are different things."
-
-### Discuss concrete scenarios
-
-When domain relationships are being discussed, stress-test them with specific scenarios. Invent scenarios that probe edge cases and force the user to be precise about the boundaries between concepts.
-
-### Cross-reference with code
-
-When the user states how something works, check whether the code agrees. If you find a contradiction, surface it: "Your code cancels entire Orders, but you just said partial cancellation is possible. Which is right?"
-
-### Update GLOSSARY.md inline
-
+### 1. Update GLOSSARY.md Inline
 When a term is resolved, update `GLOSSARY.md` right there. Don't batch these up: capture them as they happen. Use the format in [GLOSSARY-FORMAT.md](./references/GLOSSARY-FORMAT.md).
-
 `GLOSSARY.md` should be totally devoid of implementation details. Do not treat `GLOSSARY.md` as a spec, a scratch pad, or a repository for implementation decisions. It is a glossary and nothing else.
 
-### Offer ADRs sparingly (and enforce the `architecture-decision-records` skill)
+### 2. Mandatory Architecture Decision Records Guardrail
+Only offer to create an ADR when all three conditions from upstream are met:
+1. **Hard to reverse**: the cost of changing your mind later is meaningful.
+2. **Surprising without context**: a future reader will wonder "why did they do it this way?".
+3. **The result of a real trade-off**: there were genuine alternatives and you picked one for specific reasons.
 
-Only offer to create an ADR when all three are true:
+**STRICT ENFORCEMENT**: Before writing any ADR (including during `/grill-me`, `/plan`, or `design-thinking` sessions), you MUST load and enforce the `architecture-decision-records` skill (`SKILL.md` and `references/adr-template.md`). Every ADR must satisfy:
+- **The Decomposition Gate**: Exactly one single architectural decision per ADR (never a compound "God Decision").
+- **Prioritized Decision Drivers** and the standardized 8-row **Y-Statement**.
+- **Domain Quality Framework Alignment** and **Architectural Reification**.
+- **Multi-Criteria Comparison Matrix** evaluating discarded alternatives against the chosen option.
 
-1. **Hard to reverse**: the cost of changing your mind later is meaningful
-2. **Surprising without context**: a future reader will wonder "why did they do it this way?"
-3. **The result of a real trade-off**: there were genuine alternatives and you picked one for specific reasons
-
-If any of the three is missing, skip the ADR. Before writing any ADR (including during `/grill-me` or `design-thinking` sessions), load the `architecture-decision-records` skill (`SKILL.md` and `references/adr-template.md`) so the record enforces the **Decomposition Gate** (one single architectural decision per ADR — never a compound "God Decision"), prioritized `Decision Drivers`, the 8-row `Y-Statement`, `Domain Quality Framework Alignment`, `Architectural Reification`, and the `Multi-Criteria Comparison Matrix`.
