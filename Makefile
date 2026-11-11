@@ -24,7 +24,7 @@ if [ -d "$(2)" ] && [ ! -L "$(2)" ]; then mv "$(2)" "$(2).bak"; echo "  ! backed
 mkdir -p "$$(dirname "$(2)")"; ln -sfn "$(1)" "$(2)"; echo "  ✓ $(2) -> $(1)"
 endef
 
-.PHONY: help install uninstall status test
+.PHONY: help install uninstall status test sync-upstream
 
 help:
 	@echo "make install    Compile commands, then symlink skills and commands into every agent"
@@ -63,4 +63,8 @@ status:
 
 test:
 	@uv run python -m unittest tools/test_generate_commands.py 2>&1 | rg '^(Ran|OK|FAILED|ERROR|FAIL)'
+	@uv run python -m unittest tools/test_sync_upstream_skills.py 2>&1 | rg '^(Ran|OK|FAILED|ERROR|FAIL)'
 	@uv run tools/generate_commands.py --check
+
+sync-upstream:
+	@uv run tools/sync_upstream_skills.py
