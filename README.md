@@ -158,6 +158,12 @@ skill-name/
 - `SKILL.md` body: < 5000 tokens (activation)
 - `references/`: loaded only when needed
 
+### Layered Upstream Skills Pattern
+
+Several foundational skills (adapted from [Matt Pocock's skills](https://github.com/mattpocock/skills)) use a **layered reference pattern** rather than frozen in-tree snapshots:
+- Base upstream definitions are synced to `${XDG_CACHE_HOME:-~/.cache}/agent-skills/mattpocock/` via `make sync-upstream` (or automatically during `make install`).
+- Local `SKILL.md` files (such as `domain-modeling`, `codebase-design`, `to-tickets`, `wizard`, `teach`) reference the upstream base and declare strict local biases, conventions, and guardrails (e.g., ACP, TDD, ADR gates, and modern CLI tools) on top.
+
 ## Developing New Skills
 
 For guidance on creating your own skills, see [AGENTS.md](AGENTS.md) and the documentation:

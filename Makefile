@@ -27,12 +27,13 @@ endef
 .PHONY: help install uninstall status test sync-upstream
 
 help:
-	@echo "make install    Compile commands, then symlink skills and commands into every agent"
-	@echo "make uninstall  Remove those links and generated aliases"
-	@echo "make status     Show where each link points (flags stale ones)"
-	@echo "make test       Run generator unit tests and the commands.json drift check"
+	@echo "make install        Compile commands, symlink skills, and sync upstream skills"
+	@echo "make uninstall      Remove those links and generated aliases"
+	@echo "make status         Show where each link points (flags stale ones)"
+	@echo "make test           Run unit tests and drift checks"
+	@echo "make sync-upstream  Sync upstream skills (mattpocock) into XDG cache"
 
-install:
+install: sync-upstream
 	@uv run tools/generate_commands.py --install-antigravity "$(ALIAS_DIR)" | rg -v '^\s+[+~]|^Slash|^$$' || true
 	@echo "Linking skills -> $(SKILLS_SRC)"
 	@for t in $(SKILL_LINKS); do $(call link,$(SKILLS_SRC),$$t); done
