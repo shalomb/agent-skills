@@ -251,6 +251,7 @@ def generate_artifacts(
 
     expected_files: dict[Path, str] = {}
     expected_command_names: set[str] = set()
+    native_pi: list[Path] = []  # Pi files a native extension owns instead
 
     for cmd in data["commands"]:
         name = cmd["name"]
@@ -260,17 +261,25 @@ def generate_artifacts(
         claude_path = repo_dir / "commands" / "claude" / f"{name}.md"
         expected_files[claude_path] = render_claude_command(cmd)
 
-        # 2. Pi Extension
         pi_ext_path = repo_dir / "commands" / "pi" / "extensions" / f"{name}-command.ts"
+        pi_prompt_path = repo_dir / "commands" / "pi" / "prompts" / f"{name}.md"
+        if cmd.get("pi_extension", True) is False:
+            native_pi += [pi_ext_path, pi_prompt_path]
+            continue
+
+        # 2. Pi Extension
         expected_files[pi_ext_path] = render_pi_extension(cmd)
 
         # 3. Pi Prompt
-        pi_prompt_path = repo_dir / "commands" / "pi" / "prompts" / f"{name}.md"
         expected_files[pi_prompt_path] = render_pi_prompt(cmd)
 
     drift_detected = False
 
     if check:
+        for path in native_pi:
+            if path.exists():
+                print(f"❌ Generated Pi file shadows a native extension: {path.relative_to(repo_dir)}")
+                drift_detected = True
         for path, expected_content in expected_files.items():
             if not path.is_file():
                 print(f"❌ Missing artifact: {path.relative_to(repo_dir)}")
@@ -291,6 +300,11 @@ def generate_artifacts(
         return 0
 
     # Write mode
+    for path in native_pi:
+        if path.exists():
+            path.unlink()
+            print(f"  - Removed generated Pi file (native extension owns it): {path.relative_to(repo_dir)}")
+
     created_count = 0
     updated_count = 0
     unchanged_count = 0

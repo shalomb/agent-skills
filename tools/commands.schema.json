@@ -42,6 +42,10 @@
             "type": "boolean",
             "description": "Whether to generate an alias skill in skills/<name>/SKILL.md for Antigravity (default: true if name != skill)"
           },
+          "pi_extension": {
+            "type": "boolean",
+            "description": "Generate the Pi wrapper extension and prompt (default: true). Set false when a native Pi extension in ~/.pi/agent/extensions owns the command."
+          },
           "instructions": {
             "oneOf": [
               {

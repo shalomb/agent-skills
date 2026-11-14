@@ -192,6 +192,22 @@ class TestGenerateCommands(unittest.TestCase):
         self.assertEqual(res_resync, 0)
         self.assertEqual(generate_artifacts(config_path, self.repo_dir, check=True), 0)
 
+    def test_pi_extension_false_leaves_the_pi_command_to_a_native_extension(self) -> None:
+        cmd = {**self.valid_cmd, "pi_extension": False}
+        config_path = self.repo_dir / "commands.json"
+        config_path.write_text(json.dumps({"commands": [cmd]}), encoding="utf-8")
+        stale = self.repo_dir / "commands" / "pi" / "extensions" / "test-command.ts"
+        stale.parent.mkdir(parents=True, exist_ok=True)
+        stale.write_text("old wrapper", encoding="utf-8")
+        prompt = self.repo_dir / "commands" / "pi" / "prompts" / "test.md"
+        prompt.parent.mkdir(parents=True, exist_ok=True)
+        prompt.write_text("old prompt", encoding="utf-8")
+        self.assertEqual(generate_artifacts(config_path, self.repo_dir, check=False), 0)
+        self.assertFalse(stale.exists())
+        self.assertFalse(prompt.exists())
+        self.assertTrue((self.repo_dir / "commands" / "claude" / "test.md").is_file())
+        self.assertEqual(generate_artifacts(config_path, self.repo_dir, check=True), 0)
+
 
 class TestInstallAntigravityAliases(unittest.TestCase):
     def setUp(self) -> None:
