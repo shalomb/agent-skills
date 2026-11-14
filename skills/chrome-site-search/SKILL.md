@@ -22,6 +22,8 @@ chrome-site-search diff [KW ...]     # declared vs live, and whether the page is
 chrome-site-search apply [KW ...]    # add/update keywords and write the redirect page
 chrome-site-search render            # rewrite the redirect page only; no Chrome connection
 chrome-site-search explain "pj label foo bar"   # the JQL that typing it would open (needs node)
+chrome-site-search import            # preview Chrome keywords not yet in your config (writes nothing)
+chrome-site-search import KW ...     # bring named keywords under config (--all for every one)
 chrome-site-search remove KW ...     # delete keywords from Chrome
 chrome-site-search show-config       # merged config, with each entry's source file
 ```
@@ -126,12 +128,32 @@ editor**. The generated JQL is shaped for that:
 Know the Jira particulars so the user does not have to: `text ~` searches summary, description
 and comments but **not** labels or components; labels and components match exact values only.
 
+## Importing the keywords you already have
+
+`import` reads the keywords you created in Chrome (never the built-in `@history`-style ones,
+and nothing already in your config) and writes them to
+`~/.config/chrome-site-search/keywords.d/imported.yaml`.
+
+- **Everything imports as private.** `import` never writes into this skill directory. Most
+  personal shortcuts name internal hosts, projects or orgs, and this skill may live in a public repo.
+- **The preview is read-only.** With no arguments it lists candidates and marks each
+  `private` or `could be public`. `could be public` is only a hint: a public host, a shallow
+  path, no `org:`/`user:`/`repo:`/`site:` scoping, and no match for the organisation in your
+  Jira `site` or for the patterns in `~/.config/agent-skills/pii-patterns-local` (`label|regex`
+  lines). Anything uncertain is `private`.
+- **Sharing one is a deliberate copy.** Move an entry from `imported.yaml` into this skill's
+  `keywords.yaml` only after reading it; a company host or org name must never go there. If the
+  repo has a PII pre-commit hook, put your organisation's names in that local patterns file so
+  it can catch a slip.
+- A keyword whose URL has no `%s` is a fixed-page shortcut and is kept as it is.
+
 ## Iterating on levels without Chrome
 
 Tuning what each level searches is a YAML-and-terminal loop: edit the config, `render`, then
 `explain "pj label foo bar"` to see the exact JQL. `explain` runs the page's own `engine.js`
 under node, so what it prints is what the address bar would open. Run the engine tests with
-`node --test tests/engine.test.js` from this directory.
+`node --test tests/engine.test.js` from this directory. The config, import and classification
+logic is covered by `uv run --with pytest --with pyyaml --with websockets pytest tests/test_script.py`.
 
 ## Troubleshooting
 

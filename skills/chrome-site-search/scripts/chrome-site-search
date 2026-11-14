@@ -13,6 +13,7 @@ writes, hashes and syncs every change itself. Never touches the profile database
   chrome-site-search apply [KW ...]    add/update declared keywords (and write the page)
   chrome-site-search render            rewrite the redirect page only; no Chrome needed
   chrome-site-search explain "dso label foo bar"   the JQL that typing it would open (needs node)
+  chrome-site-search import [KW ... | --all]   bring Chrome keywords under config (PRIVATE; preview if no args)
   chrome-site-search remove KW ...     delete keywords from Chrome
   chrome-site-search show-config       merged config with each entry's source
 
@@ -29,7 +30,7 @@ Requires remote debugging: chrome://inspect/#remote-debugging
 """
 import argparse, asyncio, itertools, json, os, re, shutil, subprocess, sys
 from pathlib import Path
-from urllib.parse import quote, unquote
+from urllib.parse import quote, unquote, urlsplit
 
 import websockets
 import yaml
@@ -155,8 +156,7 @@ def resolve(kw, e, defaults):
         url = e["url"].replace("{searchTerms}", "%s")
     else:
         raise ValueError(f"{kw}: needs 'url' or 'jira'")
-    if "%s" not in url:
-        raise ValueError(f"{kw}: URL has no %s placeholder")
+    # a URL without %s is a fixed-page shortcut: the keyword just opens it
     return {"keyword": kw, "name": e.get("name", kw), "url": url, "source": e["_source"], "page": page}
 
 
@@ -182,7 +182,10 @@ const all = async () => Object.values(await send('getSearchEnginesList')).filter
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 """
 
-JS_LIST = "return (await all()).map(e => ({id: e.id, keyword: e.keyword, name: e.name, url: e.url, editable: e.canBeEdited}));"
+JS_LIST = """return (await all()).map(e => ({
+  id: e.id, keyword: e.keyword, name: e.name, url: e.url, editable: e.canBeEdited,
+  custom: !(e.isPrepopulated || e.isStarterPack || e.isManaged || e.isOmniboxExtension),
+}));"""
 
 JS_REMOVE = """
 const e = (await all()).find(e => e.keyword === ARGS.keyword);
@@ -365,6 +368,84 @@ def explain(text):
     return 0
 
 
+# Hosts that are safe to share in the public skill. Anything else is treated as private.
+PUBLIC_HOSTS = ("github.com", "google.com", "bing.com", "duckduckgo.com", "ecosia.org", "brave.com",
+                "stackoverflow.com", "youtube.com", "wikipedia.org", "pypi.org", "npmjs.com",
+                "mozilla.org", "amazon.com", "amazon.de", "amazon.co.uk")
+IMPORT_FILE = CONFIG_DIR / "keywords.d" / "imported.yaml"
+IMPORT_HEADER = """\
+# Imported from Chrome by `chrome-site-search import`. PRIVATE: this file lives outside the
+# skill repo. Move entries into keywords.yaml to edit them by hand. To share one publicly,
+# copy it into the skill's keywords.yaml after reviewing it; never copy a company host.
+"""
+
+
+LOCAL_PII = Path(os.environ.get("XDG_CONFIG_HOME", "~/.config")).expanduser() / "agent-skills" / "pii-patterns-local"
+
+
+def private_markers():
+    """Regexes that make a URL private: your Jira site's organisation, plus your local PII patterns."""
+    markers = []
+    site = (load_config()[0].get("jira") or {}).get("site")
+    org = (urlsplit(site).hostname or "").split(".")[0] if site else ""
+    if org:
+        markers.append(re.compile(re.escape(org), re.I))
+    if LOCAL_PII.exists():
+        for line in LOCAL_PII.read_text().splitlines():
+            line = line.split("#")[0].strip()
+            if "|" in line:
+                try:
+                    markers.append(re.compile(line.split("|", 1)[1], re.I))
+                except re.error:
+                    pass
+    return markers
+
+
+def looks_public(url, markers):
+    """Conservative: a public host, a shallow path, no org/repo scoping, no private marker.
+
+    Only a hint for what is safe to copy into the public skill. Review before sharing.
+    """
+    parts = urlsplit(url.replace("%s", "x"))
+    host = parts.hostname or ""
+    if not any(host == h or host.endswith("." + h) for h in PUBLIC_HOSTS):
+        return False
+    if len([seg for seg in parts.path.split("/") if seg]) > 1:
+        return False
+    if re.search(r"\b(org|user|repo|site):", unquote(parts.query), re.I):
+        return False
+    return not any(m.search(url) for m in markers)
+
+
+def import_keywords(live, selected, everything):
+    """Bring keywords you made in Chrome under config, into the PRIVATE overlay only."""
+    declared = set(load_config()[1])
+    cands = {kw: e for kw, e in live.items() if e["custom"] and kw not in declared and not kw.startswith("@")}
+    if not selected and not everything:
+        print(f"{len(cands)} keywords in Chrome are not in your config (preview only, nothing written):\n")
+        markers = private_markers()
+        for kw, e in sorted(cands.items()):
+            share = "could be public" if looks_public(e["url"], markers) else "private"
+            print(f"  {kw:<20} {share:<16} {e['name']:<28} {e['url'][:70]}")
+        print("\nImport into your private config:  import KW [KW ...]   or   import --all")
+        return 0
+    names = sorted(cands) if everything else selected
+    skipped = [n for n in names if n not in cands]
+    for n in skipped:
+        why = "already in your config" if n in declared else "not a custom Chrome keyword" if n in live else "not found in Chrome"
+        print(f"skip    {n:<20} ({why})")
+    doc = (yaml.safe_load(IMPORT_FILE.read_text()) if IMPORT_FILE.exists() else None) or {}
+    keywords = doc.setdefault("keywords", {})
+    taken = [n for n in names if n in cands]
+    for n in taken:
+        keywords[n] = {"name": cands[n]["name"], "url": cands[n]["url"]}
+    if taken:
+        IMPORT_FILE.parent.mkdir(parents=True, exist_ok=True)
+        IMPORT_FILE.write_text(IMPORT_HEADER + yaml.safe_dump(doc, sort_keys=False, width=1000))
+        print(f"imported {len(taken)} into {IMPORT_FILE} (private): {', '.join(taken)}")
+    return 1 if skipped and not taken else 0
+
+
 async def run(args):
     if args.cmd == "show-config":
         for d in desired():
@@ -375,6 +456,10 @@ async def run(args):
         return 0
     if args.cmd == "explain":
         return explain(" ".join(args.keywords))
+    if args.cmd == "import":
+        async with Chrome() as chrome:
+            live = await chrome.engines()
+        return import_keywords(live, args.keywords, args.all)
     if args.cmd in ("diff", "apply"):
         sync_page(write=args.cmd == "apply")
     if args.cmd == "remove":
@@ -401,8 +486,9 @@ async def run(args):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices=["list", "diff", "apply", "render", "explain", "remove", "show-config"])
+    p.add_argument("cmd", choices=["list", "diff", "apply", "render", "explain", "import", "remove", "show-config"])
     p.add_argument("keywords", nargs="*", help="limit to these keywords")
+    p.add_argument("--all", action="store_true", help="import: take every keyword not yet in your config")
     sys.exit(asyncio.run(run(p.parse_args())))
 
 
