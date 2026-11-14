@@ -1,0 +1,13 @@
+# Public defaults. Keep anything organisation-specific in
+# ~/.config/chrome-site-search/keywords.yaml (or keywords.d/*.yaml), which
+# override these per keyword. Use %s where the typed search text goes.
+keywords:
+  gh:
+    name: GitHub
+    url: "https://github.com/search?q=%s"
+  pypi:
+    name: PyPI
+    url: "https://pypi.org/search/?q=%s"
+  mdn:
+    name: MDN
+    url: "https://developer.mozilla.org/search?q=%s"

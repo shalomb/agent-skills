@@ -1,0 +1,410 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["websockets>=12", "pyyaml>=6"]
+# ///
+"""chrome-site-search: manage Chrome site-search (keyword) shortcuts from YAML.
+
+Drives the running Chrome through its own settings page over DevTools, so Chrome
+writes, hashes and syncs every change itself. Never touches the profile database.
+
+  chrome-site-search list              live keywords in Chrome
+  chrome-site-search diff [KW ...]     declared vs live
+  chrome-site-search apply [KW ...]    add/update declared keywords (and write the page)
+  chrome-site-search render            rewrite the redirect page only; no Chrome needed
+  chrome-site-search explain "dso label foo bar"   the JQL that typing it would open (needs node)
+  chrome-site-search remove KW ...     delete keywords from Chrome
+  chrome-site-search show-config       merged config with each entry's source
+
+Jira entries written with `search:` (not raw `jql:`) open a generated local page,
+~/.local/share/chrome-site-search/go.html (+ engine.js, config.js), which reads the typed text:
+  dso foo | dso label foo | dso name foo | dso comp foo | dso all foo | dso 123
+
+Config layers, later wins per keyword:
+  <skill>/keywords.yaml                public defaults
+  ~/.config/chrome-site-search/keywords.yaml
+  ~/.config/chrome-site-search/keywords.d/*.yaml   (name order)
+
+Requires remote debugging: chrome://inspect/#remote-debugging
+"""
+import argparse, asyncio, itertools, json, os, re, shutil, subprocess, sys
+from pathlib import Path
+from urllib.parse import quote, unquote
+
+import websockets
+import yaml
+
+SKILL_DIR = Path(__file__).resolve().parent.parent
+CONFIG_DIR = Path(os.environ.get("CHROME_SITE_SEARCH_CONFIG", "~/.config/chrome-site-search")).expanduser()
+USER_DATA = Path(os.environ.get("CHROME_USER_DATA_DIR", "~/Library/Application Support/Google/Chrome")).expanduser()
+SETTINGS = "chrome://settings/searchEngines"
+DATA_DIR = Path(os.environ.get("CHROME_SITE_SEARCH_DATA", "~/.local/share/chrome-site-search")).expanduser()
+PAGE = DATA_DIR / "go.html"
+TEMPLATES = SKILL_DIR / "templates"
+
+# Grammar a Jira keyword understands after the keyword: "dso label foo".
+# Override or extend per keyword with jira.modes; set a mode to null to drop it.
+BUILTIN_MODES = {
+    "name": {"search": ["summary"]},
+    "text": {"search": ["text"]},
+    "desc": {"search": ["description"]},
+    "label": {"search": ["labels"]},
+    "comp": {"search": ["components"]},
+    "all": {"search": ["text", "labels", "components"]},
+    "any": {"search": ["text", "labels", "components"], "status_not": []},
+}
+
+
+# --- config ---------------------------------------------------------------
+
+def config_paths():
+    return [SKILL_DIR / "keywords.yaml", CONFIG_DIR / "keywords.yaml",
+            *sorted((CONFIG_DIR / "keywords.d").glob("*.yaml"))]
+
+
+def load_config():
+    defaults, entries = {}, {}
+    for path in config_paths():
+        if not path.exists():
+            continue
+        doc = yaml.safe_load(path.read_text()) or {}
+        for k, v in (doc.get("defaults") or {}).items():
+            defaults.setdefault(k, {}).update(v)
+        for kw, e in (doc.get("keywords") or {}).items():
+            entries[kw] = {**(e or {}), "_source": str(path)}
+    return defaults, entries
+
+
+def encode_template(text):
+    # encode everything except the %s placeholder Chrome substitutes
+    return "%s".join(quote(part, safe="()") for part in text.split("%s"))
+
+
+# The searchable fields, as the page needs them. "text" covers summary, description
+# and comments; labels and components only match exact values. `op: in` fields take
+# a value list; `spaces` says whether one value can contain a space (a label cannot).
+#
+# Design principle ("extend outwards"): the page puts everything the user typed
+# inside the FIRST parenthesised group of the JQL, always parenthesised, and the
+# fixed scope after it. Spaces separate alternatives (OR), quotes keep a phrase
+# together. The group marks where to edit in Jira's editor, and what you add there
+# (an OR clause, another value in `in (...)`) cannot change how the AND filters apply.
+SEARCH_FIELDS = {
+    "summary": {"jql": "summary", "op": "~"},
+    "description": {"jql": "description", "op": "~"},
+    "text": {"jql": "text", "op": "~"},
+    "labels": {"jql": "labels", "op": "in", "spaces": False},
+    "components": {"jql": "component", "op": "in", "spaces": True},
+}
+
+
+def search_fields(kw, jira):
+    fields = jira.get("search") or []
+    fields = [fields] if isinstance(fields, str) else list(fields)
+    unknown = [f for f in fields if f not in SEARCH_FIELDS]
+    if not fields or unknown:
+        raise ValueError(f"{kw}: jira.search needs fields from {sorted(SEARCH_FIELDS)}, got {unknown or 'none'}")
+    return fields
+
+
+def scope(jira):
+    """The fixed part after the search group: AND filters, then ORDER BY."""
+    where = jira.get("where")
+    if where and re.search(r"\bOR\b", where, re.I):
+        where = f"({where})"  # keep an OR in the scope from escaping its own AND
+    status = jira.get("status_not") and f"status NOT IN ({', '.join(jira['status_not'])})"
+    tail = "".join(f" AND {c}" for c in (where, status) if c)
+    return f"{tail} ORDER BY {jira['order']}" if jira.get("order") else tail
+
+
+def page_config(kw, site, jira):
+    """What the generated page needs per keyword: fields and scope for the default and each mode."""
+    base = {k: v for k, v in jira.items() if k != "modes"}
+    modes = {**BUILTIN_MODES, **(jira.get("modes") or {})}
+    prefix = jira.get("key_prefix")
+    if not prefix:
+        m = re.search(r"project\s*=\s*(\w+)", jira.get("where", ""))
+        prefix = m and m.group(1)
+
+    def part(overrides):
+        merged = {**base, **overrides}
+        return {"fields": search_fields(kw, merged), "scope": scope(merged)}
+
+    return {
+        "site": site,
+        "key_prefix": prefix,
+        "default": part({}),
+        "modes": {n: part(m) for n, m in modes.items() if m},
+    }
+
+
+def resolve(kw, e, defaults):
+    page = None
+    if "jira" in e:
+        jira = {**defaults.get("jira", {}), **e["jira"]}
+        if not jira.get("site"):
+            raise ValueError(f"{kw}: jira entry needs defaults.jira.site")
+        site = jira["site"].rstrip("/")
+        if "jql" in jira:  # hand-written JQL goes straight into Chrome, no page
+            jql = " ".join(jira["jql"].replace("{searchTerms}", "%s").split())
+            url = f"{site}/issues?jql={encode_template(jql)}"
+        else:  # structured entry: Chrome opens the generated page, which builds the JQL
+            page = page_config(kw, site, jira)
+            url = f"{PAGE.as_uri()}?k={quote(kw)}&q=%s"
+    elif "url" in e:
+        url = e["url"].replace("{searchTerms}", "%s")
+    else:
+        raise ValueError(f"{kw}: needs 'url' or 'jira'")
+    if "%s" not in url:
+        raise ValueError(f"{kw}: URL has no %s placeholder")
+    return {"keyword": kw, "name": e.get("name", kw), "url": url, "source": e["_source"], "page": page}
+
+
+def desired(only=None):
+    defaults, entries = load_config()
+    out = [resolve(kw, e, defaults) for kw, e in entries.items() if e.get("enabled", True)]
+    return [d for d in out if not only or d["keyword"] in only]
+
+
+# --- chrome ---------------------------------------------------------------
+
+JS_PRELUDE = """
+const send = (msg, ...args) => new Promise((resolve, reject) => {
+  const id = msg + '_' + Math.random();
+  const orig = window.cr.webUIResponse;
+  window.cr.webUIResponse = (cbId, ok, resp) => {
+    if (cbId === id) { window.cr.webUIResponse = orig; ok ? resolve(resp) : reject(resp); }
+    else orig(cbId, ok, resp);
+  };
+  chrome.send(msg, [id, ...args]);
+});
+const all = async () => Object.values(await send('getSearchEnginesList')).filter(Array.isArray).flat();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+"""
+
+JS_LIST = "return (await all()).map(e => ({id: e.id, keyword: e.keyword, name: e.name, url: e.url, editable: e.canBeEdited}));"
+
+JS_REMOVE = """
+const e = (await all()).find(e => e.keyword === ARGS.keyword);
+if (!e) return 'absent';
+if (!e.canBeRemoved) return 'not removable';
+chrome.send('removeSearchEngine', [e.id]);
+for (let i = 0; i < 20; i++) {
+  await sleep(150);
+  if (!(await all()).find(x => x.keyword === ARGS.keyword)) return 'removed';
+}
+return 'failed';
+"""
+
+JS_UPSERT = """
+const {id, name, keyword, url} = ARGS;
+chrome.send('searchEngineEditStarted', [id ?? null]);
+const valid = {
+  name: await send('validateSearchEngineInput', 'searchEngine', name),
+  keyword: await send('validateSearchEngineInput', 'keyword', keyword),
+  url: await send('validateSearchEngineInput', 'queryUrl', url),
+};
+const bad = Object.keys(valid).filter(k => !valid[k]);
+if (bad.length) { chrome.send('searchEngineEditCancelled', []); return {ok: false, invalid: bad}; }
+chrome.send('searchEngineEditCompleted', [name, keyword, url]);
+for (let i = 0; i < 20; i++) {
+  await sleep(150);
+  const e = (await all()).find(e => e.keyword === keyword);
+  if (e && e.url === url && e.name === name) return {ok: true, id: e.id};
+}
+return {ok: false, invalid: ['not visible after commit']};
+"""
+
+
+class Chrome:
+    def __init__(self):
+        self.ids = itertools.count(1)
+
+    async def __aenter__(self):
+        port_file = USER_DATA / "DevToolsActivePort"
+        if not port_file.exists():
+            sys.exit("Remote debugging is off. Enable it at chrome://inspect/#remote-debugging")
+        port, path = port_file.read_text().split()[:2]
+        print("Connecting to Chrome: click Allow if it asks to permit remote debugging...", file=sys.stderr)
+        try:
+            self.ws = await websockets.connect(f"ws://127.0.0.1:{port}{path}", max_size=None, open_timeout=45)
+        except (TimeoutError, OSError):
+            sys.exit("Chrome did not accept the connection within 45s. Look for an approval prompt in the "
+                     "Chrome window (or re-toggle chrome://inspect/#remote-debugging), then retry.")
+        targets = (await self.call("Target.getTargets"))["targetInfos"]
+        self.tab = next((t["targetId"] for t in targets if t["url"].startswith(SETTINGS)), None)
+        self.opened = self.tab is None
+        if self.opened:
+            self.tab = (await self.call("Target.createTarget", {"url": SETTINGS, "background": True}))["targetId"]
+        self.sid = (await self.call("Target.attachToTarget", {"targetId": self.tab, "flatten": True}))["sessionId"]
+        for _ in range(50):  # wait for the settings WebUI to be ready
+            if await self.eval("return typeof window.cr?.webUIResponse === 'function';", prelude=False):
+                return self
+            await asyncio.sleep(0.2)
+        sys.exit("Settings page did not load")
+
+    async def __aexit__(self, *exc):
+        if self.opened:
+            await self.call("Target.closeTarget", {"targetId": self.tab})
+        await self.ws.close()
+
+    async def call(self, method, params=None, session=None):
+        mid = next(self.ids)
+        msg = {"id": mid, "method": method, "params": params or {}}
+        if session:
+            msg["sessionId"] = session
+        await self.ws.send(json.dumps(msg))
+        while True:
+            reply = json.loads(await self.ws.recv())
+            if reply.get("id") == mid:
+                if "error" in reply:
+                    raise RuntimeError(f"{method}: {reply['error']}")
+                return reply["result"]
+
+    async def eval(self, body, args=None, prelude=True):
+        js = f"(async () => {{ const ARGS = {json.dumps(args)}; {JS_PRELUDE if prelude else ''} {body} }})()"
+        res = await self.call("Runtime.evaluate", {"expression": js, "awaitPromise": True, "returnByValue": True},
+                              session=self.sid)
+        if "exceptionDetails" in res:
+            raise RuntimeError(res["exceptionDetails"].get("exception", {}).get("description", res["exceptionDetails"]))
+        return res["result"].get("value")
+
+    async def engines(self):
+        return {e["keyword"]: e for e in await self.eval(JS_LIST)}
+
+    async def upsert(self, d, engine_id=None):
+        return await self.eval(JS_UPSERT, {"id": engine_id, **d})
+
+
+# --- commands -------------------------------------------------------------
+
+def plan(want, live):
+    for d in want:
+        cur = live.get(d["keyword"])
+        if not cur:
+            yield "add", d, None
+        elif Path(d["source"]).parent == SKILL_DIR:
+            yield "keep", d, cur  # a public default never overwrites a keyword you already have
+        elif not cur["editable"]:
+            yield "locked", d, cur
+        elif (cur["name"], cur["url"]) != (d["name"], d["url"]):
+            yield "update", d, cur
+        else:
+            yield "ok", d, cur
+
+
+def origin(source):
+    path = Path(source)
+    return "public" if path.parent == SKILL_DIR else f"private:{path.relative_to(CONFIG_DIR)}"
+
+
+def show(action, d, cur):
+    print(f"{action:<7} {d['keyword']:<15} ({origin(d['source'])})")
+    if action == "update":
+        for field in ("name", "url"):
+            if cur[field] != d[field]:
+                print(f"    - {field}: {cur[field]}\n    + {field}: {d[field]}")
+    elif action == "add":
+        print(f"    + {d['name']}: {d['url']}")
+
+
+def page_config_all():
+    """Config for the page: every structured entry, not just the selected ones."""
+    keywords = {d["keyword"]: d["page"] for d in desired() if d["page"]}
+    return {"fields": SEARCH_FIELDS, "keywords": keywords} if keywords else None
+
+
+def page_files():
+    """The files Chrome's keyword opens: a shell and the engine (public), config.js (private data)."""
+    config = page_config_all()
+    if not config:
+        return {}
+    blob = json.dumps(config, indent=1).replace("<", "\\u003c")
+    return {
+        "go.html": (TEMPLATES / "go.html").read_text(),
+        "engine.js": (TEMPLATES / "engine.js").read_text(),
+        "config.js": f"const CONFIG = {blob};\n",
+    }
+
+
+def sync_page(write):
+    files = page_files()
+    if not files:
+        return
+    current = {n: (DATA_DIR / n).read_text() if (DATA_DIR / n).exists() else None for n in files}
+    drift = [n for n, text in files.items() if current[n] != text]
+    state = "up to date" if not drift else "missing" if all(current[n] is None for n in files) else f"stale: {', '.join(drift)}"
+    print(f"page    {PAGE} ({state})")
+    if write and drift:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        for n in drift:
+            (DATA_DIR / n).write_text(files[n])
+        print("    -> written")
+
+
+def explain(text):
+    """Show what typing `text` in the address bar would open, by running the page's own engine in node."""
+    config = page_config_all()
+    node = shutil.which("node")
+    if not config or not node:
+        sys.exit("explain needs node on PATH and at least one structured jira keyword")
+    kw, _, typed = text.strip().partition(" ")
+    script = ("const E = require(process.argv[1]); const c = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+              "console.log(JSON.stringify(E.resolve(c, process.argv[2], process.argv[3])))")
+    run_ = subprocess.run([node, "-e", script, str(TEMPLATES / "engine.js"), kw, typed],
+                          input=json.dumps(config), capture_output=True, text=True)
+    if run_.returncode:
+        sys.exit(run_.stderr.strip())
+    r = json.loads(run_.stdout)
+    if "error" in r:
+        sys.exit(r["error"])
+    if "help" in r:
+        print(f"{kw} modes: {', '.join(r['help']['modes'])}")
+        return 0
+    print(r.get("jql") or unquote(r["url"]))
+    return 0
+
+
+async def run(args):
+    if args.cmd == "show-config":
+        for d in desired():
+            print(f"{d['keyword']:<15} {d['name']:<25} {d['url']}\n{'':<15} from {d['source']}")
+        return 0
+    if args.cmd == "render":
+        sync_page(write=True)
+        return 0
+    if args.cmd == "explain":
+        return explain(" ".join(args.keywords))
+    if args.cmd in ("diff", "apply"):
+        sync_page(write=args.cmd == "apply")
+    if args.cmd == "remove":
+        async with Chrome() as chrome:
+            for kw in args.keywords:
+                print(f"{kw:<15} {await chrome.eval(JS_REMOVE, {'keyword': kw})}")
+        return 0
+    want = desired(set(args.keywords)) if args.cmd != "list" else []
+    async with Chrome() as chrome:
+        live = await chrome.engines()
+        if args.cmd == "list":
+            for e in sorted(live.values(), key=lambda e: e["keyword"]):
+                print(f"{e['keyword']:<20} {e['name']:<25} {e['url']}")
+            return 0
+        failed = 0
+        for action, d, cur in plan(want, live):
+            show(action, d, cur)
+            if args.cmd == "apply" and action in ("add", "update"):
+                res = await chrome.upsert({k: d[k] for k in ("name", "keyword", "url")}, cur and cur["id"])
+                print(f"    -> {'applied' if res['ok'] else 'FAILED: ' + ', '.join(res['invalid'])}")
+                failed += not res["ok"]
+        return 1 if failed else 0
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("cmd", choices=["list", "diff", "apply", "render", "explain", "remove", "show-config"])
+    p.add_argument("keywords", nargs="*", help="limit to these keywords")
+    sys.exit(asyncio.run(run(p.parse_args())))
+
+
+if __name__ == "__main__":
+    main()
