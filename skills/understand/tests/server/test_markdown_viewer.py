@@ -71,3 +71,12 @@ class TestViewer:
     def test_the_viewer_root_does_not_leak_siblings(self, nginx):
         assert nginx.get("/viewer/../scripts/render.py", source=PERMITTED).status == 404
         assert nginx.get("/viewer/%2e%2e/pyproject.toml", source=PERMITTED).status == 404
+
+
+class TestSystemSnippet:
+    def test_the_viewer_subcommand_prints_the_same_locations(self, fake_home, capsys):
+        from report_server_system.cli import main  # type: ignore
+
+        assert main(["viewer"], env={"HOME": str(fake_home)}) == 0
+        out = capsys.readouterr().out
+        assert "location /viewer/" in out and "$arg_raw" in out and "viewer.html" in out
