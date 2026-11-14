@@ -26,6 +26,32 @@ ALLOWLIST='your-org|\{ORGANIZATION\}|\{REPO\}|example\.(com|org|net)|acme|localh
 mapfile -t FILES < <(git diff --cached --name-only --diff-filter=ACMR)
 [[ ${#FILES[@]} -eq 0 ]] && exit 0
 
+# The patterns need PCRE (lookaheads), which macOS's BSD grep lacks. Find a tool that
+# has it, and refuse to run rather than silently match nothing and pass everything.
+PCRE_TOOL=""
+for candidate in grep ggrep rg; do
+  command -v "$candidate" >/dev/null 2>&1 || continue
+  if [[ $candidate == rg ]]; then probe=(rg --no-config -P x); else probe=("$candidate" -P x); fi
+  if echo x | "${probe[@]}" >/dev/null 2>&1; then PCRE_TOOL=$candidate; break; fi
+done
+if [[ -z "$PCRE_TOOL" ]]; then
+  echo "✖ pre-commit: no PCRE-capable search tool found (need GNU grep, ggrep, or ripgrep)." >&2
+  echo "  macOS grep cannot run these patterns, so nothing would be checked." >&2
+  echo "  Install one:  brew install grep   or   brew install ripgrep" >&2
+  echo "  Bypass once, knowing nothing was scanned:  git commit --no-verify" >&2
+  exit 1
+fi
+pcre_match() {  # stdin -> numbered lines matching $1, case-insensitive
+  if [[ $PCRE_TOOL == rg ]]; then rg --no-config -n -i -P -e "$1"; else "$PCRE_TOOL" -inP -- "$1"; fi
+}
+pcre_drop() {   # stdin -> lines not matching $1
+  if [[ $PCRE_TOOL == rg ]]; then rg --no-config -P -v -e "$1"; else "$PCRE_TOOL" -vP -- "$1"; fi
+}
+pcre_valid() {  # a pattern the tool cannot compile exits above 1; that must not mean "no match"
+  printf '' | pcre_match "$1" >/dev/null 2>&1
+  [[ $? -le 1 ]]
+}
+
 violations=0
 report() {
   if [[ $violations -eq 0 ]]; then
@@ -46,6 +72,11 @@ while IFS= read -r raw; do
   label="${line%%|*}"
   pattern="${line#*|}"
 
+  if ! pcre_valid "$pattern"; then
+    report "invalid pattern [$label]: ${pattern:0:80}"
+    continue
+  fi
+
   for f in "${FILES[@]}"; do
     [[ -f "$f" ]] || continue
     # Skip the patterns file itself and this hook.
@@ -56,8 +87,8 @@ while IFS= read -r raw; do
     # Match only added lines in the staged diff.
     hits=$(git diff --cached -U0 -- "$f" \
       | grep '^+' | grep -v '^+++' \
-      | grep -inP "$pattern" 2>/dev/null \
-      | grep -vP "$ALLOWLIST" 2>/dev/null | head -3)
+      | pcre_match "$pattern" \
+      | pcre_drop "$ALLOWLIST" | head -3)
 
     if [[ -n "$hits" ]]; then
       while IFS= read -r h; do
@@ -65,7 +96,7 @@ while IFS= read -r raw; do
       done <<< "$hits"
     fi
   done
-done < <(cat "$PATTERNS_FILE" ${LOCAL_PATTERNS:+$([[ -f "$LOCAL_PATTERNS" ]] && echo "$LOCAL_PATTERNS")})
+done < <(cat "$PATTERNS_FILE"; echo; [[ -f "$LOCAL_PATTERNS" ]] && cat "$LOCAL_PATTERNS")
 
 if [[ $violations -gt 0 ]]; then
   echo

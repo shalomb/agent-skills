@@ -88,6 +88,10 @@ The primary goal of this repository is to provide high-quality, reusable skills 
 > site-specific literals to `$XDG_CONFIG_HOME/agent-skills/pii-patterns-local`
 > (untracked, so they are never published). Bypass with `--no-verify` only
 > when you know the match is a false positive.
+>
+> The patterns need PCRE, so the hook needs GNU grep (`brew install grep` provides
+> `ggrep`) or ripgrep; macOS's built-in grep is not enough. With neither installed
+> it refuses to run instead of passing silently.
 
 Before committing changes or new skills, ensure they are free of:
 - **Hardcoded Credentials**: Tokens, passwords, API keys, secrets
