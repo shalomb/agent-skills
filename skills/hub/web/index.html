@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>idun · artefacts</title>
+<style>
+:root{--paper:#FBFAF8;--ink:#16191D;--slate:#5A6472;--mute:#8A93A0;--accent:#1B5E6B;--soft:#E8F0F1;--card:#fff;--rule:rgba(22,25,29,.11);--shadow:0 1px 3px rgba(22,25,29,.07)}
+@media (prefers-color-scheme:dark){:root{--paper:#101316;--ink:#E6E8EA;--slate:#A2ACB9;--mute:#7C8695;--accent:#5FB3C2;--soft:#16282D;--card:#161A1E;--rule:rgba(230,232,234,.14);--shadow:none}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+.top{display:flex;flex-direction:column;align-items:center;transition:padding .25s ease;padding:22vh 1rem 1.5rem}
+body.q .top{padding:1.2rem 1rem .8rem}
+.brand{font-family:Charter,Georgia,serif;font-size:3rem;font-weight:600;letter-spacing:-.02em;margin:0 0 1.2rem;transition:font-size .25s}
+.brand span{color:var(--accent)}
+body.q .brand{font-size:1.5rem;margin-bottom:.6rem}
+.box{width:min(720px,100%);position:relative}
+#q{width:100%;padding:.85rem 1.1rem;font:inherit;font-size:1.05rem;border:1px solid var(--rule);border-radius:24px;background:var(--card);color:var(--ink);box-shadow:var(--shadow);outline:none}
+#q:focus{border-color:var(--accent)}
+.hint{color:var(--mute);font-size:.82rem;margin-top:.6rem;text-align:center}
+.hint code{background:var(--soft);color:var(--accent);padding:0 .3rem;border-radius:3px}
+.chips{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;margin-top:.7rem}
+.chip{border:1px solid var(--rule);background:var(--card);border-radius:14px;padding:.1rem .6rem;font-size:.82rem;color:var(--slate);cursor:pointer}
+.chip:hover,.chip.on{border-color:var(--accent);color:var(--accent)}
+.status{max-width:1200px;margin:0 auto;padding:0 1rem;color:var(--mute);font-size:.85rem}
+main{max-width:1200px;margin:.5rem auto 3rem;padding:0 1rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:1rem}
+body:not(.q) main,body:not(.q) .status{display:none}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:.9rem 1rem;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:.35rem;cursor:pointer}
+.card:hover{border-color:var(--accent)}
+.card h2{font-family:Charter,Georgia,serif;font-size:1.08rem;line-height:1.3;margin:0}
+.card h2 a{color:var(--ink);text-decoration:none}
+.card h2 a:hover{color:var(--accent)}
+.sum{color:var(--slate);font-size:.9rem;margin:0}
+.meta{font-size:.8rem;color:var(--mute);display:flex;flex-wrap:wrap;gap:.2rem .6rem}
+.meta a{color:var(--slate);text-decoration:none;border-bottom:1px dotted var(--mute)}
+.meta a:hover{color:var(--accent)}
+.src{display:inline-block;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--paper);background:var(--accent);border-radius:4px;padding:0 .4rem;align-self:flex-start}
+.row{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
+.tag,.kv{font-size:.78rem;border-radius:4px;padding:0 .4rem;text-decoration:none}
+.tag{background:var(--soft);color:var(--accent)}
+.kv{border:1px solid var(--rule);color:var(--slate)}
+.kv b{font-weight:600;color:var(--ink)}
+.tag:hover,.kv:hover{outline:1px solid var(--accent)}
+.edit{font-size:.75rem;color:var(--mute);background:none;border:0;cursor:pointer;padding:0 .2rem}
+.edit:hover{color:var(--accent)}
+.editor{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
+.editor input{font:inherit;font-size:.8rem;padding:.15rem .4rem;border:1px solid var(--accent);border-radius:4px;background:var(--paper);color:var(--ink);min-width:9rem}
+.x{cursor:pointer;margin-left:.2rem;opacity:.6}.x:hover{opacity:1}
+.err{color:#B3402A;font-size:.8rem}
+.empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:2rem}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1 class="brand">idun<span>.</span></h1>
+  <div class="box">
+    <input id="q" autocomplete="off" spellcheck="false" placeholder="Search artefacts…   try  tag:takos  repo:agent-skills  after:2026-11-01" autofocus>
+    <div class="hint">Words match title, summary, repo, tags. Filters: <code>tag:</code> <code>repo:</code> <code>wt:</code> <code>src:</code> <code>key:value</code> <code>after:</code> <code>before:</code> · <code>/</code> to focus · <code>Esc</code> to clear</div>
+    <div class="chips" id="chips"></div>
+  </div>
+</div>
+<div class="status" id="status"></div>
+<main id="cards"></main>
+<datalist id="dl-tags"></datalist><datalist id="dl-keys"></datalist><datalist id="dl-vals"></datalist>
+<script>
+const $=s=>document.querySelector(s), q=$('#q'), grid=$('#cards');
+let CARDS=[], VOCAB={tags:{},kv:{}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tok=v=>/\s/.test(v)?`"${v}"`:v;
+const RESERVED=new Set(['tag','repo','wt','src','after','before']);
+
+function parse(s){
+  const out={words:[],tag:[],repo:[],wt:[],src:[],kv:[],after:'',before:''};
+  for(const m of s.matchAll(/(\w[\w.-]*):(?:"([^"]*)"|(\S*))|"([^"]*)"|(\S+)/g)){
+    if(m[1]){const k=m[1].toLowerCase(), v=(m[2]??m[3]??'').toLowerCase(); if(!v)continue;
+      if(k==='after'||k==='before')out[k]=v; else if(RESERVED.has(k))out[k].push(v); else out.kv.push([k,v]);}
+    else out.words.push((m[4]??m[5]).toLowerCase());
+  }
+  return out;
+}
+function match(c,f){
+  const lc=x=>String(x||'').toLowerCase(), tags=c.tags.map(lc);
+  if(f.after&&c.date<f.after)return false;
+  if(f.before&&c.date>f.before)return false;
+  if(!f.tag.every(t=>tags.includes(t)))return false;
+  if(!f.repo.every(r=>lc(c.repo).includes(r)))return false;
+  if(!f.wt.every(r=>lc(c.worktree).includes(r)))return false;
+  if(f.src.length&&!f.src.includes(lc(c.source)))return false;
+  if(!f.kv.every(([k,v])=>lc(c.kv[k])===v))return false;
+  const hay=[c.title,c.summary,c.repo,c.worktree,c.source,...c.tags,...Object.entries(c.kv).map(([k,v])=>k+':'+v)].join(' ').toLowerCase();
+  return f.words.every(w=>hay.includes(w));
+}
+function setQuery(s){q.value=s;q.focus();draw();}
+function addTerm(t){const cur=q.value.trim();if(!cur.split(/\s+/).includes(t))setQuery((cur?cur+' ':'')+t);}
+
+function cardHtml(c){
+  const kv=Object.entries(c.kv).map(([k,v])=>`<a class="kv" href="#${esc(encodeURIComponent(tok(k)+':'+tok(v)))}" data-term="${esc(tok(k)+':'+tok(v))}"><b>${esc(k)}</b> ${esc(v)}</a>`).join('');
+  const tags=c.tags.map(t=>`<a class="tag" href="#${esc(encodeURIComponent('tag:'+t))}" data-term="tag:${esc(t)}">${esc(t)}</a>`).join('');
+  const meta=[c.date&&`<a href="#" data-term="after:${esc(c.date)} before:${esc(c.date)}">${esc(c.date)}</a>`,
+    c.repo&&`<a href="#" data-term="repo:${esc(tok(c.repo))}">${esc(c.repo)}</a>`,
+    c.worktree&&`<a href="#" data-term="wt:${esc(tok(c.worktree))}">⎇ ${esc(c.worktree)}</a>`].filter(Boolean).join('');
+  return `<article class="card" data-id="${esc(c.id)}" data-url="${esc(c.url)}">
+  <a class="src" href="#" data-term="src:${esc(c.source)}">${esc(c.source)}</a>
+  <h2><a href="${esc(c.url)}">${esc(c.title)}</a></h2>
+  ${c.summary?`<p class="sum">${esc(c.summary)}</p>`:''}
+  <div class="meta">${meta}</div>
+  <div class="row tags">${tags}<button class="edit" data-edit="tags" title="Edit tags">✎ tags</button></div>
+  <div class="row kvs">${kv}<button class="edit" data-edit="kv" title="Edit key-values">✎ keys</button></div>
+  </article>`;
+}
+function draw(){
+  const s=q.value.trim();
+  document.body.classList.toggle('q',!!s);
+  history.replaceState(null,'',s?'#'+encodeURIComponent(s):location.pathname);
+  if(!s)return;
+  const f=parse(s), hits=CARDS.filter(c=>match(c,f)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  $('#status').textContent=`${hits.length} of ${CARDS.length} artefacts`;
+  grid.innerHTML=hits.length?hits.slice(0,300).map(cardHtml).join(''):'<div class="empty">No artefacts match.</div>';
+}
+function chips(){
+  const srcs=[...new Set(CARDS.map(c=>c.source))].sort();
+  const tags=Object.entries(VOCAB.tags).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([t])=>'tag:'+t);
+  $('#chips').innerHTML=[...srcs.map(s=>'src:'+s),...tags].map(t=>`<span class="chip" data-term="${esc(t)}">${esc(t)}</span>`).join('');
+  $('#dl-tags').innerHTML=Object.keys(VOCAB.tags).sort().map(t=>`<option value="${esc(t)}">`).join('');
+  $('#dl-keys').innerHTML=Object.keys(VOCAB.kv).sort().map(k=>`<option value="${esc(k)}">`).join('');
+}
+async function load(){
+  const [c,v]=await Promise.all([fetch('/api/cards').then(r=>r.json()),fetch('/api/vocabulary').then(r=>r.json())]);
+  CARDS=c.cards; VOCAB=v; chips(); draw();
+}
+async function save(id,change,el){
+  const r=await fetch('/api/cards/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(change)});
+  if(!r.ok){const e=await r.json().catch(()=>({}));el.insertAdjacentHTML('beforeend',`<span class="err">${esc(e.error||r.status)}</span>`);return;}
+  const card=await r.json(); CARDS=CARDS.map(c=>c.id===id?card:c);
+  VOCAB=await fetch('/api/vocabulary').then(r=>r.json()); chips(); draw();
+}
+function editTags(art,c){
+  const row=art.querySelector('.tags'); let tags=[...c.tags];
+  const paint=()=>{row.innerHTML=`<div class="editor">${tags.map((t,i)=>`<span class="tag">${esc(t)}<span class="x" data-i="${i}">×</span></span>`).join('')}
+   <input list="dl-tags" placeholder="add tag, Enter; Esc to finish"></div>`;
+   const inp=row.querySelector('input'); inp.focus();
+   inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim()){tags.push(inp.value.trim().replace(/\s+/g,'-'));paint();}
+     else if(e.key==='Escape'||(e.key==='Enter'&&!inp.value.trim()))save(c.id,{tags},row);
+     else if(e.key==='Backspace'&&!inp.value&&tags.length){tags.pop();paint();}};
+   row.querySelectorAll('.x').forEach(x=>x.onclick=ev=>{ev.stopPropagation();tags.splice(+x.dataset.i,1);paint();});};
+  paint();
+}
+function editKv(art,c){
+  const row=art.querySelector('.kvs');
+  row.innerHTML=`<div class="editor"><input list="dl-keys" placeholder="key" class="k"><input list="dl-vals" placeholder="value (empty removes)" class="v"><span class="hint">Enter saves · Esc cancels</span></div>`;
+  const k=row.querySelector('.k'), v=row.querySelector('.v'); k.focus();
+  const vals=()=>{$('#dl-vals').innerHTML=Object.keys(VOCAB.kv[k.value]||{}).map(x=>`<option value="${esc(x)}">`).join('');if(c.kv[k.value]!==undefined&&!v.value)v.value=c.kv[k.value];};
+  k.oninput=vals; k.onchange=vals;
+  for(const i of [k,v])i.onkeydown=e=>{if(e.key==='Escape')draw();
+    if(e.key==='Enter'&&k.value.trim())save(c.id,{kv:{[k.value.trim()]:v.value.trim()}},row);};
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-term]');
+  if(t){e.preventDefault();e.stopPropagation();addTerm(t.dataset.term);return;}
+  const ed=e.target.closest('[data-edit]');
+  if(ed){e.stopPropagation();const art=ed.closest('.card'),c=CARDS.find(x=>x.id===art.dataset.id);
+    (ed.dataset.edit==='tags'?editTags:editKv)(art,c);return;}
+  if(e.target.closest('.editor,a,input'))return;
+  const card=e.target.closest('.card'); if(card)location.href=card.dataset.url;
+});
+q.addEventListener('input',draw);
+addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();q.focus();}
+  if(e.key==='Escape'&&document.activeElement===q)setQuery('');});
+addEventListener('hashchange',()=>{q.value=decodeURIComponent(location.hash.slice(1));draw();});
+q.value=decodeURIComponent(location.hash.slice(1));
+load().catch(err=>{document.body.classList.add('q');$('#status').textContent='API unavailable: '+err;});
+</script>
+</body>
+</html>
