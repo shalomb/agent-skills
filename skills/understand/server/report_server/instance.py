@@ -16,6 +16,11 @@ class NoAddressForNetwork(RuntimeError):
     """The VM has no address inside the network, for example tailscale is down."""
 
 
+# The skill's assets directory (viewer.html, md-viewer.js, vendor/), resolved so that
+# `disable_symlinks` has a real root.
+VIEWER_ROOT = (Path(__file__).resolve().parents[2] / "assets")
+
+
 def instance_dirs(network: str, env: Mapping[str, str]) -> tuple[Path, Path, Path]:
     """(run_dir, log_dir, temp_dir) for one instance.
 
@@ -55,4 +60,5 @@ def build_instance(
         run_dir=run_dir,
         log_dir=log_dir,
         temp_dir=temp_dir,
+        viewer_root=VIEWER_ROOT,
     )

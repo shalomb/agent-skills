@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from report_server.instance import build_instance
+from report_server.instance import VIEWER_ROOT, build_instance
 from report_server.networks import NETWORKS
 from report_server.nginx_conf import render_nginx_conf
 from report_server.units import render_unit
@@ -73,7 +73,9 @@ class TestRunsAsTheUser:
 
     def test_every_path_in_the_config_is_under_the_user_or_the_serve_roots(self, network):
         for path in re.findall(r'"(/[^"]*)"', real_configs()[network]):
-            assert path.startswith(("/run/user/1000/", "/home/u/", "/mnt/host/projects/")), path
+            # The viewer root is the skill's own assets directory (ADR 0004).
+            allowed = ("/run/user/1000/", "/home/u/", "/mnt/host/projects/", str(VIEWER_ROOT) + "/")
+            assert path.startswith(allowed), path
 
     def test_the_port_needs_no_privilege(self, network):
         for port in re.findall(r":(\d+)\b", real_configs()[network]):

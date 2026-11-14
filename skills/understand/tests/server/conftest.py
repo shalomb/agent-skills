@@ -29,6 +29,7 @@ from report_server.paths import resolve_serve_root  # noqa: E402
 LOOPBACK_PERMITTED = ("127.10.0.0/24", "127.64.0.0/10", "::1/128")
 LOOPBACK_LISTEN = ("127.0.0.1", "::1")
 
+ASSETS_DIR = Path(__file__).resolve().parents[2] / "assets"
 INDEX_BODY = b"<h1>Report index</h1>"
 
 
@@ -70,6 +71,7 @@ def server_params(fake_home: Path, tmp_path: Path) -> ServerParams:
         run_dir=tmp_path / "run",
         log_dir=tmp_path / "log",
         temp_dir=tmp_path / "tmp",
+        viewer_root=ASSETS_DIR,
     )
 
 

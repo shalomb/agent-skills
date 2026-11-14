@@ -1,0 +1,73 @@
+"""Markdown under /r/ is shown through a static viewer page (ADR 0004).
+
+nginx rewrites `*.md` to `viewer.html` unless `?raw=1` asks for the file itself.
+No process other than nginx is involved.
+"""
+
+# pyright: reportMissingImports=false
+from __future__ import annotations
+
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from conftest import ASSETS_DIR  # type: ignore
+from nginx_harness import RunningNginx  # type: ignore
+from report_server.nginx_conf import render_nginx_conf  # type: ignore
+
+PERMITTED = "127.10.0.5"
+NOTE = "/r/handoffs/repo/20261108-ui-gate.md"
+
+
+@pytest.fixture
+def note(fake_home: Path) -> Path:
+    path = fake_home / ".cache" / "agent-skills" / "handoffs" / "repo" / "20261108-ui-gate.md"
+    path.parent.mkdir(parents=True)
+    path.write_text("---\ntype: handoff\n---\n\n# Hand-off\n")
+    return path
+
+
+class TestConfig:
+    def test_without_a_viewer_root_markdown_stays_plain(self, server_params):
+        conf = render_nginx_conf(replace(server_params, viewer_root=None))
+        assert "/viewer/" not in conf and "viewer.html" not in conf
+
+    def test_with_a_viewer_root_it_adds_a_viewer_location_and_md_rule(self, server_params):
+        conf = render_nginx_conf(server_params)
+        assert "location /viewer/" in conf
+        assert "viewer.html" in conf
+        assert "$arg_raw" in conf
+
+
+class TestViewer:
+    def test_a_markdown_note_answers_with_the_viewer_page(self, nginx, note):
+        reply = nginx.get(NOTE, source=PERMITTED)
+        assert reply.status == 200
+        assert b"md-viewer" in reply.body
+        assert b"# Hand-off" not in reply.body
+
+    def test_raw_returns_the_file_itself(self, nginx, note):
+        reply = nginx.get(NOTE + "?raw=1", source=PERMITTED)
+        assert (reply.status, reply.body) == (200, note.read_bytes())
+
+    def test_a_missing_note_is_not_found_not_a_viewer(self, nginx, note):
+        assert nginx.get("/r/handoffs/repo/nope.md", source=PERMITTED).status == 404
+
+    def test_a_note_in_a_dot_directory_is_not_found(self, nginx, fake_home):
+        hidden = fake_home / ".cache" / "agent-skills" / ".hidden" / "n.md"
+        hidden.write_text("secret")
+        assert nginx.get("/r/.hidden/n.md", source=PERMITTED).status == 404
+        assert nginx.get("/r/.hidden/n.md?raw=1", source=PERMITTED).status == 404
+
+    def test_source_files_are_not_rewritten(self, nginx):
+        reply = nginx.get("/src/shalomb/repo/README.md", source=PERMITTED)
+        assert reply.body == b"# repo\n"
+
+    def test_the_viewer_assets_are_served(self, nginx):
+        for name in ("viewer.html", "md-viewer.js", "report.css", "vendor/marked.umd.js", "vendor/purify.min.js"):
+            assert nginx.get(f"/viewer/{name}", source=PERMITTED).status == 200, name
+
+    def test_the_viewer_root_does_not_leak_siblings(self, nginx):
+        assert nginx.get("/viewer/../scripts/render.py", source=PERMITTED).status == 404
+        assert nginx.get("/viewer/%2e%2e/pyproject.toml", source=PERMITTED).status == 404

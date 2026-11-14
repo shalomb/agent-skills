@@ -1,0 +1,18 @@
+/* Reading layout for Markdown notes. Colours and type come from tokens.css. */
+.md-viewer-page{max-width:46rem; margin:0 auto; padding:40px 24px 80px}
+.md-viewer-path{font-family:var(--md-sys-typescale-code-font); font-size:.78rem; color:var(--md-sys-color-on-surface-variant); margin:0 0 20px; word-break:break-all}
+.md-viewer-meta{display:grid; grid-template-columns:max-content 1fr; gap:4px 16px; margin:0 0 28px; padding:12px 16px; font-family:var(--md-sys-typescale-body-font); font-size:.82rem; background:var(--md-sys-color-surface-container); border-radius:var(--md-sys-shape-corner-medium)}
+.md-viewer-meta dt{color:var(--md-sys-color-on-surface-variant); font-weight:600}
+.md-viewer-meta dd{margin:0; word-break:break-word}
+.md-viewer-body h1{font-size:2rem; line-height:1.2; margin:0 0 .6em}
+.md-viewer-body h2{font-size:1.35rem; margin:2em 0 .5em; padding-bottom:.25em; border-bottom:1px solid var(--md-sys-color-surface-variant)}
+.md-viewer-body h3{font-size:1.1rem; margin:1.6em 0 .4em}
+.md-viewer-body ul,.md-viewer-body ol{padding-left:1.4em}
+.md-viewer-body li{margin:.35em 0}
+.md-viewer-body table{border-collapse:collapse; width:100%; font-family:var(--md-sys-typescale-body-font); font-size:.9rem; margin:20px 0}
+.md-viewer-body th,.md-viewer-body td{border:1px solid var(--md-sys-color-surface-variant); padding:6px 10px; text-align:left; vertical-align:top}
+.md-viewer-body th{background:var(--md-sys-color-surface-container)}
+.md-viewer-body blockquote{margin:20px 0; padding:2px 16px; border-left:4px solid var(--md-sys-color-surface-variant); color:var(--md-sys-color-on-surface-variant)}
+.md-viewer-body blockquote.callout{border-left-color:var(--md-sys-color-primary); background:var(--md-sys-color-primary-container); color:var(--md-sys-color-on-primary-container); border-radius:0 var(--md-sys-shape-corner-medium) var(--md-sys-shape-corner-medium) 0}
+.md-viewer-body img{max-width:100%}
+.md-viewer-foot{margin-top:48px; font-family:var(--md-sys-typescale-body-font); font-size:.8rem}

@@ -21,6 +21,9 @@ class ServerParams:
     run_dir: Path
     log_dir: Path
     temp_dir: Path
+    # Directory with viewer.html, md-viewer.js, report.css and vendor/. When set,
+    # Markdown under /r/ is shown through the viewer unless ?raw=1 is given.
+    viewer_root: Path | None = None
 
 
 def _listen_directive(address: str, port: int) -> str:
@@ -87,6 +90,31 @@ def _serve_root_location(prefix: str, root: Path, index: str = "index.html") -> 
     }}"""
 
 
+def _viewer_locations(params: ServerParams) -> str:
+    if params.viewer_root is None:
+        return ""
+    viewer = _path(params.viewer_root).rstrip("/") + "/"
+    shadow = _path(params.shadow_root).rstrip("/") + "/"
+    # The regex location comes after the dot-segment rule, so hidden paths stay 404.
+    # Without ?raw=1 the request is answered by the static viewer page, which then
+    # fetches the same URL with ?raw=1. A missing file is 404, never the viewer.
+    return f"""
+{_serve_root_location("/viewer/", params.viewer_root, index="viewer.html").replace("      autoindex on;\n", "")}
+
+    location ~ "^/r/(?<note>.+\\.md)$" {{
+      alias "{shadow}$note";
+      disable_symlinks on from="{shadow}";
+      add_header X-Content-Type-Options nosniff always;
+      if (!-f $request_filename) {{
+        return 404;
+      }}
+      if ($arg_raw != "1") {{
+        rewrite ^ /viewer/viewer.html last;
+      }}
+    }}
+"""
+
+
 def render_nginx_conf(params: ServerParams) -> str:
     if not params.listen:
         raise ValueError("listen needs at least one address")
@@ -141,6 +169,8 @@ http {{
     location ~ "(^|/)\\." {{
       return 404;
     }}
+
+{_viewer_locations(params)}
 
 {_serve_root_location("/r/", params.shadow_root, index="report.html index.html")}
 
