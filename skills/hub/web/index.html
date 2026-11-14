@@ -67,6 +67,7 @@ body:not(.q) main,body:not(.q) .status{display:none}
 const $=s=>document.querySelector(s), q=$('#q'), grid=$('#cards');
 let CARDS=[], VOCAB={tags:{},kv:{}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^\/r\/[^/]/.test(String(u||''))&&!/\.\.|\/\//.test(String(u).slice(1))?u:'#';
 const tok=v=>/\s/.test(v)?`"${v}"`:v;
 const RESERVED=new Set(['tag','repo','wt','src','after','before']);
 
@@ -100,9 +101,9 @@ function cardHtml(c){
   const meta=[c.date&&`<a href="#" data-term="after:${esc(c.date)} before:${esc(c.date)}">${esc(c.date)}</a>`,
     c.repo&&`<a href="#" data-term="repo:${esc(tok(c.repo))}">${esc(c.repo)}</a>`,
     c.worktree&&`<a href="#" data-term="wt:${esc(tok(c.worktree))}">⎇ ${esc(c.worktree)}</a>`].filter(Boolean).join('');
-  return `<article class="card" data-id="${esc(c.id)}" data-url="${esc(c.url)}">
+  return `<article class="card" data-id="${esc(c.id)}" data-url="${esc(safeUrl(c.url))}">
   <a class="src" href="#" data-term="src:${esc(c.source)}">${esc(c.source)}</a>
-  <h2><a href="${esc(c.url)}">${esc(c.title)}</a></h2>
+  <h2><a href="${esc(safeUrl(c.url))}">${esc(c.title)}</a></h2>
   ${c.summary?`<p class="sum">${esc(c.summary)}</p>`:''}
   <div class="meta">${meta}</div>
   <div class="row tags">${tags}<button class="edit" data-edit="tags" title="Edit tags">✎ tags</button></div>
@@ -162,7 +163,7 @@ document.addEventListener('click',e=>{
   if(ed){e.stopPropagation();const art=ed.closest('.card'),c=CARDS.find(x=>x.id===art.dataset.id);
     (ed.dataset.edit==='tags'?editTags:editKv)(art,c);return;}
   if(e.target.closest('.editor,a,input'))return;
-  const card=e.target.closest('.card'); if(card)location.href=card.dataset.url;
+  const card=e.target.closest('.card'); if(card&&safeUrl(card.dataset.url)!=='#')location.assign(safeUrl(card.dataset.url));
 });
 q.addEventListener('input',draw);
 addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();q.focus();}

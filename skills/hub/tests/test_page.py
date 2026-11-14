@@ -26,7 +26,9 @@ class PageTest(unittest.TestCase):
         (root / "docs").mkdir(parents=True)
         (root / "docs" / "index.json").write_text(json.dumps([{
             "title": "Safe " + EVIL, "kind": "brief", "date": "2026-11-14",
-            "summary": EVIL, "tags": [EVIL[:20]], "repo": "", "path": "b/index.html"}]))
+            "summary": EVIL, "tags": [EVIL[:20]], "repo": "", "path": "b/index.html"},
+            {"title": "Elsewhere", "kind": "brief", "date": "2026-11-14", "summary": "", "tags": [],
+             "repo": "", "path": "//evil.example/x"}]))
         api = server.make_server("127.0.0.1", 0, root, base / "overlay.json")
         api.RequestHandlerClass.__name__  # noqa: B018
         hub = api.RequestHandlerClass
@@ -61,10 +63,15 @@ class PageTest(unittest.TestCase):
 
     def test_hostile_titles_summaries_and_tags_render_as_text(self):
         dom = self.dom("safe")
-        self.assertIn("1 of 1 artefacts", dom)
+        self.assertIn("1 of 2 artefacts", dom)
         self.assertNotIn("<title>pwned</title>", dom)
         self.assertNotIn("<img src=", dom.split("<main")[1])
         self.assertIn("&lt;img src=x", dom)
+
+    def test_cards_only_link_within_this_site(self):
+        dom = self.dom("elsewhere")
+        self.assertIn("1 of 2 artefacts", dom)
+        self.assertNotIn("evil.example", dom)
 
 
 if __name__ == "__main__":
