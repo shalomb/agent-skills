@@ -235,12 +235,12 @@ def generate_artifacts(
         print(f"Error: Config file {config_path} not found.", file=sys.stderr)
         return 1
 
-    with open(config_path, encoding="utf-8") as f:
-        try:
+    try:
+        with open(config_path, encoding="utf-8") as f:
             data = json.load(f)
-        except json.JSONDecodeError as err:
-            print(f"Error parsing JSON in {config_path}: {err}", file=sys.stderr)
-            return 1
+    except (OSError, json.JSONDecodeError) as err:
+        print(f"Error reading {config_path}: {err}", file=sys.stderr)
+        return 1
 
     errors = validate_registry(data, repo_dir)
     if errors:
@@ -484,7 +484,11 @@ def main() -> int:
 
     rc = generate_artifacts(config_path, repo_dir, check=args.check, clean=args.clean)
     if rc == 0 and args.install_antigravity and not args.check:
-        data = json.loads(config_path.read_text(encoding="utf-8"))
+        try:
+            data = json.loads(config_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as err:
+            print(f"Error reading {config_path}: {err}", file=sys.stderr)
+            return 1
         install_antigravity_aliases(data, repo_dir, Path(args.install_antigravity))
     return rc
 
