@@ -3,6 +3,9 @@
 GET   /api/cards          {"cards": [...]}   rebuilt from disk, cached 5 s
 GET   /api/vocabulary     {"tags": {t: n}, "kv": {k: {v: n}}}
 PATCH /api/cards/<id>     {"tags": [...], "kv": {k: v}}   ("" removes a key)
+POST  /api/dossiers       {"title", "members": [card ids], "notes"?, "tags"?}   201 + the dossier card
+PATCH /api/dossiers/<id>  {"title"?, "notes"?, "tags"?, "add"?: [ids], "remove"?: [ids]}
+DELETE /api/dossiers/<id> removes the dossier, never its documents
 
 Binds to loopback only; nginx proxies /api/ to it. Writes refuse a foreign
 Origin, so a page on another site cannot change tags.
@@ -17,22 +20,32 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 from . import cards as cards_mod
-from . import store
+from . import dossiers, store
 
 CACHE_SECONDS = 5
 CARD_PATH = re.compile(r"^/api/cards/([0-9a-f]{6,40})$")
+DOSSIER_PATH = re.compile(r"^/api/dossiers/([0-9a-f]{6,40})$")
 
 
 class Hub:
     def __init__(self, root, overlay_path):
         self.root = pathlib.Path(root)
         self.overlay = store.Overlay(overlay_path)
+        self.dossiers = dossiers.Dossiers(pathlib.Path(overlay_path).parent / "dossiers.json")
         self._cache, self._at = None, 0.0
 
-    def cards(self, fresh=False):
+    def artefacts(self, fresh=False):
         if fresh or self._cache is None or time.monotonic() - self._at > CACHE_SECONDS:
             self._cache, self._at = cards_mod.collect(self.root), time.monotonic()
         return self.overlay.apply([dict(c, tags=list(c["tags"]), kv=dict(c["kv"])) for c in self._cache])
+
+    def cards(self, fresh=False):
+        found = self.artefacts(fresh)
+        return found + self.dossiers.cards(found)
+
+    def vocabulary(self):
+        """Tags are counted where they are written: a dossier adds only its own, never its members' again."""
+        return store.vocabulary(self.artefacts() + [{"tags": t, "kv": {}} for t in self.dossiers.own_tags()])
 
 
 def make_handler(hub):
@@ -56,26 +69,77 @@ def make_handler(hub):
             if path == "/api/cards":
                 return self.send(200, {"cards": hub.cards()})
             if path == "/api/vocabulary":
-                return self.send(200, store.vocabulary(hub.cards()))
+                return self.send(200, hub.vocabulary())
             return self.send(404, {"error": "not found"})
 
-        def do_PATCH(self):
+        def body(self):
+            """The JSON body of a write, or None after sending the error. Foreign origins are refused."""
             origin = self.headers.get("Origin")
             if origin and urlparse(origin).netloc != self.headers.get("Host"):
-                return self.send(403, {"error": "foreign origin"})
-            m = CARD_PATH.match(urlparse(self.path).path)
-            if not m:
-                return self.send(404, {"error": "not found"})
-            if m.group(1) not in {c["id"] for c in hub.cards()}:
-                return self.send(404, {"error": "no such card"})
+                self.send(403, {"error": "foreign origin"})
+                return None
             try:
                 length = int(self.headers.get("Content-Length", 0))
                 if length > 65536:
                     raise ValueError("body too large")
-                hub.overlay.edit(m.group(1), json.loads(self.rfile.read(length) or b"{}"))
+                return json.loads(self.rfile.read(length) or b"{}")
+            except ValueError as exc:
+                self.send(400, {"error": str(exc)})
+                return None
+
+        def dossier_card(self, did):
+            return next(c for c in hub.cards() if c["id"] == did)
+
+        def do_POST(self):
+            if urlparse(self.path).path != "/api/dossiers":
+                return self.send(404, {"error": "not found"})
+            change = self.body()
+            if change is None:
+                return
+            try:
+                record = hub.dossiers.create(change, {c["id"] for c in hub.artefacts()})
             except ValueError as exc:
                 return self.send(400, {"error": str(exc)})
-            card = next(c for c in hub.cards() if c["id"] == m.group(1))
+            return self.send(201, self.dossier_card(record["id"]))
+
+        def do_DELETE(self):
+            m = DOSSIER_PATH.match(urlparse(self.path).path)
+            if not m:
+                return self.send(404, {"error": "not found"})
+            if self.body() is None:
+                return
+            try:
+                hub.dossiers.delete(m.group(1))
+            except KeyError:
+                return self.send(404, {"error": "no such dossier"})
+            return self.send(200, {"deleted": m.group(1)})
+
+        def do_PATCH(self):
+            path = urlparse(self.path).path
+            change = self.body()
+            if change is None:
+                return
+            d = DOSSIER_PATH.match(path)
+            if d:
+                try:
+                    hub.dossiers.edit(d.group(1), change, {c["id"] for c in hub.artefacts()})
+                except KeyError:
+                    return self.send(404, {"error": "no such dossier"})
+                except ValueError as exc:
+                    return self.send(400, {"error": str(exc)})
+                return self.send(200, self.dossier_card(d.group(1)))
+            m = CARD_PATH.match(path)
+            if not m:
+                return self.send(404, {"error": "not found"})
+            if m.group(1) in hub.dossiers.data:
+                return self.send(400, {"error": "edit a dossier at /api/dossiers/<id>"})
+            if m.group(1) not in {c["id"] for c in hub.artefacts()}:
+                return self.send(404, {"error": "no such card"})
+            try:
+                hub.overlay.edit(m.group(1), change)
+            except ValueError as exc:
+                return self.send(400, {"error": str(exc)})
+            card = next(c for c in hub.artefacts() if c["id"] == m.group(1))
             return self.send(200, card)
 
     return Handler
