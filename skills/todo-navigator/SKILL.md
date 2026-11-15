@@ -14,8 +14,8 @@ Lightweight, zero-repo-pollution task navigator and backlog engine for autonomou
 3. **Topological DAG Waves & Cycle Detection**: Resolves `[depends: id1, id2]` tags, detects circular dependencies, and groups tasks into execution waves.
 4. **Lightweight WSJF**: Ranks unblocked tasks by $\text{WSJF} = \frac{\text{Cost of Delay}}{\text{Job Size}}$.
 5. **DAG Visualization**: Visualizes dependencies via ASCII tree in terminal or Mermaid flowchart diagrams (`todo graph [--mermaid]`).
-6. **Context Recall (`/prev`)**: Instant 3-line factual recap of the last completed item and git commit.
-7. **Progressive Disclosure (`/next`)**: Pulls the highest-leverage unblocked task and automatically stages its acceptance card.
+6. **Context Recall (`/prev`)**: Instant factual recap of the last completed item and git commit, plus the last finished `/goal` and whether a next goal was drafted.
+7. **Progressive Disclosure (`/next`)**: Pulls the highest-leverage unblocked task and automatically stages its acceptance card. With an active `/goal` on the branch it picks only that goal's ready tasks; when the goal has none, it says so: tell the user to run `/goal` (it checks, offers to close when green, then drafts the next goal). Use `--all` only when the user asks for the whole backlog.
 8. **Interactive & Express Editing (`/todo edit`)**: Opens candidate card(s) in a blocking tmux popup (`vi file1 file2...`), or applies express edits (`done`, `P0-P3`, `add <criterion>`).
 
 ## Quick CLI Reference
@@ -37,8 +37,8 @@ todo graph --mermaid   # Mermaid flowchart syntax
 
 # Navigation & Status
 todo status            # Status matrix and WSJF rankings
-todo next              # Top WSJF unblocked task card
-todo prev              # 3-line recent work recall
+todo next [--all]      # Top WSJF ready task card; scoped to the branch's active goal unless --all
+todo prev              # Recent work recall: task, commit, last finished goal
 todo replan            # Topologically sort backlog by WSJF waves
 
 # Inspection & Editing
