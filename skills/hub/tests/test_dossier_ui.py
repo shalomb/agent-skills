@@ -101,7 +101,7 @@ class DossierUiTest(unittest.TestCase):
             return e.code, json.loads(e.read() or b"{}")
 
     def ids(self, *titles):
-        return [c["id"] for c in self.cards if c["title"] in titles]
+        return [c["id"] for t in titles for c in self.cards if c["title"] == t]   # in the order asked for
 
     def run_page(self, js, query="alpha"):
         self.proxy.probe = PROBE % js
@@ -171,14 +171,15 @@ class DossierUiTest(unittest.TestCase):
         out = self.run_page("art('Alpha plan').querySelector('.pick').click();art('Alpha risks').querySelector('.pick').click();"
                             "await sleep(30);$('#selnew').click();$('#seltitle').value='Q1 programme';$('#selcreate').click();"
                             "await sleep(400);return {hash:location.hash,sel:document.body.classList.contains('sel'),"
-                            "shown:$$('article.card').length}")
+                            "dv:document.body.classList.contains('dv'),items:$$('#dview .dmembers li').length}")
         made = self.api_dossiers()
         self.assertEqual([d["title"] for d in made], ["Q1 programme"])
         self.assertEqual(sorted(made[0]["members"]), sorted(self.ids("Alpha plan", "Alpha risks")))
         self.assertEqual(len(made[0]["members"]), 3)
-        self.assertEqual(out["hash"], "#in%3A" + made[0]["id"])
+        self.assertEqual(out["hash"], "#dossier/" + made[0]["id"])
         self.assertFalse(out["sel"])
-        self.assertEqual(out["shown"], 3)          # the dossier card, the Alpha plan group and Alpha risks
+        self.assertTrue(out["dv"])
+        self.assertEqual(out["items"], 3)          # every edition of Alpha plan, and Alpha risks
 
     def test_a_dossier_needs_a_title(self):
         out = self.run_page("art('Alpha risks').querySelector('.pick').click();await sleep(30);$('#selnew').click();"
@@ -266,6 +267,107 @@ class DossierUiTest(unittest.TestCase):
         self.dossier()
         out = self.run_page("return {n:$$('[data-remove]').length}")
         self.assertEqual(out["n"], 0)
+
+    # --- the dossier view ------------------------------------------------------------------------------------
+    VIEW_OPEN = "$('#dview').offsetParent!==null"
+
+    def test_the_dossier_card_opens_its_own_view_with_a_clean_search_box(self):
+        d = self.dossier()
+        out = self.run_page("$$('article.card.dossier')[0].querySelector('h2 a').click();await sleep(300);"
+                            "return {hash:location.hash,open:%s,title:$('#dv-title').textContent,q:$('#q').value,"
+                            "grid:$('#cards').offsetParent!==null}" % self.VIEW_OPEN, query="src:dossier")
+        self.assertEqual((out["hash"], out["open"], out["title"], out["q"], out["grid"]),
+                         ("#dossier/" + d["id"], True, "Q1 programme", "", False))
+
+    def test_the_view_shows_notes_in_full_and_members_in_dossier_order(self):
+        d = self.dossier(members=self.ids("Alpha notes", "Alpha risks"), notes="Read the notes first.\nThen the risks.")
+        out = self.run_page("return {titles:$$('#dview .dmembers .mt').map(a=>a.textContent),notes:$('#dv-notes').textContent,"
+                            "open:%s,count:$('#dview .dsub .count').textContent}" % self.VIEW_OPEN, query="dossier/" + d["id"])
+        self.assertEqual(out["titles"], ["Alpha notes", "Alpha risks"])
+        self.assertEqual(out["notes"], "Read the notes first.\nThen the risks.")
+        self.assertEqual((out["open"], out["count"]), (True, "2"))
+
+    def test_move_buttons_reorder_and_the_ends_are_disabled(self):
+        d = self.dossier(members=self.ids("Alpha notes", "Alpha risks"))
+        before = self.api_dossiers()[0]["members"]
+        out = self.run_page("const lis=()=>$$('#dview .dmembers li');"
+                            "const ends={up:lis()[0].querySelector('[data-v=up]').disabled,down:lis()[1].querySelector('[data-v=down]').disabled};"
+                            "lis()[0].querySelector('[data-v=down]').click();await sleep(400);"
+                            "return {ends,titles:$$('#dview .dmembers .mt').map(a=>a.textContent)}", query="dossier/" + d["id"])
+        self.assertEqual(out["ends"], {"up": True, "down": True})
+        self.assertEqual(out["titles"], ["Alpha risks", "Alpha notes"])
+        self.assertEqual(self.api_dossiers()[0]["members"], list(reversed(before)))
+
+    def test_edit_title_notes_and_a_member_note_in_the_view(self):
+        d = self.dossier()
+        out = self.run_page(
+            "const edit=async(sel,val,btn)=>{$(sel).click();await sleep(30);const box=$('#dview .dtext');box.value=val;"
+            "$('#dview [data-save]').click();await sleep(350);};"
+            "await edit('[data-v=title]','Q1 review');await edit('[data-v=notes]','For the steering call.');"
+            "await edit('#dview .dmembers [data-v=mnote]','Start here');"
+            "return {h1:$('#dv-title').textContent,notes:$('#dv-notes').textContent,mnote:$('#dview .mnote').textContent}",
+            query="dossier/" + d["id"])
+        self.assertEqual((out["h1"], out["notes"], out["mnote"]), ("Q1 review", "For the steering call.", "Start here"))
+        got = self.api_dossiers()[0]
+        self.assertEqual((got["title"], got["notes"], list(got["member_notes"].values())), ("Q1 review", "For the steering call.", ["Start here"]))
+
+    def test_remove_a_member_and_delete_the_dossier_from_the_view(self):
+        d = self.dossier(members=self.ids("Alpha risks", "Alpha notes"))
+        self.run_page("$('#dview .dmembers [data-v=remove]').click();await sleep(400);return 1", query="dossier/" + d["id"])
+        self.assertEqual(len(self.api_dossiers()[0]["members"]), 1)
+        out = self.run_page("const b=$('#dview [data-v=delete]');b.click();await sleep(200);const asked=b.textContent;"
+                            "return {asked,still:!!dossierThere()};function dossierThere(){return $('#dv-title');}",
+                            query="dossier/" + d["id"])
+        self.assertIn("Really", out["asked"])
+        self.assertEqual(len(self.api_dossiers()), 1)
+        out = self.run_page("const b=$('#dview [data-v=delete]');b.click();b.click();await sleep(500);"
+                            "return {hash:location.hash,open:%s}" % self.VIEW_OPEN, query="dossier/" + d["id"])
+        self.assertEqual(self.api_dossiers(), [])
+        self.assertEqual(out["open"], False)
+        self.assertTrue(self.ids("Alpha risks", "Alpha notes"))
+
+    def test_the_view_separates_own_tags_from_inherited_ones(self):
+        self.api("PATCH", f"/api/cards/{self.ids('Alpha risks')[0]}", {"tags": ["risk"]})
+        d = self.dossier(tags=["q1"])
+        out = self.run_page("return {own:[...$$('#dview .tags .tag:not(.inherited)')].map(t=>t.textContent.trim()),"
+                            "inh:[...$$('#dview .tags .tag.inherited')].map(t=>t.textContent.trim())}", query="dossier/" + d["id"])
+        self.assertEqual((out["own"], out["inh"]), (["q1"], ["risk"]))
+
+    def test_documents_say_which_dossiers_they_are_in_and_link_to_them(self):
+        d = self.dossier()
+        out = self.run_page("const a=art('Alpha risks'),b=art('Alpha notes');const l=a.querySelectorAll('.inds a');"
+                            "return {texts:[...l].map(x=>x.textContent),href:l[0].getAttribute('href'),none:!b.querySelector('.inds')}")
+        self.assertEqual((out["texts"], out["href"], out["none"]), (["Q1 programme"], "#dossier/" + d["id"], True))
+
+    def test_hostile_text_in_the_view_stays_text(self):
+        d = self.dossier(title="Q " + EVIL, notes=EVIL)
+        self.api("PATCH", f"/api/dossiers/{d['id']}", {"member_notes": {self.ids("Alpha risks")[0]: EVIL}})
+        out = self.run_page("return {img:!!document.querySelector('#dview img'),title:document.title,"
+                            "mnote:$('#dview .mnote').textContent}", query="dossier/" + d["id"])
+        self.assertFalse(out["img"])
+        self.assertNotEqual(out["title"], "pwned")
+        self.assertEqual(out["mnote"], EVIL)
+
+    def test_back_returns_to_the_search_you_came_from(self):
+        self.dossier()
+        out = self.run_page("$$('article.card.dossier')[0].querySelector('h2 a').click();await sleep(300);"
+                            "const back=$('#dview .back');const href=back.getAttribute('href');back.click();await sleep(300);"
+                            "return {href,q:$('#q').value,open:%s}" % self.VIEW_OPEN, query="src:dossier")
+        self.assertEqual((out["href"], out["q"], out["open"]), ("#src%3Adossier", "src:dossier", False))
+
+    def test_searching_from_inside_a_dossier_leaves_it(self):
+        d = self.dossier()
+        out = self.run_page("const i=$('#q');i.value='alpha';i.dispatchEvent(new Event('input',{bubbles:true}));await sleep(200);"
+                            "return {open:%s,grid:$('#cards').offsetParent!==null,dv:document.body.classList.contains('dv')}"
+                            % self.VIEW_OPEN, query="dossier/" + d["id"])
+        self.assertEqual((out["open"], out["grid"], out["dv"]), (False, True, False))
+
+    def test_a_dossier_that_is_gone_says_so_instead_of_showing_nothing(self):
+        out = self.run_page("return {open:%s,text:$('#dview').textContent,back:!!$('#dview .back')}" % self.VIEW_OPEN,
+                            query="dossier/aaaaaaaaaaaa")
+        self.assertTrue(out["open"])
+        self.assertIn("no longer exists", out["text"])
+        self.assertTrue(out["back"])
 
     # --- accessibility ---------------------------------------------------------------------------------------
     def test_selection_bar_and_checkboxes_are_labelled(self):

@@ -64,6 +64,24 @@ button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var
 .err{color:#B3402A;font-size:.8rem}
 .empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:2rem}
 [hidden]{display:none!important}
+#dview{display:none;max-width:860px;margin:.5rem auto 4rem;padding:0 1rem}
+body.dv #dview{display:block}
+body.dv main,body.dv .status{display:none}
+#dview .back{font-size:.9rem}
+.dh h1{font-family:Charter,Georgia,serif;font-size:1.9rem;line-height:1.25;margin:.4rem 0}
+.dnotes{white-space:pre-wrap;font-size:1.02rem;line-height:1.6;max-width:70ch}
+.dsub{font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin:1.7rem 0 .45rem;font-weight:600}
+.dmembers{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.5rem}
+.dmembers li{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:.6rem .8rem}
+.mrow{display:flex;gap:.6rem;align-items:baseline;flex-wrap:wrap}
+.mt{font-family:Charter,Georgia,serif;font-weight:600;color:var(--ink);text-decoration:none}
+.mt:hover{color:var(--accent)}
+.mnote{color:var(--slate);font-size:.9rem;margin:.25rem 0 0}
+.mact{display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.35rem}
+.mact button:disabled{opacity:.3;cursor:default}
+.inds{font-size:.8rem;color:var(--mute)}
+.inds a{color:var(--accent)}
+#dv-err{color:#b3261e;font-size:.9rem}
 .pick{margin:0 .5rem 0 0;width:1.1rem;height:1.1rem;accent-color:var(--accent);cursor:pointer;opacity:0}
 .card:hover .pick,.card:focus-within .pick,body.sel .pick{opacity:1}
 @media (hover:none){.pick{opacity:.55}}
@@ -93,6 +111,7 @@ body.sel main{padding-bottom:5rem}
 </div>
 <div class="status" id="status" aria-live="polite"></div>
 <main id="cards" aria-label="Artefacts"></main>
+<section id="dview" aria-label="Dossier"></section>
 <div id="selbar" role="region" aria-label="Selection" hidden>
   <span id="selcount" aria-live="polite">0 selected</span>
   <button type="button" id="selnew">New dossier</button>
@@ -111,7 +130,7 @@ const tok=v=>/\s/.test(v)?`"${v}"`:v;
 const RESERVED=new Set(['tag','repo','wt','src','after','before','in']);
 const isDoc=c=>c.source==='dossier', dossierById=id=>CARDS.find(c=>isDoc(c)&&c.id===id);
 const SEL=new Map(); // main card id -> every edition id of that card
-let CTX={din:null}, press=null, suppress=false;
+let CTX={din:null}, press=null, suppress=false, VIEW=null, LAST='';
 
 function parse(s){
   const out={words:[],tag:[],repo:[],wt:[],src:[],in:[],kv:[],after:'',before:''};
@@ -158,9 +177,9 @@ function dossierHtml(c){
   const when=c.date?`<div class="when"><a href="#" data-term="after:${esc(c.date)} before:${esc(c.date)}">${esc(c.date)}</a>${fresh(c.date)}</div>`:'';
   return `<article class="card dossier" data-id="${esc(c.id)}" data-url="#" aria-labelledby="t-${esc(c.id)}">
   <div class="head"><a class="src" href="#" data-term="src:dossier">dossier</a>${when}</div>
-  <h2 id="t-${esc(c.id)}"><a href="#" data-term="in:${esc(c.id)}">${esc(c.title)}</a></h2>
+  <h2 id="t-${esc(c.id)}"><a href="#dossier/${esc(c.id)}">${esc(c.title)}</a></h2>
   <p class="sum">${c.notes?esc(c.notes):'<em>No notes yet.</em>'}</p>
-  <div class="row"><button class="ed" data-term="in:${esc(c.id)}">${n} document${n===1?'':'s'}${c.missing?` · ${c.missing} missing`:''}</button>
+  <div class="row"><a class="ed" href="#dossier/${esc(c.id)}">${n} document${n===1?'':'s'}${c.missing?` · ${c.missing} missing`:''}</a>
    <button class="edit" data-dedit="title">✎ title</button> <button class="edit" data-dedit="notes">✎ notes</button></div>
   <div class="row tags">${tags}<button class="edit" data-edit="tags" title="Edit tags">✎ tags</button></div>
   <details class="meta"><summary>details</summary><div><button class="edit danger" data-ddelete>Delete dossier</button></div></details>
@@ -170,6 +189,8 @@ function cardHtml(eds){
   const c=eds[0];
   if(isDoc(c))return dossierHtml(c);
   const picked=SEL.has(c.id);
+  const held=[...new Map(eds.flatMap(e=>e.in_dossiers||[]).map(d=>[d.id,d])).values()];
+  const inds=held.length?`<div class="inds">in ${held.map(d=>`<a href="#dossier/${esc(d.id)}">${esc(d.title)}</a>`).join(', ')}</div>`:'';
   const pick=`<input type="checkbox" class="pick" data-pick aria-label="Select ${esc(c.title)}"${picked?' checked':''}>`;
   const rm=CTX.din?`<button class="edit" data-remove="${esc(CTX.din)}" title="Remove from this dossier">− remove</button>`:'';
   const kv=Object.entries(c.kv).map(([k,v])=>`<a class="kv" href="#${esc(encodeURIComponent(tok(k)+':'+tok(v)))}" data-term="${esc(tok(k)+':'+tok(v))}"><b>${esc(k)}</b> ${esc(v)}</a>`).join('');
@@ -187,11 +208,13 @@ function cardHtml(eds){
   <h2 id="t-${esc(c.id)}"><a href="${esc(safeUrl(c.url))}">${esc(c.title)}</a></h2>
   ${c.summary?`<p class="sum">${esc(c.summary)}</p>`:''}
   ${list}
+  ${inds}
   <div class="row tags">${tags}<button class="edit" data-edit="tags" title="Edit tags">✎ tags</button>${rm}</div>
   ${details}
   </article>`;
 }
 function draw(){
+  if(VIEW){VIEW=null;document.body.classList.remove('dv');}
   const s=q.value.trim();
   const docked=document.body.classList.contains('q');
   document.body.classList.toggle('q',!!s);
@@ -200,8 +223,9 @@ function draw(){
   if(!s)return;
   const f=parse(s), hits=CARDS.filter(c=>match(c,f)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   CTX.din=f.in.length===1&&dossierById(f.in[0])?f.in[0]:null;
-  $('#status').textContent=`${hits.length} of ${CARDS.length} artefacts`;
-  grid.innerHTML=hits.length?group(hits.slice(0,300)).map(cardHtml).join(''):'<div class="empty">No artefacts match.</div>';
+  const gs=group(hits.slice(0,300));
+  $('#status').textContent=`${hits.length} of ${CARDS.length} artefacts`+(gs.length!==hits.length?` \u00b7 ${gs.length} card${gs.length===1?'':'s'}`:'');
+  grid.innerHTML=hits.length?gs.map(cardHtml).join(''):'<div class="empty">No artefacts match.</div>';
 }
 function chips(){
   const srcs=[...new Set(CARDS.map(c=>c.source))].sort();
@@ -212,7 +236,7 @@ function chips(){
 }
 async function refresh(){
   const [c,v]=await Promise.all([fetch('/api/cards').then(r=>r.json()),fetch('/api/vocabulary').then(r=>r.json())]);
-  CARDS=c.cards; VOCAB=v; chips(); draw(); selUpdate();
+  CARDS=c.cards; VOCAB=v; chips(); VIEW?renderView():draw(); selUpdate();
 }
 const load=refresh;
 const JSON_H={'Content-Type':'application/json'};
@@ -251,6 +275,67 @@ function editText(art,c,field){
   el.querySelector('[data-cancel]').onclick=ev=>{ev.stopPropagation();draw();};
   box.onkeydown=ev=>{if(ev.key==='Escape')draw();else if(ev.key==='Enter'&&(!multi||ev.ctrlKey||ev.metaKey)){ev.preventDefault();done();}};
 }
+function inlineEdit(el,value,multi,max,onSave){
+  el.innerHTML=`<span class="editor">${multi?`<textarea class="dtext" rows="4" maxlength="${max}" aria-label="Edit"></textarea>`:`<input class="dtext" maxlength="${max}" aria-label="Edit">`} <button type="button" data-save>Save</button> <button type="button" data-cancel>Cancel</button></span>`;
+  const box=el.querySelector('.dtext'); box.value=value; box.focus();
+  el.querySelector('[data-save]').onclick=()=>onSave(box.value);
+  el.querySelector('[data-cancel]').onclick=()=>renderView();
+  box.onkeydown=ev=>{if(ev.key==='Escape')renderView();else if(ev.key==='Enter'&&(!multi||ev.ctrlKey||ev.metaKey)){ev.preventDefault();onSave(box.value);}};
+}
+async function dpatch(body){
+  const r=await fetch('/api/dossiers/'+VIEW,{method:'PATCH',headers:JSON_H,body:JSON.stringify(body)});
+  if(!r.ok){const e=await r.json().catch(()=>({}));const x=$('#dv-err');if(x)x.textContent=e.error||('Failed: '+r.status);return false;}
+  await refresh(); return true;
+}
+function renderView(){
+  const v=$('#dview'), d=dossierById(VIEW), back=`<a class="back" href="#${esc(encodeURIComponent(LAST))}">\u2190 All documents</a>`;
+  if(!d){v.innerHTML=`${back}<p>This dossier no longer exists.</p>`;return;}
+  const own=new Set(d.own_tags), mem=d.members.map(id=>CARDS.find(c=>c.id===id)).filter(Boolean), last=mem.length-1;
+  const tags=d.tags.map(t=>`<a class="tag${own.has(t)?'':' inherited'}" href="#" data-term="tag:${esc(t)}"${own.has(t)?'':' title="From its documents"'}>${esc(t)}</a>`).join('');
+  const rows=mem.map((c,i)=>`<li data-id="${esc(c.id)}"><div class="mrow"><a class="src" href="#" data-term="${c.kv.kind?'kind:'+esc(tok(c.kv.kind)):'src:'+esc(c.source)}">${esc(kindOf(c))}</a>
+   <a class="mt" href="${esc(safeUrl(c.url))}">${esc(c.title)}</a>${c.date?`<span class="when"><span>${esc(c.date)}</span>${fresh(c.date)}</span>`:''}</div>
+   <div class="mnote">${esc((d.member_notes||{})[c.id]||'')}</div>
+   <div class="mact"><button class="edit" data-v="up" aria-label="Move ${esc(c.title)} up"${i===0?' disabled':''}>\u2191</button><button class="edit" data-v="down" aria-label="Move ${esc(c.title)} down"${i===last?' disabled':''}>\u2193</button>
+   <button class="edit" data-v="mnote">\u270e note</button><button class="edit" data-v="remove">\u2212 remove</button></div></li>`).join('');
+  v.innerHTML=`${back}
+  <header class="dh"><a class="src" href="#" data-term="src:dossier">dossier</a><h1 id="dv-title">${esc(d.title)}</h1>
+   <div class="when"><span>updated ${esc(d.date)}</span>${fresh(d.date)}</div> <button class="edit" data-v="title">\u270e title</button></header>
+  <h2 class="dsub">Notes</h2><div id="dv-notes" class="dnotes">${d.notes?esc(d.notes):'<em>No notes yet.</em>'}</div> <button class="edit" data-v="notes">\u270e notes</button>
+  <h2 class="dsub">Tags</h2><div class="row tags">${tags}<button class="edit" data-edit="tags" title="Edit tags">\u270e tags</button></div>
+  <h2 class="dsub">Documents <span class="count">${mem.length}</span>${d.missing?` \u00b7 ${d.missing} no longer available`:''}</h2>
+  <ol class="dmembers">${rows}</ol>
+  <p><button class="edit danger" data-v="delete">Delete dossier</button> <span id="dv-err" role="alert"></span></p>`;
+}
+function openView(id){
+  if(q.value.trim())LAST=q.value.trim();
+  VIEW=id; q.value=''; document.body.classList.add('dv','q'); $('#help').open=false;
+  renderView(); scrollTo(0,0);
+}
+function route(){
+  const h=decodeURIComponent(location.hash.slice(1)), m=/^dossier\/([0-9a-f]{6,40})$/.exec(h);
+  if(m){openView(m[1]);return;}
+  VIEW=null; document.body.classList.remove('dv'); q.value=h; draw();
+}
+$('#dview').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-v]'); if(!b)return;
+  e.stopPropagation();
+  const d=dossierById(VIEW), li=b.closest('li'), id=li&&li.dataset.id, v=b.dataset.v;
+  if(!d)return;
+  if(v==='title')return inlineEdit($('#dv-title'),d.title,false,120,t=>dpatch({title:t}));
+  if(v==='notes')return inlineEdit($('#dv-notes'),d.notes,true,2000,t=>dpatch({notes:t}));
+  if(v==='mnote')return inlineEdit(li.querySelector('.mnote'),(d.member_notes||{})[id]||'',false,300,t=>dpatch({member_notes:{[id]:t}}));
+  if(v==='remove')return dpatch({remove:[id]});
+  if(v==='up'||v==='down'){
+    const o=[...d.members], i=o.indexOf(id), j=v==='up'?i-1:i+1;
+    if(j<0||j>=o.length)return;
+    [o[i],o[j]]=[o[j],o[i]]; return dpatch({order:o});
+  }
+  if(v==='delete'){
+    if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Really delete? The documents stay.';return;}
+    const r=await fetch('/api/dossiers/'+VIEW,{method:'DELETE'});
+    if(r.ok){await refresh();location.hash=LAST?encodeURIComponent(LAST):'';if(!LAST)route();}
+  }
+});
 function selUpdate(){
   const n=SEL.size, ds=CARDS.filter(isDoc), add=$('#seladd');
   document.body.classList.toggle('sel',n>0);
@@ -279,13 +364,13 @@ $('#selcreate').onclick=async()=>{
   const title=$('#seltitle').value.trim();
   if(!title){$('#selerr').textContent='Give the dossier a title.';return;}
   const d=await selSend('/api/dossiers','POST',{title,members:members()}); if(!d)return;
-  $('#seltitle').value=''; endSelect(); await refresh(); setQuery('in:'+d.id);
+  $('#seltitle').value=''; endSelect(); await refresh(); location.hash='dossier/'+d.id;
 };
 $('#seltitle').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#selcreate').click();}else if(e.key==='Escape'){e.stopPropagation();$('#selform').hidden=true;}};
 $('#seladd').onchange=async e=>{
   const id=e.target.value; if(!id)return;
   if(!await selSend('/api/dossiers/'+id,'PATCH',{add:members()}))return;
-  endSelect(); await refresh(); setQuery('in:'+id);
+  endSelect(); await refresh(); location.hash='dossier/'+id;
 };
 // Long press (touch, or the mouse button held) starts selecting; a short press or a drag does not.
 grid.addEventListener('pointerdown',e=>{
@@ -328,8 +413,9 @@ addEventListener('keydown',e=>{
   if(e.key==='Escape'&&SEL.size&&!document.activeElement.matches('textarea,select,#seltitle,.editor input')){endSelect();return;}
   if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();q.focus();}
   if(e.key==='Escape'&&document.activeElement===q)setQuery('');});
-addEventListener('hashchange',()=>{q.value=decodeURIComponent(location.hash.slice(1));draw();});
-q.value=decodeURIComponent(location.hash.slice(1));
+addEventListener('hashchange',route);
+{const h=decodeURIComponent(location.hash.slice(1)), m=/^dossier\/([0-9a-f]{6,40})$/.exec(h);
+ if(m){VIEW=m[1];document.body.classList.add('dv','q');$('#help').open=false;}else q.value=h;}
 load().catch(err=>{document.body.classList.add('q');$('#status').textContent='API unavailable: '+err;});
 </script>
 </body>

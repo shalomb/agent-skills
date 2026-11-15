@@ -79,7 +79,7 @@ class HomeTest(unittest.TestCase):
         for n in (1, 2, 3):
             self.assertIn(f"/r/docs/e{n}/index.html", grouped)
         self.assertNotIn("1 edition", "".join(a for a in arts if "3 editions" not in a))
-        self.assertIn("4 of 4 artefacts", dom)
+        self.assertIn("4 of 4 artefacts \u00b7 2 cards", dom)    # editions are artefacts; a group is one card
 
     def test_date_sits_at_the_top_right_of_its_card(self):
         # Layout, not markup: measure the date block (date + freshness) against its card in a real browser.

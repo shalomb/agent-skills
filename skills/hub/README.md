@@ -56,9 +56,12 @@ documents. A document can sit in any number of dossiers, and is never changed by
   Selecting a card that shows "3 editions" takes all three.
 - **Tags:** a dossier shows its own tags first, then the tags of its documents, dimmed. Change a document's
   tags and the dossier follows. Only the dossier's own tags are editable on the dossier.
-- **Open one:** click the title or "N documents". That searches `in:<id>`, which shows the dossier and its
-  documents; there each document has a **− remove** button.
-- **Edit:** `✎ title`, `✎ notes`, `✎ tags`; **Delete dossier** (asks twice) leaves the documents alone.
+- **Open one:** click the title or "N documents". The dossier gets its own page (`#dossier/<id>`): title,
+  notes in full, tags (own, then dimmed ones from its documents), and the documents in the order you set,
+  each with a one-line note. **← All documents** returns to the search you came from.
+- **Edit there:** `✎ title`, `✎ notes`, `✎ tags`, per-document `✎ note`, `↑` `↓` to reorder, `− remove`, and
+  **Delete dossier** (asks twice; the documents stay).
+- **From a document:** a card in a dossier says "in <dossier>" and links to it. `in:<id>` still works as a search.
 - Stored in `dossiers.json` beside `overlay.json` (`~/.local/state/agent-skills/hub/`).
   API: `POST /api/dossiers`, `PATCH` and `DELETE /api/dossiers/<id>`. A dossier cannot hold a dossier.
 
