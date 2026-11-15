@@ -279,6 +279,43 @@ class DossierUiTest(unittest.TestCase):
         self.assertEqual((out["hash"], out["open"], out["title"], out["q"], out["grid"]),
                          ("#dossier/" + d["id"], True, "Q1 programme", "", False))
 
+    def test_clicking_anywhere_on_a_dossier_card_opens_it_like_other_cards(self):
+        d = self.dossier(notes="Some notes.")
+        # empty card space, the notes text, the badge row and the card edge: none is a link, all must open it
+        for target in ("a", "a.querySelector('.sum')", "a.querySelector('.head')"):
+            out = self.run_page("const a=$$('article.card.dossier')[0];const t=%s;"
+                                "t.dispatchEvent(new MouseEvent('click',{bubbles:true}));await sleep(300);"
+                                "return {hash:location.hash,open:%s}" % (target, self.VIEW_OPEN), query="src:dossier")
+            self.assertEqual((out["hash"], out["open"]), ("#dossier/" + d["id"], True), target)
+
+    def test_edit_buttons_and_tag_links_on_a_dossier_card_do_not_open_it(self):
+        self.dossier(tags=["q1"])
+        out = self.run_page("const a=$$('article.card.dossier')[0];a.querySelector('[data-dedit=notes]').click();await sleep(200);"
+                            "const editing=!!a.querySelector('.dtext');return {hash:location.hash,editing,open:%s}" % self.VIEW_OPEN,
+                            query="src:dossier")
+        self.assertEqual((out["hash"], out["editing"], out["open"]), ("#src%3Adossier", True, False))
+
+    def test_opening_details_on_a_dossier_card_does_not_open_the_dossier(self):
+        self.dossier()
+        out = self.run_page("const a=$$('article.card.dossier')[0];a.querySelector('summary').click();await sleep(250);"
+                            "return {hash:location.hash,open:%s,details:a.querySelector('details').open}" % self.VIEW_OPEN,
+                            query="src:dossier")
+        self.assertEqual((out["hash"], out["open"], out["details"]), ("#src%3Adossier", False, True))
+
+    def test_a_dossier_card_looks_clickable_and_a_document_card_still_opens_its_document(self):
+        self.dossier(title="Alpha pack")
+        out = self.run_page("const a=$$('article.card.dossier')[0],b=art('Alpha risks');"
+                            "return {dossier:getComputedStyle(a).cursor,doc:getComputedStyle(b).cursor,url:b.dataset.url}", query="alpha")
+        self.assertEqual((out["dossier"], out["doc"]), ("pointer", "pointer"))
+        self.assertTrue(out["url"].startswith("/r/"))
+
+    def test_while_selecting_a_click_on_a_dossier_card_does_not_navigate_away(self):
+        self.dossier(title="Alpha pack")
+        out = self.run_page("art('Alpha notes').querySelector('.pick').click();await sleep(30);"
+                            "$$('article.card.dossier')[0].dispatchEvent(new MouseEvent('click',{bubbles:true}));await sleep(200);"
+                            "return {hash:location.hash,sel:document.body.classList.contains('sel'),open:%s}" % self.VIEW_OPEN)
+        self.assertEqual((out["sel"], out["open"]), (True, False))
+
     def test_the_view_shows_notes_in_full_and_members_in_dossier_order(self):
         d = self.dossier(members=self.ids("Alpha notes", "Alpha risks"), notes="Read the notes first.\nThen the risks.")
         out = self.run_page("return {titles:$$('#dview .dmembers .mt').map(a=>a.textContent),notes:$('#dv-notes').textContent,"
