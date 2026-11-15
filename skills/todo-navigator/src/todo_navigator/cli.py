@@ -24,6 +24,7 @@ from todo_navigator.editor import (
     stage_card_as_artifact,
 )
 from todo_navigator.goals import active_goal_id, current_goal
+from todo_navigator.models import Task
 from todo_navigator.parser import (
     add_task_to_todo,
     get_active_todo_path,
@@ -218,6 +219,27 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def _goal_scope(goal_id: str, tasks: List[Task], unblocked: List[Task]) -> Optional[List[Task]]:
+    """Ready tasks of the branch's active goal, so unrelated work does not creep in.
+
+    [] when no goal is active (use the whole backlog); None when the goal has no ready task (a notice is printed).
+    """
+    if not goal_id:
+        return []
+    scoped = [t for t in unblocked if t.goal == goal_id]
+    if scoped:
+        return scoped
+    open_linked = [t for t in tasks if t.goal == goal_id and not t.completed]
+    print("=" * 60)
+    if open_linked:
+        print(f"◎ Goal {goal_id}: {len(open_linked)} open task(s), none ready (blocked or claimed).")
+    else:
+        print(f"◎ Goal {goal_id}: no open tasks left.")
+    print("   Run /goal to check it (it offers to close when green), or todo next --all for the whole backlog.")
+    print("=" * 60)
+    return None
+
+
 def cmd_next(args: argparse.Namespace) -> int:
     """Selects the highest-WSJF unblocked task and displays its acceptance card."""
     repo_root = get_repo_root()
@@ -242,6 +264,11 @@ def cmd_next(args: argparse.Namespace) -> int:
         return 0
 
     unblocked.sort(key=lambda t: (-t.wsjf_score, t.priority))
+    goal_id = "" if getattr(args, "all", False) else active_goal_id(repo_root)
+    scoped = _goal_scope(goal_id, tasks, unblocked)
+    if scoped is None:
+        return 0
+    unblocked = scoped or unblocked
     top_task = unblocked[0]
 
     card_path = shadow_dir / "tasks" / f"{top_task.id}.md"
@@ -251,6 +278,8 @@ def cmd_next(args: argparse.Namespace) -> int:
     stage_card_as_artifact(top_task.id, card_path)
 
     print("=" * 60)
+    if scoped:
+        print(f"◎ Goal {goal_id}: next of {len(scoped)} ready task(s) for this goal (todo next --all: whole backlog)")
     print(f"🎯 Next Actionable Task: {top_task.title}")
     print(f"   ID: `{top_task.id}` | Priority: {top_task.priority} | WSJF: {top_task.wsjf_score}")
     print(f"   Card: [{card_path.name}](file://{card_path})")
@@ -577,6 +606,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # next
     p_next = subparsers.add_parser("next", help="Pulls the next highest-leverage task card")
+    p_next.add_argument("--all", action="store_true", help="Whole backlog, ignoring the branch's active goal")
     p_next.set_defaults(func=cmd_next)
 
     # prev
