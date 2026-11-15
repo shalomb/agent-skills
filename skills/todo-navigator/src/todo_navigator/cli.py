@@ -23,7 +23,7 @@ from todo_navigator.editor import (
     launch_editor,
     stage_card_as_artifact,
 )
-from todo_navigator.goals import active_goal_id, current_goal
+from todo_navigator.goals import active_goal_id, current_goal, last_finished_goal
 from todo_navigator.models import Task
 from todo_navigator.parser import (
     add_task_to_todo,
@@ -329,6 +329,10 @@ def cmd_prev(args: argparse.Namespace) -> int:
     else:
         print("2. Git:  No git commits found.")
     print(f"3. Path: [{todo_file.name}](file://{todo_file})")
+    goal = last_finished_goal(repo_root)
+    if goal:
+        line = f"4. Goal: {goal['goal']} {goal['status']} ({goal['how']}) at {goal['at']}"
+        print(line + ("; next goal drafted" if goal.get("next") else "; no next goal yet (/goal drafts one)"))
     print("=" * 60)
     return 0
 

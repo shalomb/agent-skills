@@ -5,6 +5,7 @@ Only `/goal` writes these files; todo reads the `id` and `status` front-matter k
 
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 from typing import Dict, Optional
@@ -64,3 +65,26 @@ def active_goal_id(repo_root: Path) -> str:
     """Id of the current branch's goal when its status is `active`, else ''."""
     goal = current_goal(repo_root)
     return goal["id"] if goal and goal["status"] == "active" else ""
+
+
+def last_finished_goal(repo_root: Path) -> Optional[Dict[str, str]]:
+    """The newest goal_closed/goal_dropped event in `<store>/trajectories.jsonl`, plus `next` when a goal was
+    started from it afterwards. None without a log or such an event. Unreadable lines are skipped."""
+    log = get_shadow_dir(repo_root) / "trajectories.jsonl"
+    if not log.is_file():
+        return None
+    finished: Optional[Dict[str, str]] = None
+    for line in log.read_text(encoding="utf-8").splitlines():
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(e, dict):
+            continue
+        if e.get("event") in ("goal_closed", "goal_dropped"):
+            how = e.get("closedBy") or e.get("reason") or ""
+            status = "closed" if e["event"] == "goal_closed" else "dropped"
+            finished = {"goal": str(e.get("goal", "")), "status": status, "how": str(how), "at": str(e.get("at", ""))}
+        elif e.get("event") == "goal_started" and finished and e.get("from") == finished["goal"]:
+            finished["next"] = str(e.get("goal", ""))
+    return finished

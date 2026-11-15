@@ -53,5 +53,35 @@ class NextFollowsGoalTest(GoalHarness):
         self.assertNotIn("Next Actionable Task", r.stdout)
 
 
+class PrevReportsGoalsTest(GoalHarness):
+    def write_events(self, *lines: str) -> None:
+        import os
+        from unittest import mock
+
+        from todo_navigator.parser import get_shadow_dir
+
+        with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": str(self.cache)}):
+            store = get_shadow_dir(self.repo)
+        store.mkdir(parents=True, exist_ok=True)
+        (store / "trajectories.jsonl").write_text("".join(f"{ln}\n" for ln in lines), encoding="utf-8")
+
+    def test_prev_reports_the_last_finished_goal_and_its_successor(self) -> None:
+        self.write_events(
+            '{"at":"2026-11-01T09:00:00Z","goal":"g-old","branch":"feat/old","event":"goal_closed","closedBy":"check"}',
+            '{"at":"2026-11-02T09:00:00Z","goal":"g-feat-export","branch":"feat/export","event":"goal_closed","closedBy":"check"}',
+            '{"at":"2026-11-02T09:05:00Z","event":"goal_started","goal":"g-feat-export","branch":"feat/export",'
+            '"from":"g-feat-export","previousStatus":"closed"}',
+        )
+        r = self.todo("prev")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Goal: g-feat-export closed (check)", r.stdout)
+        self.assertIn("2026-11-02", r.stdout)
+        self.assertNotIn("g-old", r.stdout)
+        self.assertIn("next goal drafted", r.stdout)
+
+    def test_prev_without_goal_events_prints_no_goal_line(self) -> None:
+        self.assertNotIn("Goal:", self.todo("prev").stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
