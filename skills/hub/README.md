@@ -38,6 +38,14 @@ add it to `ADAPTERS`, and add a test in `tests/test_cards.py`. Prefer reading a
 catalogue file the producer already writes (as /understand and /doc do) over
 scanning content.
 
+## Cards
+
+The page groups editions of one document (same title, ignoring case, and same
+repo) under the newest, with an "N editions" toggle listing all of them. The
+badge shows `kv.kind`, else the source name. The date carries a plain-words
+age, plus "stale" past 60 days. Repo, worktree and key-values sit behind each
+card's "details". The "N of M" counter counts artefacts, not groups.
+
 ## Install
 
 ```bash

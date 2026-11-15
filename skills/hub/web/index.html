@@ -32,9 +32,17 @@ body:not(.q) main,body:not(.q) .status{display:none}
 .card h2 a{color:var(--ink);text-decoration:none}
 .card h2 a:hover{color:var(--accent)}
 .sum{color:var(--slate);font-size:.9rem;margin:0}
-.meta{font-size:.8rem;color:var(--mute);display:flex;flex-wrap:wrap;gap:.2rem .6rem}
-.meta a{color:var(--slate);text-decoration:none;border-bottom:1px dotted var(--mute)}
-.meta a:hover{color:var(--accent)}
+.when{font-size:.8rem;color:var(--mute);display:flex;flex-wrap:wrap;gap:.2rem .6rem}
+.when a,.meta .place a,.eds a{color:var(--slate);text-decoration:none;border-bottom:1px dotted var(--mute)}
+.when a:hover,.meta .place a:hover,.eds a:hover{color:var(--accent)}
+.stale{color:var(--mute);font-style:italic}
+details.meta{font-size:.8rem;color:var(--mute)}
+details.meta summary{cursor:pointer;width:max-content}
+details.meta>div{display:flex;flex-wrap:wrap;gap:.3rem .6rem;margin-top:.3rem;align-items:center}
+.place{display:flex;flex-wrap:wrap;gap:.2rem .6rem}
+.ed{font-size:.75rem;color:var(--accent);background:var(--soft);border:0;border-radius:4px;padding:0 .4rem;cursor:pointer;align-self:flex-start}
+.eds{font-size:.82rem;margin:0;padding-left:1.1rem;color:var(--mute)}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .src{display:inline-block;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--paper);background:var(--accent);border-radius:4px;padding:0 .4rem;align-self:flex-start}
 .row{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
 .tag,.kv{font-size:.78rem;border-radius:4px;padding:0 .4rem;text-decoration:none}
@@ -54,14 +62,15 @@ body:not(.q) main,body:not(.q) .status{display:none}
 <body>
 <div class="top">
   <h1 class="brand">idun<span>.</span></h1>
-  <div class="box">
-    <input id="q" autocomplete="off" spellcheck="false" placeholder="Search artefacts…   try  tag:takos  repo:agent-skills  after:2026-11-01" autofocus>
+  <noscript><p>idun needs JavaScript to list artefacts.</p></noscript>
+  <div class="box" role="search">
+    <input id="q" aria-label="Search artefacts" autocomplete="off" spellcheck="false" placeholder="Search artefacts…   try  tag:takos  repo:agent-skills  after:2026-11-01" autofocus>
     <div class="hint">Words match title, summary, repo, tags. Filters: <code>tag:</code> <code>repo:</code> <code>wt:</code> <code>src:</code> <code>key:value</code> <code>after:</code> <code>before:</code> · <code>/</code> to focus · <code>Esc</code> to clear</div>
     <div class="chips" id="chips"></div>
   </div>
 </div>
-<div class="status" id="status"></div>
-<main id="cards"></main>
+<div class="status" id="status" aria-live="polite"></div>
+<main id="cards" aria-label="Artefacts"></main>
 <datalist id="dl-tags"></datalist><datalist id="dl-keys"></datalist><datalist id="dl-vals"></datalist>
 <script>
 const $=s=>document.querySelector(s), q=$('#q'), grid=$('#cards');
@@ -95,19 +104,40 @@ function match(c,f){
 function setQuery(s){q.value=s;q.focus();draw();}
 function addTerm(t){const cur=q.value.trim();if(!cur.split(/\s+/).includes(t))setQuery((cur?cur+' ':'')+t);}
 
-function cardHtml(c){
+const kindOf=c=>c.kv.kind||c.source||'doc';
+function fresh(date){
+  const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(date||'')); if(!m)return '';
+  const n=new Date(), d=Math.round((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-Date.UTC(+m[1],+m[2]-1,+m[3]))/864e5);
+  if(!(d>=0))return '';
+  const w=d===0?'today':d===1?'yesterday':d<14?`${d} days ago`:d<63?`${Math.floor(d/7)} weeks ago`:`${Math.floor(d/30)} months ago`;
+  return `<span class="fresh">${esc(w)}</span>${d>60?' <span class="stale">stale</span>':''}`;
+}
+function group(hits){
+  const by=new Map();
+  for(const c of hits){const k=String(c.title||'').trim().toLowerCase()+'\n'+(c.repo||'');
+    (by.get(k)||by.set(k,[]).get(k)).push(c);}
+  return [...by.values()].map(g=>g.map((c,i)=>[c,i]).sort((x,y)=>(y[0].date||'').localeCompare(x[0].date||'')||x[1]-y[1]).map(x=>x[0]));
+}
+function cardHtml(eds){
+  const c=eds[0];
   const kv=Object.entries(c.kv).map(([k,v])=>`<a class="kv" href="#${esc(encodeURIComponent(tok(k)+':'+tok(v)))}" data-term="${esc(tok(k)+':'+tok(v))}"><b>${esc(k)}</b> ${esc(v)}</a>`).join('');
   const tags=c.tags.map(t=>`<a class="tag" href="#${esc(encodeURIComponent('tag:'+t))}" data-term="tag:${esc(t)}">${esc(t)}</a>`).join('');
-  const meta=[c.date&&`<a href="#" data-term="after:${esc(c.date)} before:${esc(c.date)}">${esc(c.date)}</a>`,
-    c.repo&&`<a href="#" data-term="repo:${esc(tok(c.repo))}">${esc(c.repo)}</a>`,
+  const when=c.date?`<div class="when"><a href="#" data-term="after:${esc(c.date)} before:${esc(c.date)}">${esc(c.date)}</a>${fresh(c.date)}</div>`:'';
+  const place=[c.repo&&`<a href="#" data-term="repo:${esc(tok(c.repo))}">${esc(c.repo)}</a>`,
     c.worktree&&`<a href="#" data-term="wt:${esc(tok(c.worktree))}">⎇ ${esc(c.worktree)}</a>`].filter(Boolean).join('');
-  return `<article class="card" data-id="${esc(c.id)}" data-url="${esc(safeUrl(c.url))}">
-  <a class="src" href="#" data-term="src:${esc(c.source)}">${esc(c.source)}</a>
-  <h2><a href="${esc(safeUrl(c.url))}">${esc(c.title)}</a></h2>
+  const details=(place||kv)?`<details class="meta"><summary>details</summary><div>${place?`<span class="place">${place}</span>`:''}<span class="row kvs">${kv}<button class="edit" data-edit="kv" title="Edit key-values">✎ keys</button></span></div></details>`:'';
+  const term=c.kv.kind?`kind:${esc(tok(c.kv.kind))}`:`src:${esc(c.source)}`;
+  const eid='e-'+esc(c.id);
+  const list=eds.length>1?`<button class="ed" aria-expanded="false" aria-controls="${eid}" data-eds>${eds.length} editions</button>
+  <ul class="eds" id="${eid}" hidden>${eds.map(e=>`<li>${esc(e.date)} · ${esc(kindOf(e))} · <a href="${esc(safeUrl(e.url))}">${esc(e.title)}</a></li>`).join('')}</ul>`:'';
+  return `<article class="card" data-id="${esc(c.id)}" data-url="${esc(safeUrl(c.url))}" aria-labelledby="t-${esc(c.id)}">
+  ${when}
+  <a class="src" href="#" data-term="${term}">${esc(kindOf(c))}</a>
+  <h2 id="t-${esc(c.id)}"><a href="${esc(safeUrl(c.url))}">${esc(c.title)}</a></h2>
   ${c.summary?`<p class="sum">${esc(c.summary)}</p>`:''}
-  <div class="meta">${meta}</div>
+  ${list}
   <div class="row tags">${tags}<button class="edit" data-edit="tags" title="Edit tags">✎ tags</button></div>
-  <div class="row kvs">${kv}<button class="edit" data-edit="kv" title="Edit key-values">✎ keys</button></div>
+  ${details}
   </article>`;
 }
 function draw(){
@@ -117,7 +147,7 @@ function draw(){
   if(!s)return;
   const f=parse(s), hits=CARDS.filter(c=>match(c,f)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   $('#status').textContent=`${hits.length} of ${CARDS.length} artefacts`;
-  grid.innerHTML=hits.length?hits.slice(0,300).map(cardHtml).join(''):'<div class="empty">No artefacts match.</div>';
+  grid.innerHTML=hits.length?group(hits.slice(0,300)).map(cardHtml).join(''):'<div class="empty">No artefacts match.</div>';
 }
 function chips(){
   const srcs=[...new Set(CARDS.map(c=>c.source))].sort();
@@ -159,10 +189,12 @@ function editKv(art,c){
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-term]');
   if(t){e.preventDefault();e.stopPropagation();addTerm(t.dataset.term);return;}
+  const eb=e.target.closest('[data-eds]');
+  if(eb){e.stopPropagation();const l=eb.nextElementSibling;l.hidden=!l.hidden;eb.setAttribute('aria-expanded',String(!l.hidden));return;}
   const ed=e.target.closest('[data-edit]');
   if(ed){e.stopPropagation();const art=ed.closest('.card'),c=CARDS.find(x=>x.id===art.dataset.id);
     (ed.dataset.edit==='tags'?editTags:editKv)(art,c);return;}
-  if(e.target.closest('.editor,a,input'))return;
+  if(e.target.closest('.editor,a,input,button,details'))return;
   const card=e.target.closest('.card'); if(card&&safeUrl(card.dataset.url)!=='#')location.assign(safeUrl(card.dataset.url));
 });
 q.addEventListener('input',draw);
