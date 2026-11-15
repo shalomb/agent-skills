@@ -14,9 +14,9 @@ import uuid
 
 from .store import WORD
 
-MAX_TITLE, MAX_NOTES, MAX_MEMBERS = 120, 2000, 500
+MAX_TITLE, MAX_NOTES, MAX_MEMBERS, MAX_MEMBER_NOTE = 120, 2000, 500, 300
 CREATE_KEYS = {"title", "notes", "tags", "members"}
-EDIT_KEYS = {"title", "notes", "tags", "add", "remove"}
+EDIT_KEYS = {"title", "notes", "tags", "add", "remove", "order", "member_notes"}
 
 
 def _ids(value, field, known=None):
@@ -49,8 +49,15 @@ def _clean(change, allowed, known):
     for key in ("members", "add"):
         if key in change:
             out[key] = _ids(change[key], key, known)
-    if "remove" in change:
-        out["remove"] = _ids(change["remove"], "remove")
+    for key in ("remove", "order"):
+        if key in change:
+            out[key] = _ids(change[key], key)
+    if "member_notes" in change:
+        notes = change["member_notes"]
+        if not isinstance(notes, dict) or not all(
+                isinstance(k, str) and isinstance(v, str) and len(v) <= MAX_MEMBER_NOTE for k, v in notes.items()):
+            raise ValueError(f"member_notes must map card ids to text of at most {MAX_MEMBER_NOTE} characters")
+        out["member_notes"] = notes
     return out
 
 
@@ -85,14 +92,26 @@ class Dossiers:
             record = self.data.get(did)
             if record is None:
                 raise KeyError(did)
-            for key in ("title", "notes", "tags"):
-                if key in c:
-                    record[key] = c[key]
             members = [m for m in record["members"] if m not in c.get("remove", [])]
             members += [m for m in c.get("add", []) if m not in members]
             if len(members) > MAX_MEMBERS:
                 raise ValueError(f"a dossier holds at most {MAX_MEMBERS} cards")
-            record["members"] = members
+            if "order" in c:
+                if len(c["order"]) != len(members) or set(c["order"]) != set(members):
+                    raise ValueError("order must list exactly the dossier's documents, each once")
+                members = c["order"]
+            notes = {m: n for m, n in record.get("member_notes", {}).items() if m in members}
+            for m, text in c.get("member_notes", {}).items():
+                if m not in members:
+                    raise ValueError("member_notes has an id that is not in this dossier")
+                if text.strip():
+                    notes[m] = text.strip()
+                else:
+                    notes.pop(m, None)
+            for key in ("title", "notes", "tags"):
+                if key in c:
+                    record[key] = c[key]
+            record["members"], record["member_notes"] = members, notes
             record["updated"] = datetime.date.today().isoformat()
             self._save()
             return dict(record)
@@ -113,7 +132,16 @@ class Dossiers:
         return {"id": record["id"], "title": record["title"], "summary": record["notes"], "notes": record["notes"],
                 "date": record["updated"], "repo": "", "worktree": "", "kv": {}, "source": "dossier", "url": "",
                 "own_tags": list(record["tags"]), "tags": list(dict.fromkeys(record["tags"] + inherited)),
-                "members": present, "missing": len(record["members"]) - len(present)}
+                "members": present, "missing": len(record["members"]) - len(present),
+                "member_notes": {m: n for m, n in record.get("member_notes", {}).items() if m in present}}
+
+    def memberships(self):
+        """card id -> [{id, title}] of the dossiers that hold it."""
+        out = {}
+        for r in self.data.values():
+            for m in r["members"]:
+                out.setdefault(m, []).append({"id": r["id"], "title": r["title"]})
+        return out
 
     def cards(self, artefacts):
         by_id = {c["id"]: c for c in artefacts}

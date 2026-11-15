@@ -134,6 +134,57 @@ class DossierApiTest(unittest.TestCase):
         self.assertEqual(self.call("PATCH", f"/api/dossiers/{d['id']}", {"title": "x"}, evil)[0], 403)
         self.assertEqual(self.call("DELETE", f"/api/dossiers/{d['id']}", None, evil)[0], 403)
 
+    def test_members_keep_the_order_you_give_them(self):
+        d = self.make(members=("PI plan", "Risk log", "Meeting notes"))
+        want = [self.ids[t] for t in ("Meeting notes", "PI plan", "Risk log")]
+        status, c = self.call("PATCH", f"/api/dossiers/{d['id']}", {"order": want})
+        self.assertEqual((status, c["members"]), (200, want))
+        self.assertEqual(self.card(d["id"])["members"], want)
+
+    def test_order_must_be_the_same_members_and_a_bad_order_changes_nothing(self):
+        d = self.make()
+        before = self.card(d["id"])["members"]
+        for order in ([before[0]], [before[0], before[0]], [before[0], self.ids["Meeting notes"]]):
+            self.assertEqual(self.call("PATCH", f"/api/dossiers/{d['id']}", {"order": order, "title": "Changed"})[0], 400)
+        self.assertEqual((self.card(d["id"])["members"], self.card(d["id"])["title"]), (before, "Q1 programme"))
+
+    def test_add_then_order_in_one_edit(self):
+        d = self.make(members=("PI plan",))
+        full = [self.ids["Meeting notes"], self.ids["PI plan"]]
+        status, c = self.call("PATCH", f"/api/dossiers/{d['id']}", {"add": [self.ids["Meeting notes"]], "order": full})
+        self.assertEqual((status, c["members"]), (200, full))
+
+    def test_each_member_can_carry_a_one_line_note(self):
+        d = self.make()
+        pid = self.ids["PI plan"]
+        status, c = self.call("PATCH", f"/api/dossiers/{d['id']}", {"member_notes": {pid: "Start here"}})
+        self.assertEqual((status, c["member_notes"]), (200, {pid: "Start here"}))
+        status, c = self.call("PATCH", f"/api/dossiers/{d['id']}", {"member_notes": {pid: ""}})
+        self.assertEqual(c["member_notes"], {})
+
+    def test_a_member_note_for_a_stranger_or_a_long_one_is_refused(self):
+        d = self.make()
+        pid = self.ids["PI plan"]
+        for notes in ({self.ids["Meeting notes"]: "not a member"}, {pid: "x" * 301}, {pid: 5}, ["x"]):
+            self.assertEqual(self.call("PATCH", f"/api/dossiers/{d['id']}", {"member_notes": notes})[0], 400, notes)
+
+    def test_removing_a_member_drops_its_note(self):
+        d = self.make()
+        pid = self.ids["PI plan"]
+        self.call("PATCH", f"/api/dossiers/{d['id']}", {"member_notes": {pid: "Start here"}})
+        self.call("PATCH", f"/api/dossiers/{d['id']}", {"remove": [pid]})
+        self.call("PATCH", f"/api/dossiers/{d['id']}", {"add": [pid]})
+        self.assertEqual(self.card(d["id"])["member_notes"], {})
+
+    def test_document_cards_say_which_dossiers_they_are_in(self):
+        a, b = self.make("One"), self.make("Two", members=("PI plan", "Meeting notes"))
+        plan = self.card(self.ids["PI plan"])
+        self.assertEqual(sorted(x["title"] for x in plan["in_dossiers"]), ["One", "Two"])
+        self.assertEqual(self.card(self.ids["Meeting notes"])["in_dossiers"], [{"id": b["id"], "title": "Two"}])
+        self.call("DELETE", f"/api/dossiers/{a['id']}")
+        self.assertEqual([x["title"] for x in self.card(self.ids["PI plan"])["in_dossiers"]], ["Two"])
+        self.assertEqual(self.card(self.ids["Risk log"])["in_dossiers"], [])
+
     def test_dossiers_survive_a_restart(self):
         d = self.make(notes="kept")
         again = dossiers.Dossiers(self.state / "dossiers.json")

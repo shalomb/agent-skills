@@ -41,7 +41,8 @@ class Hub:
 
     def cards(self, fresh=False):
         found = self.artefacts(fresh)
-        return found + self.dossiers.cards(found)
+        held = self.dossiers.memberships()
+        return [dict(c, in_dossiers=held.get(c["id"], [])) for c in found] + self.dossiers.cards(found)
 
     def vocabulary(self):
         """Tags are counted where they are written: a dossier adds only its own, never its members' again."""
