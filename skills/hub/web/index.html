@@ -18,6 +18,11 @@ body.q .brand{font-size:1.5rem;margin-bottom:.6rem}
 .box{width:min(720px,100%);position:relative}
 #q{width:100%;padding:.85rem 1.1rem;font:inherit;font-size:1.05rem;border:1px solid var(--rule);border-radius:24px;background:var(--card);color:var(--ink);box-shadow:var(--shadow);outline:none}
 #q:focus{border-color:var(--accent)}
+.help{text-align:center}
+.help summary{display:inline-block;list-style:none;cursor:pointer;margin-top:.5rem;padding:0 .7rem;border:1px solid var(--rule);border-radius:999px;font-size:.82rem;color:var(--slate)}
+.help summary::-webkit-details-marker{display:none}
+.help summary:hover,.help summary:focus-visible{border-color:var(--accent);color:var(--accent)}
+body:not(.q) .help summary{display:none}
 .hint{color:var(--mute);font-size:.82rem;margin-top:.6rem;text-align:center}
 .hint code{background:var(--soft);color:var(--accent);padding:0 .3rem;border-radius:3px}
 .chips{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;margin-top:.7rem}
@@ -66,8 +71,10 @@ button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var
   <noscript><p>idun needs JavaScript to list artefacts.</p></noscript>
   <div class="box" role="search">
     <input id="q" aria-label="Search artefacts" autocomplete="off" spellcheck="false" placeholder="Search artefacts…   try  tag:takos  repo:agent-skills  after:2026-11-01" autofocus>
+    <details class="help" id="help" open><summary>filters &amp; syntax</summary>
     <div class="hint">Words match title, summary, repo, tags. Filters: <code>tag:</code> <code>repo:</code> <code>wt:</code> <code>src:</code> <code>key:value</code> <code>after:</code> <code>before:</code> · <code>/</code> to focus · <code>Esc</code> to clear</div>
     <div class="chips" id="chips"></div>
+    </details>
   </div>
 </div>
 <div class="status" id="status" aria-live="polite"></div>
@@ -142,7 +149,9 @@ function cardHtml(eds){
 }
 function draw(){
   const s=q.value.trim();
+  const docked=document.body.classList.contains('q');
   document.body.classList.toggle('q',!!s);
+  if(!!s!==docked)$('#help').open=!s;  // fold on the first search, unfold when cleared; never fight the reader's own toggle
   history.replaceState(null,'',s?'#'+encodeURIComponent(s):location.pathname);
   if(!s)return;
   const f=parse(s), hits=CARDS.filter(c=>match(c,f)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));

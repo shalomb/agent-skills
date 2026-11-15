@@ -96,6 +96,49 @@ class HomeTest(unittest.TestCase):
         self.assertLess(pos["right"], 40, pos)      # against the right edge
         self.assertGreater(pos["left"], pos["width"] / 2, pos)  # right half, not left
 
+    def measure(self, cards, query, body):
+        """Run `body` (a JS function body returning an object) once the page has loaded and drawn."""
+        probe = ("<script>var t=setInterval(function(){if(!document.querySelector('#chips .chip'))return;"
+                 "clearInterval(t);setTimeout(function(){document.body.setAttribute('data-pos',"
+                 "JSON.stringify((function(){" + body + "})()))},50)},50)</script>")
+        raw = re.search(r'data-pos="([^"]*)"', self.dom(cards, query=query, probe=probe))
+        self.assertIsNotNone(raw, "probe did not run")
+        return json.loads(html.unescape(raw.group(1)))
+
+    HELP = ("var c=document.querySelector('#chips'),s=document.querySelector('.help summary'),"
+            "d=document.querySelector('.help');")
+    # The <details> block's own height is the space the help takes on the page; a closed one keeps only its pill.
+    HELP_STATE = "return {chips:d.getBoundingClientRect().height,sum:s.getBoundingClientRect().height,open:d.open};"
+    CARDS_ONE = [card(1, kv={"kind": "report"}, tags=["x"])]
+
+    def test_help_folds_away_while_searching_but_stays_recoverable(self):
+        pos = self.measure(self.CARDS_ONE, "alpha", self.HELP + self.HELP_STATE)
+        self.assertLess(pos["chips"], 45, pos)     # just the pill: the hint and chips take no room
+        self.assertFalse(pos["open"], pos)
+        self.assertGreater(pos["sum"], 0, pos)     # a pill is left to bring them back
+
+    def test_help_is_fully_shown_on_the_landing_state(self):
+        pos = self.measure(self.CARDS_ONE, "", self.HELP + self.HELP_STATE)
+        self.assertGreater(pos["chips"], 60, pos)
+        self.assertTrue(pos["open"], pos)
+        self.assertEqual(pos["sum"], 0, pos)       # no pill needed when everything is open
+
+    def test_help_pill_reopens_the_chips(self):
+        pos = self.measure(self.CARDS_ONE, "alpha",
+                           self.HELP + "s.click();" + self.HELP_STATE)
+        self.assertGreater(pos["chips"], 60, pos)
+        self.assertTrue(pos["open"], pos)
+
+    def test_escape_clears_the_search_and_unfolds_the_help(self):
+        esc = ("var i=document.querySelector('#q');i.focus();"
+               "i.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));")
+        pos = self.measure(self.CARDS_ONE, "alpha",
+                           self.HELP + esc + "var r={chips:d.getBoundingClientRect().height,sum:s.getBoundingClientRect().height,"
+                           "open:d.open,q:document.querySelector('#q').value};return r;")
+        self.assertEqual(pos["q"], "", pos)
+        self.assertTrue(pos["open"], pos)
+        self.assertGreater(pos["chips"], 60, pos)
+
     def test_title_match_is_case_insensitive_and_trimmed(self):
         dom = self.dom([card(1, title="Alpha plan"), card(2, title="  ALPHA PLAN ")])
         self.assertEqual(len(self.articles(dom)), 1)
