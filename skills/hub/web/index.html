@@ -32,7 +32,8 @@ body:not(.q) main,body:not(.q) .status{display:none}
 .card h2 a{color:var(--ink);text-decoration:none}
 .card h2 a:hover{color:var(--accent)}
 .sum{color:var(--slate);font-size:.9rem;margin:0}
-.when{font-size:.8rem;color:var(--mute);display:flex;flex-wrap:wrap;gap:.2rem .6rem}
+.head{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem}
+.when{font-size:.8rem;color:var(--mute);display:flex;flex-wrap:wrap;justify-content:flex-end;text-align:right;gap:.1rem .5rem;margin-left:auto}
 .when a,.meta .place a,.eds a{color:var(--slate);text-decoration:none;border-bottom:1px dotted var(--mute)}
 .when a:hover,.meta .place a:hover,.eds a:hover{color:var(--accent)}
 .stale{color:var(--mute);font-style:italic}
@@ -131,8 +132,7 @@ function cardHtml(eds){
   const list=eds.length>1?`<button class="ed" aria-expanded="false" aria-controls="${eid}" data-eds>${eds.length} editions</button>
   <ul class="eds" id="${eid}" hidden>${eds.map(e=>`<li>${esc(e.date)} · ${esc(kindOf(e))} · <a href="${esc(safeUrl(e.url))}">${esc(e.title)}</a></li>`).join('')}</ul>`:'';
   return `<article class="card" data-id="${esc(c.id)}" data-url="${esc(safeUrl(c.url))}" aria-labelledby="t-${esc(c.id)}">
-  ${when}
-  <a class="src" href="#" data-term="${term}">${esc(kindOf(c))}</a>
+  <div class="head"><a class="src" href="#" data-term="${term}">${esc(kindOf(c))}</a>${when}</div>
   <h2 id="t-${esc(c.id)}"><a href="${esc(safeUrl(c.url))}">${esc(c.title)}</a></h2>
   ${c.summary?`<p class="sum">${esc(c.summary)}</p>`:''}
   ${list}

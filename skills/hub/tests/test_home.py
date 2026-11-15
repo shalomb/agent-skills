@@ -1,5 +1,6 @@
 """The home page on synthetic cards: grouping, kind, freshness, details, aria, safety."""
 import datetime as dt
+import html
 import json
 import pathlib
 import re
@@ -28,6 +29,7 @@ def card(i, title="Alpha plan", date=None, repo="r1", source="doc", kv=None, tag
 
 class Handler(BaseHTTPRequestHandler):
     cards = []
+    probe = ""
 
     def do_GET(self):
         if self.path == "/api/cards":
@@ -35,7 +37,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/api/vocabulary":
             body, kind = b'{"tags":{},"kv":{}}', "application/json"
         else:
-            body, kind = (WEB / "index.html").read_bytes(), "text/html"
+            body, kind = (WEB / "index.html").read_bytes() + self.probe.encode(), "text/html"
         self.send_response(200)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
@@ -48,16 +50,16 @@ class Handler(BaseHTTPRequestHandler):
 
 @unittest.skipUnless(BROWSER, "needs a headless chromium")
 class HomeTest(unittest.TestCase):
-    def serve(self, cards):
-        handler = type("H", (Handler,), {"cards": cards})
+    def serve(self, cards, probe=""):
+        handler = type("H", (Handler,), {"cards": cards, "probe": probe})
         httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         self.addCleanup(httpd.server_close)
         self.addCleanup(httpd.shutdown)
         self.url = f"http://127.0.0.1:{httpd.server_address[1]}/index.html"
 
-    def dom(self, cards, query="alpha"):
-        self.serve(cards)
+    def dom(self, cards, query="alpha", probe=""):
+        self.serve(cards, probe)
         with tempfile.TemporaryDirectory() as profile:
             return subprocess.run([BROWSER, "--no-sandbox", "--disable-gpu", "--virtual-time-budget=4000",
                                    f"--user-data-dir={profile}", "--dump-dom", f"{self.url}#{query}"],
@@ -78,6 +80,21 @@ class HomeTest(unittest.TestCase):
             self.assertIn(f"/r/docs/e{n}/index.html", grouped)
         self.assertNotIn("1 edition", "".join(a for a in arts if "3 editions" not in a))
         self.assertIn("4 of 4 artefacts", dom)
+
+    def test_date_sits_at_the_top_right_of_its_card(self):
+        # Layout, not markup: measure the date block (date + freshness) against its card in a real browser.
+        probe = ("<script>var t=setInterval(function(){var a=document.querySelector('article.card');"
+                 "var d=a&&a.querySelector('.when');if(!d||!d.querySelector('a'))return;clearInterval(t);"
+                 "var r=a.getBoundingClientRect(),w=d.getBoundingClientRect();"
+                 "document.body.setAttribute('data-pos',JSON.stringify({top:w.top-r.top,"
+                 "right:r.right-w.right,left:w.left-r.left,width:r.width}))},50)</script>")
+        dom = self.dom([card(1, title="Alpha plan", date=ago(3), kv={"kind": "report"}, summary="Short.")], probe=probe)
+        raw = re.search(r'data-pos="([^"]*)"', dom)
+        self.assertIsNotNone(raw, "probe did not run")
+        pos = json.loads(html.unescape(raw.group(1)))
+        self.assertLess(pos["top"], 40, pos)        # in the top band of the card
+        self.assertLess(pos["right"], 40, pos)      # against the right edge
+        self.assertGreater(pos["left"], pos["width"] / 2, pos)  # right half, not left
 
     def test_title_match_is_case_insensitive_and_trimmed(self):
         dom = self.dom([card(1, title="Alpha plan"), card(2, title="  ALPHA PLAN ")])
