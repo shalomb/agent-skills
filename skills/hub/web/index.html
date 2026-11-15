@@ -63,6 +63,20 @@ button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var
 .x{cursor:pointer;margin-left:.2rem;opacity:.6}.x:hover{opacity:1}
 .err{color:#B3402A;font-size:.8rem}
 .empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:2rem}
+[hidden]{display:none!important}
+.pick{margin:0 .5rem 0 0;width:1.1rem;height:1.1rem;accent-color:var(--accent);cursor:pointer;opacity:0}
+.card:hover .pick,.card:focus-within .pick,body.sel .pick{opacity:1}
+@media (hover:none){.pick{opacity:.55}}
+.card.picked{outline:2px solid var(--accent)}
+@media (pointer:coarse){.card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
+.card.dossier{border-left:4px solid var(--accent)}
+.tag.inherited{opacity:.65;outline:1px dashed var(--mute)}
+.danger{color:#b3261e}
+.dtext{font:inherit;width:100%}
+#selbar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:center;padding:.7rem 1rem;background:var(--card);border-top:1px solid var(--rule);box-shadow:0 -2px 8px rgba(0,0,0,.08)}
+#selbar button,#selbar select,#seltitle{font:inherit;padding:.3rem .8rem;border:1px solid var(--rule);border-radius:999px;background:var(--paper);color:var(--ink)}
+#selerr{color:#b3261e}
+body.sel main{padding-bottom:5rem}
 </style>
 </head>
 <body>
@@ -79,6 +93,14 @@ button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var
 </div>
 <div class="status" id="status" aria-live="polite"></div>
 <main id="cards" aria-label="Artefacts"></main>
+<div id="selbar" role="region" aria-label="Selection" hidden>
+  <span id="selcount" aria-live="polite">0 selected</span>
+  <button type="button" id="selnew">New dossier</button>
+  <span id="selform" hidden><input id="seltitle" aria-label="Dossier title" placeholder="Dossier title" maxlength="120" autocomplete="off"> <button type="button" id="selcreate">Create</button></span>
+  <select id="seladd" aria-label="Add to dossier" hidden></select>
+  <button type="button" id="selcancel">Cancel</button>
+  <span id="selerr" role="alert"></span>
+</div>
 <datalist id="dl-tags"></datalist><datalist id="dl-keys"></datalist><datalist id="dl-vals"></datalist>
 <script>
 const $=s=>document.querySelector(s), q=$('#q'), grid=$('#cards');
@@ -86,10 +108,13 @@ let CARDS=[], VOCAB={tags:{},kv:{}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>/^\/r\/[^/]/.test(String(u||''))&&!/\.\.|\/\//.test(String(u).slice(1))?u:'#';
 const tok=v=>/\s/.test(v)?`"${v}"`:v;
-const RESERVED=new Set(['tag','repo','wt','src','after','before']);
+const RESERVED=new Set(['tag','repo','wt','src','after','before','in']);
+const isDoc=c=>c.source==='dossier', dossierById=id=>CARDS.find(c=>isDoc(c)&&c.id===id);
+const SEL=new Map(); // main card id -> every edition id of that card
+let CTX={din:null}, press=null, suppress=false;
 
 function parse(s){
-  const out={words:[],tag:[],repo:[],wt:[],src:[],kv:[],after:'',before:''};
+  const out={words:[],tag:[],repo:[],wt:[],src:[],in:[],kv:[],after:'',before:''};
   for(const m of s.matchAll(/(\w[\w.-]*):(?:"([^"]*)"|(\S*))|"([^"]*)"|(\S+)/g)){
     if(m[1]){const k=m[1].toLowerCase(), v=(m[2]??m[3]??'').toLowerCase(); if(!v)continue;
       if(k==='after'||k==='before')out[k]=v; else if(RESERVED.has(k))out[k].push(v); else out.kv.push([k,v]);}
@@ -105,6 +130,7 @@ function match(c,f){
   if(!f.repo.every(r=>lc(c.repo).includes(r)))return false;
   if(!f.wt.every(r=>lc(c.worktree).includes(r)))return false;
   if(f.src.length&&!f.src.includes(lc(c.source)))return false;
+  if(!f.in.every(id=>{const d=dossierById(id);return !!d&&(c.id===d.id||d.members.includes(c.id));}))return false;
   if(!f.kv.every(([k,v])=>lc(c.kv[k])===v))return false;
   const hay=[c.title,c.summary,c.repo,c.worktree,c.source,...c.tags,...Object.entries(c.kv).map(([k,v])=>k+':'+v)].join(' ').toLowerCase();
   return f.words.every(w=>hay.includes(w));
@@ -122,12 +148,30 @@ function fresh(date){
 }
 function group(hits){
   const by=new Map();
-  for(const c of hits){const k=String(c.title||'').trim().toLowerCase()+'\n'+(c.repo||'');
+  for(const c of hits){const k=isDoc(c)?'dossier\n'+c.id:String(c.title||'').trim().toLowerCase()+'\n'+(c.repo||'');
     (by.get(k)||by.set(k,[]).get(k)).push(c);}
   return [...by.values()].map(g=>g.map((c,i)=>[c,i]).sort((x,y)=>(y[0].date||'').localeCompare(x[0].date||'')||x[1]-y[1]).map(x=>x[0]));
 }
+function dossierHtml(c){
+  const own=new Set(c.own_tags), n=c.members.length;
+  const tags=c.tags.map(t=>`<a class="tag${own.has(t)?'':' inherited'}" href="#${esc(encodeURIComponent('tag:'+t))}" data-term="tag:${esc(t)}"${own.has(t)?'':' title="From its documents"'}>${esc(t)}</a>`).join('');
+  const when=c.date?`<div class="when"><a href="#" data-term="after:${esc(c.date)} before:${esc(c.date)}">${esc(c.date)}</a>${fresh(c.date)}</div>`:'';
+  return `<article class="card dossier" data-id="${esc(c.id)}" data-url="#" aria-labelledby="t-${esc(c.id)}">
+  <div class="head"><a class="src" href="#" data-term="src:dossier">dossier</a>${when}</div>
+  <h2 id="t-${esc(c.id)}"><a href="#" data-term="in:${esc(c.id)}">${esc(c.title)}</a></h2>
+  <p class="sum">${c.notes?esc(c.notes):'<em>No notes yet.</em>'}</p>
+  <div class="row"><button class="ed" data-term="in:${esc(c.id)}">${n} document${n===1?'':'s'}${c.missing?` · ${c.missing} missing`:''}</button>
+   <button class="edit" data-dedit="title">✎ title</button> <button class="edit" data-dedit="notes">✎ notes</button></div>
+  <div class="row tags">${tags}<button class="edit" data-edit="tags" title="Edit tags">✎ tags</button></div>
+  <details class="meta"><summary>details</summary><div><button class="edit danger" data-ddelete>Delete dossier</button></div></details>
+  </article>`;
+}
 function cardHtml(eds){
   const c=eds[0];
+  if(isDoc(c))return dossierHtml(c);
+  const picked=SEL.has(c.id);
+  const pick=`<input type="checkbox" class="pick" data-pick aria-label="Select ${esc(c.title)}"${picked?' checked':''}>`;
+  const rm=CTX.din?`<button class="edit" data-remove="${esc(CTX.din)}" title="Remove from this dossier">− remove</button>`:'';
   const kv=Object.entries(c.kv).map(([k,v])=>`<a class="kv" href="#${esc(encodeURIComponent(tok(k)+':'+tok(v)))}" data-term="${esc(tok(k)+':'+tok(v))}"><b>${esc(k)}</b> ${esc(v)}</a>`).join('');
   const tags=c.tags.map(t=>`<a class="tag" href="#${esc(encodeURIComponent('tag:'+t))}" data-term="tag:${esc(t)}">${esc(t)}</a>`).join('');
   const when=c.date?`<div class="when"><a href="#" data-term="after:${esc(c.date)} before:${esc(c.date)}">${esc(c.date)}</a>${fresh(c.date)}</div>`:'';
@@ -138,12 +182,12 @@ function cardHtml(eds){
   const eid='e-'+esc(c.id);
   const list=eds.length>1?`<button class="ed" aria-expanded="false" aria-controls="${eid}" data-eds>${eds.length} editions</button>
   <ul class="eds" id="${eid}" hidden>${eds.map(e=>`<li>${esc(e.date)} · ${esc(kindOf(e))} · <a href="${esc(safeUrl(e.url))}">${esc(e.title)}</a></li>`).join('')}</ul>`:'';
-  return `<article class="card" data-id="${esc(c.id)}" data-url="${esc(safeUrl(c.url))}" aria-labelledby="t-${esc(c.id)}">
-  <div class="head"><a class="src" href="#" data-term="${term}">${esc(kindOf(c))}</a>${when}</div>
+  return `<article class="card${picked?' picked':''}" data-id="${esc(c.id)}" data-ids="${eds.map(e=>esc(e.id)).join(' ')}" data-url="${esc(safeUrl(c.url))}" aria-labelledby="t-${esc(c.id)}">
+  <div class="head">${pick}<a class="src" href="#" data-term="${term}">${esc(kindOf(c))}</a>${when}</div>
   <h2 id="t-${esc(c.id)}"><a href="${esc(safeUrl(c.url))}">${esc(c.title)}</a></h2>
   ${c.summary?`<p class="sum">${esc(c.summary)}</p>`:''}
   ${list}
-  <div class="row tags">${tags}<button class="edit" data-edit="tags" title="Edit tags">✎ tags</button></div>
+  <div class="row tags">${tags}<button class="edit" data-edit="tags" title="Edit tags">✎ tags</button>${rm}</div>
   ${details}
   </article>`;
 }
@@ -155,6 +199,7 @@ function draw(){
   history.replaceState(null,'',s?'#'+encodeURIComponent(s):location.pathname);
   if(!s)return;
   const f=parse(s), hits=CARDS.filter(c=>match(c,f)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  CTX.din=f.in.length===1&&dossierById(f.in[0])?f.in[0]:null;
   $('#status').textContent=`${hits.length} of ${CARDS.length} artefacts`;
   grid.innerHTML=hits.length?group(hits.slice(0,300)).map(cardHtml).join(''):'<div class="empty">No artefacts match.</div>';
 }
@@ -165,18 +210,20 @@ function chips(){
   $('#dl-tags').innerHTML=Object.keys(VOCAB.tags).sort().map(t=>`<option value="${esc(t)}">`).join('');
   $('#dl-keys').innerHTML=Object.keys(VOCAB.kv).sort().map(k=>`<option value="${esc(k)}">`).join('');
 }
-async function load(){
+async function refresh(){
   const [c,v]=await Promise.all([fetch('/api/cards').then(r=>r.json()),fetch('/api/vocabulary').then(r=>r.json())]);
-  CARDS=c.cards; VOCAB=v; chips(); draw();
+  CARDS=c.cards; VOCAB=v; chips(); draw(); selUpdate();
 }
+const load=refresh;
+const JSON_H={'Content-Type':'application/json'};
 async function save(id,change,el){
-  const r=await fetch('/api/cards/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(change)});
+  const dossier=isDoc(CARDS.find(c=>c.id===id)||{});
+  const r=await fetch((dossier?'/api/dossiers/':'/api/cards/')+id,{method:'PATCH',headers:JSON_H,body:JSON.stringify(change)});
   if(!r.ok){const e=await r.json().catch(()=>({}));el.insertAdjacentHTML('beforeend',`<span class="err">${esc(e.error||r.status)}</span>`);return;}
-  const card=await r.json(); CARDS=CARDS.map(c=>c.id===id?card:c);
-  VOCAB=await fetch('/api/vocabulary').then(r=>r.json()); chips(); draw();
+  await refresh();
 }
 function editTags(art,c){
-  const row=art.querySelector('.tags'); let tags=[...c.tags];
+  const row=art.querySelector('.tags'); let tags=[...(isDoc(c)?c.own_tags:c.tags)];
   const paint=()=>{row.innerHTML=`<div class="editor">${tags.map((t,i)=>`<span class="tag">${esc(t)}<span class="x" data-i="${i}">×</span></span>`).join('')}
    <input list="dl-tags" placeholder="add tag, Enter; Esc to finish"></div>`;
    const inp=row.querySelector('input'); inp.focus();
@@ -195,19 +242,91 @@ function editKv(art,c){
   for(const i of [k,v])i.onkeydown=e=>{if(e.key==='Escape')draw();
     if(e.key==='Enter'&&k.value.trim())save(c.id,{kv:{[k.value.trim()]:v.value.trim()}},row);};
 }
+function editText(art,c,field){
+  const el=field==='title'?art.querySelector('h2'):art.querySelector('.sum'), multi=field==='notes';
+  el.innerHTML=`<span class="editor">${multi?'<textarea class="dtext" rows="3" maxlength="2000" aria-label="Notes"></textarea>':'<input class="dtext" maxlength="120" aria-label="Title">'} <button type="button" data-save>Save</button> <button type="button" data-cancel>Cancel</button></span>`;
+  const box=el.querySelector('.dtext'); box.value=c[field]; box.focus();
+  const done=()=>save(c.id,{[field]:box.value},el);
+  el.querySelector('[data-save]').onclick=ev=>{ev.stopPropagation();done();};
+  el.querySelector('[data-cancel]').onclick=ev=>{ev.stopPropagation();draw();};
+  box.onkeydown=ev=>{if(ev.key==='Escape')draw();else if(ev.key==='Enter'&&(!multi||ev.ctrlKey||ev.metaKey)){ev.preventDefault();done();}};
+}
+function selUpdate(){
+  const n=SEL.size, ds=CARDS.filter(isDoc), add=$('#seladd');
+  document.body.classList.toggle('sel',n>0);
+  $('#selbar').hidden=n===0;
+  $('#selcount').textContent=`${n} selected`;
+  add.hidden=!ds.length;
+  add.innerHTML='<option value="">Add to…</option>'+ds.map(d=>`<option value="${esc(d.id)}">${esc(d.title)}</option>`).join('');
+  if(!n){$('#selform').hidden=true;$('#selerr').textContent='';}
+  document.querySelectorAll('.card').forEach(a=>{const on=SEL.has(a.dataset.id);a.classList.toggle('picked',on);const p=a.querySelector('.pick');if(p)p.checked=on;});
+}
+function toggleCard(art,on){
+  const id=art&&art.dataset.id; if(!id||art.classList.contains('dossier'))return;
+  if(on===undefined?!SEL.has(id):on)SEL.set(id,(art.dataset.ids||id).split(' ').filter(Boolean)); else SEL.delete(id);
+  selUpdate();
+}
+const endSelect=()=>{SEL.clear();selUpdate();};
+const members=()=>[...new Set([...SEL.values()].flat())];
+$('#selnew').onclick=()=>{$('#selform').hidden=false;$('#seltitle').focus();};
+$('#selcancel').onclick=endSelect;
+async function selSend(url,method,body){
+  const r=await fetch(url,{method,headers:JSON_H,body:JSON.stringify(body)}), b=await r.json().catch(()=>({}));
+  if(!r.ok){$('#selerr').textContent=b.error||('Failed: '+r.status);return null;}
+  return b;
+}
+$('#selcreate').onclick=async()=>{
+  const title=$('#seltitle').value.trim();
+  if(!title){$('#selerr').textContent='Give the dossier a title.';return;}
+  const d=await selSend('/api/dossiers','POST',{title,members:members()}); if(!d)return;
+  $('#seltitle').value=''; endSelect(); await refresh(); setQuery('in:'+d.id);
+};
+$('#seltitle').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#selcreate').click();}else if(e.key==='Escape'){e.stopPropagation();$('#selform').hidden=true;}};
+$('#seladd').onchange=async e=>{
+  const id=e.target.value; if(!id)return;
+  if(!await selSend('/api/dossiers/'+id,'PATCH',{add:members()}))return;
+  endSelect(); await refresh(); setQuery('in:'+id);
+};
+// Long press (touch, or the mouse button held) starts selecting; a short press or a drag does not.
+grid.addEventListener('pointerdown',e=>{
+  const art=e.target.closest('.card');
+  if((e.pointerType==='mouse'&&e.button!==0)||!art||art.classList.contains('dossier')||e.target.closest('input,textarea,select,button,.editor'))return;
+  if(press)clearTimeout(press.t);
+  press={x:e.clientX,y:e.clientY,t:setTimeout(()=>{press=null;suppress=true;setTimeout(()=>{suppress=false;},800);toggleCard(art,true);},500)};
+});
+const cancelPress=()=>{if(press){clearTimeout(press.t);press=null;}};
+document.addEventListener('pointermove',e=>{if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10)cancelPress();});
+for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,cancelPress);
+grid.addEventListener('contextmenu',e=>{if(press||suppress)e.preventDefault();});
 document.addEventListener('click',e=>{
+  if(suppress){suppress=false;e.preventDefault();e.stopPropagation();return;}
+  const pk=e.target.closest('[data-pick]');
+  if(pk){e.stopPropagation();toggleCard(pk.closest('.card'),pk.checked);return;}
   const t=e.target.closest('[data-term]');
-  if(t){e.preventDefault();e.stopPropagation();addTerm(t.dataset.term);return;}
+  if(t){e.preventDefault();e.stopPropagation();t.dataset.term.startsWith('in:')?setQuery(t.dataset.term):addTerm(t.dataset.term);return;}
   const eb=e.target.closest('[data-eds]');
   if(eb){e.stopPropagation();const l=eb.nextElementSibling;l.hidden=!l.hidden;eb.setAttribute('aria-expanded',String(!l.hidden));return;}
   const ed=e.target.closest('[data-edit]');
   if(ed){e.stopPropagation();const art=ed.closest('.card'),c=CARDS.find(x=>x.id===art.dataset.id);
     (ed.dataset.edit==='tags'?editTags:editKv)(art,c);return;}
+  const de=e.target.closest('[data-dedit]');
+  if(de){e.stopPropagation();const art=de.closest('.card');editText(art,CARDS.find(x=>x.id===art.dataset.id),de.dataset.dedit);return;}
+  const dd=e.target.closest('[data-ddelete]');
+  if(dd){e.stopPropagation();
+    if(!dd.dataset.sure){dd.dataset.sure='1';dd.textContent='Really delete? The documents stay.';return;}
+    fetch('/api/dossiers/'+dd.closest('.card').dataset.id,{method:'DELETE'}).then(r=>{if(r.ok)refresh();});return;}
+  const rm=e.target.closest('[data-remove]');
+  if(rm){e.stopPropagation();
+    fetch('/api/dossiers/'+rm.dataset.remove,{method:'PATCH',headers:JSON_H,body:JSON.stringify({remove:rm.closest('.card').dataset.ids.split(' ')})}).then(r=>{if(r.ok)refresh();});return;}
+  const owner=e.target.closest('.card');
+  if(owner&&!owner.classList.contains('dossier')&&!e.target.closest('input,button,textarea,select,.editor')&&(e.shiftKey||document.body.classList.contains('sel'))){e.preventDefault();toggleCard(owner);return;}
   if(e.target.closest('.editor,a,input,button,details'))return;
   const card=e.target.closest('.card'); if(card&&safeUrl(card.dataset.url)!=='#')location.assign(safeUrl(card.dataset.url));
 });
 q.addEventListener('input',draw);
-addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();q.focus();}
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&SEL.size&&!document.activeElement.matches('textarea,select,#seltitle,.editor input')){endSelect();return;}
+  if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();q.focus();}
   if(e.key==='Escape'&&document.activeElement===q)setQuery('');});
 addEventListener('hashchange',()=>{q.value=decodeURIComponent(location.hash.slice(1));draw();});
 q.value=decodeURIComponent(location.hash.slice(1));

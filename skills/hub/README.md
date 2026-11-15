@@ -46,6 +46,22 @@ badge shows `kv.kind`, else the source name. The date carries a plain-words
 age, plus "stale" past 60 days. Repo, worktree and key-values sit behind each
 card's "details". The "N of M" counter counts artefacts, not groups.
 
+## Dossiers
+
+A dossier is a card you make from other cards: a title, plain-text notes, its own tags and a list of
+documents. A document can sit in any number of dossiers, and is never changed by being in one.
+
+- **Select:** long-press a card (touch, or hold the mouse button), or tick the box that shows on hover and
+  focus, or shift-click. A bar at the bottom offers **New dossier**, **Add to…** and **Cancel**. `Esc` cancels.
+  Selecting a card that shows "3 editions" takes all three.
+- **Tags:** a dossier shows its own tags first, then the tags of its documents, dimmed. Change a document's
+  tags and the dossier follows. Only the dossier's own tags are editable on the dossier.
+- **Open one:** click the title or "N documents". That searches `in:<id>`, which shows the dossier and its
+  documents; there each document has a **− remove** button.
+- **Edit:** `✎ title`, `✎ notes`, `✎ tags`; **Delete dossier** (asks twice) leaves the documents alone.
+- Stored in `dossiers.json` beside `overlay.json` (`~/.local/state/agent-skills/hub/`).
+  API: `POST /api/dossiers`, `PATCH` and `DELETE /api/dossiers/<id>`. A dossier cannot hold a dossier.
+
 ## Install
 
 ```bash
