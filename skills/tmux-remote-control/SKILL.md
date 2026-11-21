@@ -20,7 +20,7 @@ Simple, reliable tmux orchestration.  Defaults to the **current session** the ag
 
 ## Windows and panes
 
-Everything you create must be **named** with a very terse, purpose-describing label (`tf-plan`, `gdb`, `api-logs`) — bare numbers make the user hunt.  Create detached, capture the printed target, reuse an existing one of the same name, and close what you created when done.  Details, naming rules and the creation commands: `references/windows-and-panes.md`.
+Everything you create must be **named** with a very terse, purpose-describing label (`tf-plan`, `gdb`, `api-logs`) — bare numbers make the user hunt.  Create them only with `tmux-window.sh` (raw `tmux new-window` is blocked).  Creating is challenged: the first call makes nothing and prints a question and a one-time code, so check `tmux-list.sh` for an idle pane first.  Reuse an existing one of the same name, and close what you created when done.  Details, naming rules and the commands: `references/windows-and-panes.md`.
 
 ## Pane targeting
 
@@ -44,6 +44,7 @@ SKILL_SCRIPTS=$(dirname <skill-file-path>)/scripts
 | `tmux-exec.sh [-d] [-w PAT] [-t SEC] TARGET CMD` | Run a command (or drive a REPL) and get output + exit code | `references/exec.md` |
 | `tmux-read.sh TARGET` | Scrape a pane's last output (read-only) | `references/state-and-inspection.md` |
 | `tmux-list.sh` | JSON inventory of panes with busy/idle state | `references/state-and-inspection.md` |
+| `tmux-window.sh new\|split\|ls\|rename\|close` | Create, list, rename and close the named windows and panes *you* own. `new` and `split` ask "Must you?" first | `references/windows-and-panes.md` |
 | `tmux-clear-state.sh` | Clear a stale "pane is busy" record | `references/state-and-inspection.md` |
 | `tmux-dispatch.sh [-w SEC] TARGET BRIEF` | Hand a task to a *peer agent* in another pane | `references/dispatch.md`, `references/orchestrating-peer-agents.md` |
 
