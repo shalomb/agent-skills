@@ -1,10 +1,12 @@
 # Agent Skills - TODO
 
-- [ ] **Create an automated test harness (Eval-Driven Development)**: Build a lightweight Python or Bash script (e.g., `scripts/run-evals.sh` or `scripts/run-evals.py`) to automate skill evaluation as outlined in `docs/how-to/evaluating-skills.md`.
+- [ ] Review and merge develop into main (agent-skills): carries the proxy skills, /prove, the handoff command test, the eval harness and the CI workflow <!-- [id: review-merge-develop-into-main] [prio: P1] [created: 2026-11-28T06:59:12Z] [scope: TODO.md] -->
+- [ ] Review and merge feat/prove-tiers into pi-extensions main (prove_propose tool, Tier 1-3 model runner, mutation, verdict cache, /goal card spine) <!-- [id: review-merge-prove-tiers] [prio: P1] [created: 2026-11-28T06:59:12Z] -->
+- [x] prove-system: run a real pi session end to end (agent drafts via prove_propose, human arms, Tier 1 answers) so the model path is exercised outside bun tests <!-- [id: prove-real-session-e2e] [prio: P2] [created: 2026-11-28T06:59:12Z] [scope: prove-system/scripts/smoke] [done: 2026-11-28T07:26Z] [commit: 02d696c] -->
+- [x] prove-system: ledger records estimated cost and durationMs 0; record measured duration and real spend per tier <!-- [id: prove-record-real-cost] [prio: P2] [created: 2026-11-28T06:59:12Z] [scope: prove-system/platform/prove-core/src/ledger.ts,prove-system/extensions/prove/src/index.ts] [done: 2026-11-28T07:26Z] [commit: 02d696c] -->
+- [x] prove-system: README still says not yet published; document just publish, the tier models and the verdict cache <!-- [id: prove-readme-published] [prio: P3] [created: 2026-11-28T06:59:12Z] [scope: prove-system/README.md] [done: 2026-11-28T07:26Z] [commit: 02d696c] -->
+- [x] Compare /prove with /next output by eye in a live pi (card spine is tested against /goal only; /next was never inspected) <!-- [id: next-prove-ux-check] [prio: P3] [created: 2026-11-28T06:59:12Z] [done: 2026-11-28T07:26Z] [commit: 02d696c] -->
 - [x] Layer to-tickets over cached upstream with local issue-tracker preferences <!-- [id: layer-to-tickets-over-cached-upstream] [prio: P2] [created: 2026-11-12T17:40:17Z] [done: 2026-11-12T17:41Z] [commit: c7b07be] -->
 - [x] Layer wizard over cached upstream with local CLI patterns <!-- [id: layer-wizard-over-cached-upstream] [prio: P2] [created: 2026-11-12T17:40:21Z] [done: 2026-11-12T17:42Z] [commit: e6c9118] -->
 - [x] Layer teach over cached upstream with local pedagogical biases <!-- [id: layer-teach-over-cached-upstream] [prio: P2] [created: 2026-11-12T17:40:21Z] [done: 2026-11-12T17:43Z] [commit: e7fa9fa] -->
 - [x] Update documentation and Makefile install hooks for upstream cache sync <!-- [id: update-documentation-and-makefile-instal] [prio: P2] [created: 2026-11-12T17:40:21Z] [done: 2026-11-12T17:44Z] [commit: cf9bf6c] -->
-  - The script should read `evals/evals.json` from a skill directory.
-  - Spin up an isolated sub-agent headlessly (via `pi` or `claude`), pass it the test prompt, and record token usage/duration into `timing.json`.
-  - Run an LLM verification step against defined assertions to produce `grading.json` and `benchmark.json`.
