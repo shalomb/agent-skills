@@ -4,4 +4,8 @@ description: Extract software engineering principles, takeaways, and anti-patter
 
 Follow the `lessons-learned` skill to handle this task:
 
+1. Determine analysis scope: feature branch (`git log main..HEAD` + `git diff main...HEAD`), last N commits, or specific SHA.
+2. Load core software engineering principles catalog from `references/se-principles.md` and `references/anti-patterns.md`.
+3. Extract actionable, grounded software engineering lessons demonstrating what the code changes prove or caution against.
+
 $ARGUMENTS

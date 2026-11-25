@@ -4,4 +4,8 @@ description: Diagnose codebase health, detect bug hotspots, churn, bus factor, a
 
 Follow the `git-forensics` skill to handle this task:
 
+1. Analyze codebase health using `uv run scripts/forensics.py`: churn (codebase drag), bus factor (knowledge silos), bug hotspots, velocity, and rollback commits.
+2. Perform code archaeology using git pickaxe (`uv run scripts/forensics.py pickaxe '<pattern>'`) to find deleted or modified functions across all branches.
+3. Use X-Ray Blame (`uv run scripts/forensics.py xblame <file>`) to ignore whitespace and detect code movement.
+
 $ARGUMENTS

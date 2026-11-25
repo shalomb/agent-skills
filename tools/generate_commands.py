@@ -143,12 +143,15 @@ def render_pi_prompt(cmd: dict[str, Any]) -> str:
     description = cmd["description"].strip()
     skill = cmd["skill"].strip()
 
+    instructions = cmd.get("instructions", [])
+    steps = f"\n{format_instructions_list(instructions, start_index=1)}\n" if instructions else ""
+
     return f"""---
 description: {yaml_scalar(description)}
 ---
 
 Follow the `{skill}` skill to handle this task:
-
+{steps}
 $ARGUMENTS
 """
 

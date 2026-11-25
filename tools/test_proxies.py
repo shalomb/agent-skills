@@ -76,6 +76,8 @@ class TestProxyBaseDefinition(unittest.TestCase):
 
     def test_every_base_definition_path_resolves(self) -> None:
         if not (CACHE / "skills").is_dir():
+            if os.environ.get("CI"):
+                self.fail(f"upstream cache missing in CI: run make sync-upstream ({CACHE})")
             self.skipTest(f"upstream cache missing: refresh the clone with git pull ({CACHE})")
         checked = 0
         for skill_md in (REPO / "skills").glob("*/SKILL.md"):
@@ -84,6 +86,26 @@ class TestProxyBaseDefinition(unittest.TestCase):
                 checked += 1
                 self.assertTrue((CACHE / m.group(1)).is_file(), f"{skill_md}: {m.group(1)}")
         self.assertGreaterEqual(checked, len(PROXY_SKILLS))
+
+
+class TestRefreshCommand(unittest.TestCase):
+    def test_refresh_command_names_the_cache_path(self) -> None:
+        for skill in PROXY_SKILLS:
+            text = (REPO / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("make sync-upstream", text, skill)
+            self.assertNotIn('git -C "/agent-skills', text, skill)
+
+    def test_make_sync_upstream_target_exists(self) -> None:
+        self.assertRegex((REPO / "Makefile").read_text(encoding="utf-8"), r"(?m)^sync-upstream:")
+
+
+class TestPiPromptInstructions(unittest.TestCase):
+    def test_pi_prompt_carries_registry_instructions(self) -> None:
+        for name, cmd in registry().items():
+            first = (cmd.get("instructions") or [None])[0]
+            if first:
+                text = (REPO / f"commands/pi/prompts/{name}.md").read_text(encoding="utf-8")
+                self.assertIn(first, text, name)
 
 
 class TestNewCommands(unittest.TestCase):

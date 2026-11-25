@@ -9,7 +9,7 @@ metadata:
 
 > **Base definition:** Inherits from Matt Pocock's implement-spec skill, cached in ${XDG_CACHE_HOME:-~/.cache}/agent-skills/mattpocock/skills/engineering/implement-spec/SKILL.md
 
-Read that file first and follow it. If it is missing or stale, refresh the clone: `git -C "/agent-skills/mattpocock" pull --ff-only`. The sections below only change or add to it; where they conflict with the base, they win.
+Read that file first and follow it. If it is missing or stale, refresh the clone with `make sync-upstream` (or `git -C "${XDG_CACHE_HOME:-$HOME/.cache}/agent-skills/mattpocock" pull --ff-only`). The sections below only change or add to it; where they conflict with the base, they win.
 
 ## Local Overrides & Biases
 

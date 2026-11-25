@@ -4,4 +4,8 @@ description: Audit branch health, working tree cleanliness, conventional commits
 
 Follow the `branch-doctor` skill to handle this task:
 
+1. Run the automated diagnostic check: `uv run {SKILLS_DIR}/branch-doctor/scripts/doctor.py`.
+2. Inspect the 5 health dimensions: (1) Working tree cleanliness, (2) Git commit history sanity against Conventional Commits & ACP, (3) Local test suite execution, (4) GitHub Actions CI status, (5) PR existence and well-formedness against PR templates and issue references.
+3. Provide actionable recommendations for any failing or warning health checks.
+
 $ARGUMENTS
