@@ -9,22 +9,12 @@ metadata:
 
 > **Base definition:** Inherits from Matt Pocock's `to-tickets` skill, cached in `${XDG_CACHE_HOME:-~/.cache}/agent-skills/mattpocock/skills/engineering/to-tickets/SKILL.md`. Run `make sync-upstream` to refresh upstream.
 
-Break a plan, spec, or conversation into a set of **tickets**: tracer-bullet vertical slices, each declaring the tickets that **block** it. Refer to the cached upstream file for the core process on gathering context, vertical slice criteria, wide-refactor expand-contract sequencing, user review flow, and issue formatting.
+Read that file first and follow it. If it is missing or stale, refresh the clone with `make sync-upstream` (or `git -C "${XDG_CACHE_HOME:-$HOME/.cache}/agent-skills/mattpocock" pull --ff-only`). The sections below only change or add to it; where they conflict with the base, they win.
 
 ## Local Overrides & Biases
 
-### 1. Tracker Integration Preferences
-Instead of relying on `/setup-matt-pocock-skills`, integrate directly with the workspace's configured tools:
-- **`todo-navigator` (`todo`)**: For local agent execution queues, backlog management, and task cards.
-- **`jira-dag` / `jira-command`**: When working against Jira, map blocking edges to Jira link types (`blocks` / `is blocked by`).
-- **`github-cli` (`gh`)**: When working with GitHub Issues, use `gh issue create` and apply project labels.
-
-### 2. TDD & Acceptance Criteria Rigor
-- Every slice must declare explicit, machine-testable acceptance criteria (BDD-style given/when/then scenarios).
-- Enforce the **TDD First** rule: implementing any slice requires a failing automated test before implementation code.
-
-### 3. Atomic Sizing for AI Context Windows
-- Ensure each vertical slice is sized to complete fully within a single agent context turn or isolated Git worktree branch (`using-git-worktrees`).
+- **Local tracker**: when the configured tracker is this repo's backlog, publish each ticket with `todo add` (one card per ticket, blocking edges in the card body) rather than inventing a file layout. Keep ticket ids out of commit messages, branch names and PRs.
+- If the tracker and triage vocabulary were not provided, do not ask for `/setup-matt-pocock-skills`; detect the tracker in this order: the local `todo` backlog (`TODO.md`), Jira (via the repo's Jira tooling), then GitHub issues through `gh`.
 
 ## Lifecycle principles
 
