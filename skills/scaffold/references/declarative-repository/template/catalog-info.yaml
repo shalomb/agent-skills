@@ -1,0 +1,28 @@
+# Repo manifest. See ../spec/ecosystem.md. Replace every <placeholder>.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: "<repo-name>"
+  description: "<one line: what this bounded context does>"
+  annotations:
+    declarative-repo/conforms-to: "declarative-repo@0.1"
+    declarative-repo/level: "L1"
+    # Plane map: role -> path(s), using the stack's idiomatic layout. Empty = role not used.
+    declarative-repo/role.code: "<path>"
+    declarative-repo/role.scenarios: "<path>"
+    declarative-repo/role.tests: "<path or 'colocated'>"
+    declarative-repo/role.fitness: "<path>"
+    declarative-repo/role.contracts: ""
+    declarative-repo/role.reference: ""
+    # Ladder binding: station -> the one command that runs it.
+    declarative-repo/station.commit: "<command running R0-R1>"
+    declarative-repo/station.merge: "<command running R0-R4>"
+    declarative-repo/station.scheduled: ""
+spec:
+  type: "<service | library | website | infrastructure>"
+  lifecycle: "<experimental | production | deprecated>"
+  owner: "<team>"
+  system: "<domain or system>"
+  providesApis: []
+  consumesApis: []
+  dependsOn: []

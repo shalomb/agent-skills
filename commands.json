@@ -299,6 +299,118 @@
         "With no learning records, run a short diagnostic before lesson 1; then produce one short, tightly scoped HTML lesson in the zone of proximal development, with retrieval practice.",
         "After writing a lesson, print its link with serve-artefacts `urls.py` (served in place from the shadow workspace) and verify one with `http --headers GET`; do not try to open a browser."
       ]
+    },
+    {
+      "name": "retro",
+      "skill": "retro",
+      "title": "Retrospective",
+      "description": "Run a retrospective on a session and propose environment improvements",
+      "default_action": "running a retrospective on the coding session",
+      "instructions": [
+        "Read the base definition in the upstream cache first.",
+        "Record lessons with lessons-learned and file proposals as todo backlog cards.",
+        "Write the retro document outside the repo (~/.cache/agent-skills/retro/<repo>/)."
+      ]
+    },
+    {
+      "name": "handoff",
+      "skill": "handoff",
+      "title": "Handoff",
+      "description": "Write a handoff document for the next session, or load one with --load",
+      "default_action": "writing a handoff document for the next agent",
+      "instructions": [
+        "Write to ~/.cache/agent-skills/handoff/<repo>/ via skills/handoff/scripts/handoff.py, never /tmp.",
+        "Link todo ids, branch and worktree; add suggested skills.",
+        "With --load: list this repo's handoffs newest-first, load one, and reconcile it against git and todo state."
+      ]
+    },
+    {
+      "name": "triage",
+      "skill": "triage",
+      "title": "Triage",
+      "description": "Triage issues and backlog items using todo, Jira or GitHub labels",
+      "default_action": "triaging issues",
+      "instructions": [
+        "Detect the tracker (todo, Jira, gh); do not ask for /setup-matt-pocock-skills.",
+        "Map triage roles onto labels that already exist."
+      ]
+    },
+    {
+      "name": "implement",
+      "skill": "implement",
+      "title": "Implement",
+      "description": "Implement a spec or ticket test-first in a worktree with signed atomic commits",
+      "default_action": "implementing a ticket",
+      "instructions": [
+        "Prove correctness first (failing test, characterisation test or executable verification).",
+        "Work in a worktree; commit via ACP with signed commits; verify before claiming done."
+      ]
+    },
+    {
+      "name": "implement-spec",
+      "skill": "implement-spec",
+      "title": "Implement Spec",
+      "description": "Implement a whole spec and its tickets on one integration branch",
+      "default_action": "implementing a spec and its tickets",
+      "instructions": [
+        "Apply the implement skill's overrides to every ticket.",
+        "Use a worktree for the integration branch and one per parallel writer."
+      ]
+    },
+    {
+      "name": "improve-arch",
+      "skill": "improve-codebase-architecture",
+      "title": "Improve Architecture",
+      "description": "Find deepening opportunities in a codebase and propose refactors",
+      "default_action": "finding architecture improvements",
+      "instructions": [
+        "Survey with codemap first; use codebase-design vocabulary.",
+        "Record accepted decisions as ADRs."
+      ]
+    },
+    {
+      "name": "wait-what",
+      "skill": "wait-what",
+      "title": "Wait, What?",
+      "description": "Re-pitch the last message in plain, glossary-aligned language",
+      "default_action": "re-explaining the last message",
+      "instructions": [
+        "Give a little context, use Simplified Technical English and GLOSSARY.md terms.",
+        "Ask any question through ask_user_question."
+      ]
+    },
+    {
+      "name": "to-questionnaire",
+      "skill": "to-questionnaire",
+      "title": "To Questionnaire",
+      "description": "Turn a decision you cannot answer alone into a questionnaire for someone else",
+      "default_action": "drafting a questionnaire",
+      "instructions": [
+        "Grill the send (recipient and needs) through ask_user_question.",
+        "Save outside the repo unless a path is given."
+      ]
+    },
+    {
+      "name": "wayfinder",
+      "skill": "wayfinder",
+      "title": "Wayfinder",
+      "description": "Chart a large piece of work as a map of decision tickets and resolve them",
+      "default_action": "charting a large piece of work",
+      "instructions": [
+        "Use codemap for questions about existing code; wayfinder for work to come.",
+        "Publish the map to the detected tracker."
+      ]
+    },
+    {
+      "name": "scaffold",
+      "skill": "scaffold",
+      "title": "Scaffold",
+      "description": "Apply the declarative-repository spec to a repo at a compliance level (default L1)",
+      "default_action": "scaffolding a repo to the declarative-repository spec",
+      "instructions": [
+        "Map code roles to the stack's idiom; do not move files.",
+        "Run skills/scaffold/scripts/scaffold.py, then fill catalog-info, AGENTS.md, GLOSSARY.md, vision and ADR-0000 from the repo's real content."
+      ]
     }
   ]
 }

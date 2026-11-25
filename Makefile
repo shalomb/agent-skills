@@ -65,7 +65,7 @@ status:
 	@rg -l 'generated:alias-skill' "$(ALIAS_DIR)" 2>/dev/null | xargs -r -n1 dirname | xargs -r -n1 basename | sort | tr '\n' ' '; echo
 
 test:
-	@uv run python -m unittest tools/test_generate_commands.py 2>&1 | rg '^(Ran|OK|FAILED|ERROR|FAIL)'
+	@uv run python -m unittest tools/test_generate_commands.py tools/test_proxies.py 2>&1 | rg '^(Ran|OK|FAILED|ERROR|FAIL)'
 	@uv run python -m unittest tools/test_sync_upstream_skills.py 2>&1 | rg '^(Ran|OK|FAILED|ERROR|FAIL)'
 	@uv run python -m unittest tools/test_lifecycle_principles.py 2>&1 | rg '^(Ran|OK|FAILED|ERROR|FAIL)'
 	@uv run tools/generate_commands.py --check
