@@ -33,8 +33,9 @@ NEW_COMMANDS = {
     "to-questionnaire": "to-questionnaire",
     "wayfinder": "wayfinder",
     "scaffold": "scaffold",
+    "prove": "prove",
 }
-PROXY_SKILLS = sorted(set(NEW_COMMANDS.values()) - {"scaffold"})
+PROXY_SKILLS = sorted(set(NEW_COMMANDS.values()) - {"scaffold", "prove"})
 BASE_RE = re.compile(
     r"\*\*Base definition:\*\* Inherits from .*? cached in "
     r"\$\{XDG_CACHE_HOME:-~/\.cache\}/agent-skills/mattpocock/(skills/[\w-]+/[\w-]+/SKILL\.md)"

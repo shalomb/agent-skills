@@ -411,6 +411,18 @@
         "Map code roles to the stack's idiom; do not move files.",
         "Run skills/scaffold/scripts/scaffold.py, then fill catalog-info, AGENTS.md, GLOSSARY.md, vision and ADR-0000 from the repo's real content."
       ]
+    },
+    {
+      "name": "prove",
+      "skill": "prove",
+      "title": "Prove",
+      "description": "Try to falsify a claim with the cheapest sufficient method; PROVEN only if a check that could have failed passes",
+      "default_action": "proving or disproving a claim",
+      "instructions": [
+        "Restate the claim as a falsifiable hypothesis with refutation criteria.",
+        "Climb tiers cheapest first; Tier 0 needs no model. Model opinion is advisory only.",
+        "Return PROVEN, DISPROVEN, PARTIAL or UNDECIDABLE with real evidence and residual risk; propose (never silently write) a kept check."
+      ]
     }
   ]
 }
