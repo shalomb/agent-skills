@@ -4,4 +4,4 @@ description: Navigate project tasks, inspect roadmap, and view or edit task card
 
 Follow the `todo-navigator` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

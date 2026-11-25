@@ -4,4 +4,4 @@ description: Structure and format git commits following the Atomic Commit Protoc
 
 Follow the `git-commit-formatter` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

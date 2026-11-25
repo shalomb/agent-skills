@@ -4,4 +4,4 @@ description: Learn a topic over multiple sessions in a guided workspace (mission
 
 Follow the `teach` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

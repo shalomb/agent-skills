@@ -4,4 +4,4 @@ description: Turn meeting transcripts into actionable daily plans, decisions, an
 
 Follow the `daily-standup` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

@@ -4,4 +4,4 @@ description: Investigate and resolve bugs systematically with root cause analysi
 
 Follow the `systematic-debugging` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

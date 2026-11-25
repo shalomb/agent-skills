@@ -4,4 +4,4 @@ description: Diagnose codebase health, detect bug hotspots, churn, bus factor, a
 
 Follow the `git-forensics` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

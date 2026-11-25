@@ -4,4 +4,4 @@ description: Bootstrap task backlog or replan outstanding tasks with topological
 
 Follow the `todo-navigator` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

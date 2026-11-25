@@ -140,7 +140,8 @@ class TestGenerateCommands(unittest.TestCase):
         content = render_pi_prompt(self.valid_cmd)
         self.assertIn("description: Run test workflows", content)
         self.assertIn("Follow the `test-skill` skill to handle this task:", content)
-        self.assertIn("{{args}}", content)
+        self.assertIn("$ARGUMENTS", content)
+        self.assertNotIn("{{args}}", content)
 
     def test_render_antigravity_alias(self) -> None:
         content = render_antigravity_alias(self.valid_cmd)

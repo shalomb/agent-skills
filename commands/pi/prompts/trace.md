@@ -4,4 +4,4 @@ description: Trace bugs and refactoring blast radius by chaining Codemap, LSP, a
 
 Follow the `macro-to-micro` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

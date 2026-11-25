@@ -4,4 +4,4 @@ description: Extract software engineering principles, takeaways, and anti-patter
 
 Follow the `lessons-learned` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

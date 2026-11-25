@@ -4,4 +4,4 @@ description: Decompose plans or specs into tracer-bullet vertical slices with ex
 
 Follow the `to-tickets` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

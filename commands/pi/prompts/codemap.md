@@ -4,4 +4,4 @@ description: Map codebase architecture, dependency flow, hub files, and blast ra
 
 Follow the `codemap` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

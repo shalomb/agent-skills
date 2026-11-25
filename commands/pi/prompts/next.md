@@ -4,4 +4,4 @@ description: Select the next unblocked, highest-leverage task and page in its ac
 
 Follow the `todo-navigator` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

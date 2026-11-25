@@ -4,4 +4,4 @@ description: Generate an interactive bash wizard for human-only steps (OAuth, CI
 
 Follow the `wizard` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

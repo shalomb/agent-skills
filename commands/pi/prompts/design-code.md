@@ -4,4 +4,4 @@ description: Design deep modules, narrow interfaces, and locate clean seams (Ous
 
 Follow the `codebase-design` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

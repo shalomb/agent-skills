@@ -4,4 +4,4 @@ description: Apply Gojko Adzic Specification by Example principles to feature fi
 
 Follow the `adzic-bdd` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

@@ -4,4 +4,4 @@ description: Critically review code, diffs, or pull requests for bugs, edge case
 
 Follow the `bart-adversarial-reviewer` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

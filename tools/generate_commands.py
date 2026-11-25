@@ -149,7 +149,7 @@ description: {yaml_scalar(description)}
 
 Follow the `{skill}` skill to handle this task:
 
-{{{{args}}}}
+$ARGUMENTS
 """
 
 

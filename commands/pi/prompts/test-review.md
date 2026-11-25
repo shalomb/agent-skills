@@ -4,4 +4,4 @@ description: Critique tests or diffs against Dave Farley's Properties of Good Te
 
 Follow the `test-design-review` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

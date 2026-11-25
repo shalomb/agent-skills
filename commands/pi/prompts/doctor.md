@@ -4,4 +4,4 @@ description: Audit branch health, working tree cleanliness, conventional commits
 
 Follow the `branch-doctor` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

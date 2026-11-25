@@ -4,4 +4,4 @@ description: Build and sharpen a project domain model, GLOSSARY.md, and bounded 
 
 Follow the `domain-modeling` skill to handle this task:
 
-{{args}}
+$ARGUMENTS

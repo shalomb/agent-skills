@@ -4,4 +4,4 @@ description: "Recall what was just worked on: 3-line factual summary of last com
 
 Follow the `todo-navigator` skill to handle this task:
 
-{{args}}
+$ARGUMENTS
