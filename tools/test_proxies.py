@@ -109,6 +109,15 @@ class TestPiPromptInstructions(unittest.TestCase):
                 self.assertIn(first, text, name)
 
 
+class TestCiWorkflow(unittest.TestCase):
+    def test_workflow_syncs_upstream_then_runs_make_test_with_ci(self) -> None:
+        wf = REPO / ".github/workflows/test.yml"
+        self.assertTrue(wf.is_file(), "missing CI workflow")
+        text = wf.read_text(encoding="utf-8")
+        self.assertIn("CI: \"1\"", text)
+        self.assertLess(text.index("make sync-upstream"), text.index("make test"))
+
+
 class TestNewCommands(unittest.TestCase):
     def test_commands_registered_and_generated(self) -> None:
         reg = registry()
