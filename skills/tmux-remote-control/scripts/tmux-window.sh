@@ -123,7 +123,7 @@ issue_challenge() {
     key=$(request_key "${SOCKET[*]-}" "${SESSION}" "${op}" "${name}" "${where}")
     code=$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')
     printf -v now '%(%s)T' -1
-    mkdir -p "" && chmod 700 ""
+    mkdir -p "${CHALLENGE_DIR}" && chmod 700 "${CHALLENGE_DIR}"
     printf '%s %s\n' "${code}" "${now}" >"${CHALLENGE_DIR}/${key}"
     local cmd="${0##*/} ${SOCKET[*]-} ${op} ${name}"
     [[ ${where} != - ]] && cmd+=" ${where}"

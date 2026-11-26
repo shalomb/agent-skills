@@ -285,6 +285,19 @@ class WindowScriptTest(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertEqual(len(self.windows()), 1)
 
+    def test_challenge_creates_its_private_state_dir_without_noise(self):
+        fresh = os.path.join(self.tmp, "fresh-tmp")
+        os.makedirs(fresh)
+        env = {k: v for k, v in os.environ.items() if k not in ("TMUX", "TMUX_PANE")}
+        env.update(TMUX=f"{self.sock},1,0", TMUX_PANE=self.agent_pane, TMPDIR=fresh)
+        r = subprocess.run(["bash", str(SCRIPT), "-S", self.sock, "new", "scratch"],
+                           capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 3, r.stderr)
+        self.assertNotIn("mkdir", r.stderr)
+        d = os.path.join(fresh, f"tmux-window-challenge.{os.getuid()}")
+        self.assertTrue(os.path.isdir(d))
+        self.assertEqual(oct(os.stat(d).st_mode & 0o777), "0o700")
+
     # -- cross-server session (-s) -------------------------------------------------
     def run_foreign(self, *args):
         """Caller lives on ANOTHER tmux server: its pane id (%999) is unknown here."""
