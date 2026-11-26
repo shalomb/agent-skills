@@ -19,4 +19,4 @@ Other commands: `tmux-window.sh ls` (only what you created), `rename TARGET NAME
 - Reuse an existing window of the same name (check `tmux-list.sh`) rather than opening a duplicate.
 - If you split an existing window instead, never rename the user's windows; only name ones you created.
 - Close what you created when done (`tmux-window.sh close NAME`), unless the user wants it kept.
-- The script acts on the tmux server your own pane belongs to. It cannot reach a session on another server, and `-S` does not change that.
+- By default the script acts on the session your own pane belongs to. To work in a session on another tmux server, pass both the socket and the session: `tmux-window.sh -S /tmp/tmux-$UID/default -s code new NAME`. Ownership is recorded as `foreign:<your pane>`, and `split` is refused, because it needs your own window. The one-time-code challenge still applies.

@@ -285,6 +285,42 @@ class WindowScriptTest(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertEqual(len(self.windows()), 1)
 
+    # -- cross-server session (-s) -------------------------------------------------
+    def run_foreign(self, *args):
+        """Caller lives on ANOTHER tmux server: its pane id (%999) is unknown here."""
+        env = {k: v for k, v in os.environ.items() if k not in ("TMUX", "TMUX_PANE")}
+        env["TMUX_PANE"] = "%999"
+        return subprocess.run(["bash", str(SCRIPT), "-S", self.sock, "-s", "t", *args],
+                              capture_output=True, text=True, env=env)
+
+    def test_session_flag_creates_a_marked_window_from_a_foreign_pane(self):
+        r = self.run_foreign("new", "scratch")
+        self.assertEqual(r.returncode, 3, r.stderr)
+        tok = self.token_from(r.stderr + r.stdout)
+        r = self.run_foreign("new", "scratch", "--confirm", tok, "--reason", self.REASON)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("scratch", self.tmux("list-windows", "-t", "t", "-F", "#{window_name}"))
+        owner = self.tmux("display-message", "-p", "-t", "t:scratch", "#{@agent-owner}").strip()
+        self.assertEqual(owner, "foreign:%999")
+
+    def test_session_flag_can_close_what_it_made_but_not_users_windows(self):
+        self.tmux("new-window", "-d", "-t", "t:", "-n", "userwin")
+        self.assertNotEqual(self.run_foreign("close", "userwin").returncode, 0)
+        self.assertIn("userwin", self.tmux("list-windows", "-t", "t", "-F", "#{window_name}"))
+
+    def test_session_flag_refuses_split(self):
+        r = self.run_foreign("split", "pane1")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("split", r.stderr)
+
+    def test_session_flag_unknown_session_fails(self):
+        env = {k: v for k, v in os.environ.items() if k not in ("TMUX", "TMUX_PANE")}
+        env["TMUX_PANE"] = "%999"
+        r = subprocess.run(["bash", str(SCRIPT), "-S", self.sock, "-s", "nope", "ls"],
+                           capture_output=True, text=True, env=env)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("nope", r.stderr)
+
     # -- environment -------------------------------------------------------------
     def test_requires_running_inside_tmux(self):
         env = {k: v for k, v in os.environ.items() if k not in ("TMUX", "TMUX_PANE")}

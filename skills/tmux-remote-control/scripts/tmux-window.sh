@@ -26,7 +26,7 @@ readonly RESERVED=" bash window new agent "
 
 usage() {
     cat >&2 <<EOF
-Usage: ${0##*/} [-S SOCKET] new NAME [-c DIR] [--confirm CODE --reason TEXT]
+Usage: ${0##*/} [-S SOCKET] [-s SESSION] new NAME [-c DIR] [--confirm CODE --reason TEXT]
        ${0##*/} [-S SOCKET] split NAME [-h] [-l SIZE] [-t TARGET] [--confirm CODE --reason TEXT]
        ${0##*/} [-S SOCKET] ls
        ${0##*/} [-S SOCKET] rename TARGET NAME
@@ -38,11 +38,12 @@ EOF
 die() { printf '%s: %s\n' "${0##*/}" "$*" >&2; exit 1; }
 
 SOCKET=()
-if [[ ${1-} == -S ]]; then
+FOREIGN_SESSION=
+while [[ ${1-} == -S || ${1-} == -s ]]; do
     [[ -n ${2-} ]] || usage
-    SOCKET=(-S "$2")
+    if [[ $1 == -S ]]; then SOCKET=(-S "$2"); else FOREIGN_SESSION=$2; fi
     shift 2
-fi
+done
 tm() { tmux "${SOCKET[@]}" "$@"; }
 
 [[ -n ${1-} ]] || usage
@@ -51,8 +52,17 @@ shift
 case ${SUB} in new | split | ls | rename | close) ;; *) usage ;; esac
 
 [[ -n ${TMUX_PANE-} ]] || die "TMUX_PANE is not set: run this from inside the agent's own tmux pane"
-readonly AGENT_PANE=${TMUX_PANE}
-SESSION=$(tm display-message -p -t "${AGENT_PANE}" '#{session_name}') || die "cannot reach tmux"
+if [[ -n ${FOREIGN_SESSION} ]]; then
+    # The caller's pane lives on another tmux server, so its id means nothing here: work in the
+    # named session instead, and record the caller as "foreign:<pane>" in the owner marker.
+    [[ ${SUB} != split ]] || die "split needs the caller's own window: not available with -s"
+    tm has-session -t "=${FOREIGN_SESSION}" 2>/dev/null || die "no tmux session '${FOREIGN_SESSION}' on this server"
+    readonly AGENT_PANE="foreign:${TMUX_PANE}"
+    SESSION=${FOREIGN_SESSION}
+else
+    readonly AGENT_PANE=${TMUX_PANE}
+    SESSION=$(tm display-message -p -t "${AGENT_PANE}" '#{session_name}') || die "cannot reach tmux"
+fi
 readonly SESSION
 
 valid_name() {
