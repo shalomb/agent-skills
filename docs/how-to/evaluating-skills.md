@@ -47,6 +47,26 @@ Don't worry about defining specific pass/fail checks yet — just the prompts an
 
 The core pattern is to run each test case twice: once **with the skill** and once **without it** (or with a previous version). This gives you a baseline to compare against.
 
+### `run-evals` helper
+
+`tools/run-evals.py` scaffolds and (optionally) drives this loop for you:
+
+```bash
+uv run tools/run-evals.py --skill <skill-dir> --dry-run
+```
+
+It reads and validates `<skill-dir>/evals/evals.json`, then for each eval and
+each pass (`with_skill`, `without_skill`) creates the
+`<skill-dir>-workspace/iteration-N/eval-<id>/<pass>/` layout described below
+and writes `timing.json`, `grading.json`, and an aggregate `benchmark.json`.
+`--dry-run` prints the plan and scaffolds the workspace without invoking a
+runner or spending any tokens; omit it to invoke the headless runner
+(`--runner pi` or `--runner claude`) for real. Use `--iteration N` to target a
+specific iteration directory, `--eval-id ID` (repeatable) to filter to
+specific evals, and `--workspace-root DIR` to place the workspace somewhere
+other than next to the skill directory. Run `uv run tools/run-evals.py --help`
+for the full option list.
+
 ### Workspace structure
 
 Organize eval results in a workspace directory alongside your skill directory. Each pass through the full eval loop gets its own `iteration-N/` directory. Within that, each test case gets an eval directory with `with_skill/` and `without_skill/` subdirectories:
