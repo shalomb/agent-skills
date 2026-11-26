@@ -225,6 +225,28 @@ class TestHandoff(unittest.TestCase):
             self.assertEqual(r.returncode, 0)
             self.assertIn("No handoffs", r.stdout)
 
+    def test_handoff_via_the_command_round_trips(self) -> None:
+        """/handoff via the command: expand the pi prompt, then run the exact
+        invocations the skill it names documents, write then load."""
+        prompt = pi_expand((REPO / "commands/pi/prompts/handoff.md").read_text(encoding="utf-8"), "--load")
+        self.assertIn("`handoff` skill", prompt)
+        self.assertIn("--load", prompt)
+        skill = (REPO / "skills/handoff/SKILL.md").read_text(encoding="utf-8")
+        write_cmd = re.search(r"^(uv run skills/handoff/scripts/handoff\.py write .*)$", skill, re.M)
+        load_cmd = re.search(r"`(uv run skills/handoff/scripts/handoff\.py load)`", skill)
+        self.assertTrue(write_cmd and load_cmd, "skill must document write and load commands")
+        write = write_cmd.group(1).replace("<short title>", "via command").replace("<id>", "abc").replace("<skill,skill>", "retro")
+        with tempfile.TemporaryDirectory() as cache:
+            env = {**os.environ, "XDG_CACHE_HOME": cache}
+            w = subprocess.run(["bash", "-c", write.rsplit("<<", 1)[0] + "<<'BODY'\nSENTINEL-VIA-COMMAND\nBODY\n"],
+                               capture_output=True, text=True, env=env, cwd=REPO)
+            self.assertEqual(w.returncode, 0, w.stderr)
+            listed = subprocess.run(["bash", "-c", load_cmd.group(1)], capture_output=True, text=True, env=env, cwd=REPO)
+            self.assertEqual(listed.returncode, 0, listed.stderr)
+            self.assertIn("via-command", listed.stdout.lower().replace(" ", "-"))
+            got = subprocess.run(["bash", "-c", load_cmd.group(1) + " 1"], capture_output=True, text=True, env=env, cwd=REPO)
+            self.assertIn("SENTINEL-VIA-COMMAND", got.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
