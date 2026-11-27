@@ -13,7 +13,7 @@ description: >
 
 # agent-mux — Multi-Agent Orchestrator
 
-Compose `ralph`, `bart`, `gemini-sub-agent`, `pi-sub-agent`, and
+Compose `ralph`, `bart`, `agy-sub-agent`, `pi-sub-agent`, and
 `dispatching-parallel-agents` skills into a wave-based build+review pipeline
 across git worktrees.
 
@@ -21,7 +21,7 @@ across git worktrees.
 - `ralph` — TDD build loop
 - `bart` — adversarial review loop
 - `claude-sub-agent` — launching + monitoring Claude CLI agents
-- `gemini-sub-agent` — launching + monitoring gemini agents
+- `agy-sub-agent` — launching + monitoring Antigravity (`agy`) agents
 - `pi-sub-agent` — launching + monitoring pi agents
 - `dispatching-parallel-agents` — independent task dispatch principles
 
@@ -98,9 +98,9 @@ Rules:
 |---|---|---|
 | Focused feature, new API/CLI commands | `haiku` | claude-sub-agent |
 | Bug fixes, correctness-sensitive changes | `sonnet` | claude-sub-agent |
-| Large refactor, structural surgery, complex reasoning | `gemini-3-flash-preview` | gemini-sub-agent |
-| Bart review (all) | `gemini-3-flash-preview` | gemini-sub-agent |
-| Fallback when Gemini quota exhausted | `sonnet` | claude-sub-agent |
+| Large refactor, structural surgery, complex reasoning | a Gemini model from `agy models` (e.g. `gemini-4-carbon-medium`) | agy-sub-agent |
+| Bart review (all) | a Gemini model from `agy models` | agy-sub-agent |
+| Fallback when Antigravity quota exhausted | `sonnet` | claude-sub-agent |
 | Re-run after rejection | same model as original | consistency |
 
 Claude CLI invocation for headless use:
@@ -177,19 +177,19 @@ chmod +x /tmp/launch-<feature>.sh
 tmux send-keys -t "$TARGET" "bash /tmp/launch-<feature>.sh" Enter
 ```
 
-### Gemini sub-agent (large refactors, complex reasoning)
+### agy sub-agent (large refactors, complex reasoning)
 
 ```bash
 cat > /tmp/launch-<feature>.sh << 'SCRIPT'
 #!/bin/bash
 cd /path/to/worktree
-> /tmp/gemini-<feature>.jsonl
-gemini -y --output-format stream-json --model gemini-3-flash-preview \
-  -p @/tmp/ralph-<feature>.md \
-  >> /tmp/gemini-<feature>.jsonl 2>&1 &
+> /tmp/agy-<feature>.jsonl
+agy -p="$(cat /tmp/ralph-<feature>.md)" --output-format stream-json \
+  --dangerously-skip-permissions --model gemini-4-carbon-medium \
+  >> /tmp/agy-<feature>.jsonl 2>&1 &
 echo "PID: $!"
-python3 {SKILLS_DIR}/gemini-sub-agent/scripts/monitor.py \
-  /tmp/gemini-<feature>.jsonl
+python3 {SKILLS_DIR}/agy-sub-agent/scripts/monitor.py \
+  /tmp/agy-<feature>.jsonl
 SCRIPT
 chmod +x /tmp/launch-<feature>.sh
 tmux send-keys -t "$TARGET" "bash /tmp/launch-<feature>.sh" Enter
@@ -197,7 +197,7 @@ tmux send-keys -t "$TARGET" "bash /tmp/launch-<feature>.sh" Enter
 
 For pi agents, same background-then-monitor pattern with `pi-monitor.py`.
 
-See `claude-sub-agent`, `gemini-sub-agent`, and `pi-sub-agent` skills for full invocation flags.
+See `claude-sub-agent`, `agy-sub-agent`, and `pi-sub-agent` skills for full invocation flags.
 
 ---
 
@@ -320,33 +320,29 @@ Keep `/tmp/supervisor-state.md` updated:
 
 ### Quota management
 
-Gemini has a per-session quota. If you get `exhausted capacity` errors:
-- Switch pending gemini agents to `claude-sub-agent` with `--model haiku`
-- Update launch scripts: replace `gemini -y --output-format stream-json` with
+Antigravity has a plan quota. If you get `exhausted capacity` / 429 errors:
+- Switch pending agy agents to `claude-sub-agent` with `--model haiku`
+- Update launch scripts: replace `agy -p=... --output-format stream-json` with
   `claude --print --output-format stream-json --dangerously-skip-permissions --no-session-persistence --model haiku`
-- Monitor with `claude-sub-agent/scripts/monitor.py` instead of `gemini-sub-agent/scripts/monitor.py`
-- Gemini quota resets — switch back before Wave 2 if preferred
+- Monitor with `claude-sub-agent/scripts/monitor.py` instead of `agy-sub-agent/scripts/monitor.py`
+- Quota resets — switch back before Wave 2 if preferred
 
 ## Pitfalls (hard-won, not obvious)
-
-### gemini /tmp/ is not writable
-Gemini runs in a sandboxed context and can only write to `~/.gemini/tmp/<worktree-name>/`.
-Tell Bart to write issues there, not `/tmp/`.
-Accumulate from `~/.gemini/tmp/<wt>/bart-issues-*.md`.
 
 ### tmux send-keys truncates long commands
 Any command > ~200 chars sent via `tmux send-keys` gets silently cut.
 Always write to a script file first, then `tmux send-keys "bash /tmp/script.sh" Enter`.
 
-### Monitor blocks if gemini runs in foreground
-If you send `gemini ... > file &` and then the monitor command in the same pane,
-but the script runs gemini in foreground, the pane is blocked.
-Always background gemini (`&`) before launching the monitor in the script.
+### Monitor blocks if agy runs in foreground
+If you send `agy ... > file &` and then the monitor command in the same pane,
+but the script runs agy in foreground, the pane is blocked.
+Always background agy (`&`) before launching the monitor in the script.
 
-### gemini model names
-Only `gemini-2.5-flash` and `gemini-2.5-pro` work via API key.
-`gemini-3-flash-preview` works via the `gemini` CLI with user auth (OAuth).
-Test first: `echo "hi" | gemini -y -p "say hello" --model <name>` before wiring into agents.
+### agy model names
+Model ids depend on your Antigravity plan: list them with `agy models`.
+`dispatch.py --runner agy` uses the account default unless a model is set.
+Test first: `agy -p="say hello" --model <id>` before wiring into agents.
+Attach the prompt to `-p`; `agy` does not read it from stdin.
 
 ### Bart `gh pr merge` fails with "main is already used by worktree"
 When Bart runs from a worktree, `gh pr merge --delete-branch` tries to checkout `main`

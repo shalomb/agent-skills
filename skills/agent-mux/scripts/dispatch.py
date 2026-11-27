@@ -35,7 +35,7 @@ from pathlib import Path
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
-# Runner: "claude", "gemini", or "kiro"
+# Runner: "claude", "agy", or "kiro"
 # Set via --runner flag or AGENT_MUX_RUNNER env var (default: claude)
 DEFAULT_RUNNER = "claude"
 
@@ -52,10 +52,10 @@ AGENT_CONFIG = {
             "model": None,  # uses kiro default
             "logfile": "/tmp/kiro-ralph-{id}.log",
         },
-        "gemini": {
-            "model": "gemini-2.5-flash",
-            "jsonl": "/tmp/gemini-ralph-{id}.jsonl",
-            "monitor": str(pathlib.Path(__file__).resolve().parent.parent.parent / "gemini-sub-agent" / "scripts" / "monitor.py"),
+        "agy": {
+            "model": None,  # account default; pick ids from `agy models`
+            "jsonl": "/tmp/agy-ralph-{id}.jsonl",
+            "monitor": str(pathlib.Path(__file__).resolve().parent.parent.parent / "agy-sub-agent" / "scripts" / "monitor.py"),
         },
     },
     "bart": {
@@ -69,10 +69,10 @@ AGENT_CONFIG = {
             "model": None,
             "logfile": "/tmp/kiro-bart-{id}.log",
         },
-        "gemini": {
-            "model": "gemini-2.5-flash",
-            "jsonl": "/tmp/gemini-bart-{id}.jsonl",
-            "monitor": str(pathlib.Path(__file__).resolve().parent.parent.parent / "gemini-sub-agent" / "scripts" / "monitor.py"),
+        "agy": {
+            "model": None,  # account default; pick ids from `agy models`
+            "jsonl": "/tmp/agy-bart-{id}.jsonl",
+            "monitor": str(pathlib.Path(__file__).resolve().parent.parent.parent / "agy-sub-agent" / "scripts" / "monitor.py"),
         },
     },
 }
@@ -443,12 +443,12 @@ echo "KIRO_EXIT: ${{PIPESTATUS[0]}}" | tee -a {logfile}
 echo "KIRO_END: $(date -Iseconds)" | tee -a {logfile}
 """
 
-GEMINI_LAUNCH_TEMPLATE = """\
+AGY_LAUNCH_TEMPLATE = """\
 #!/bin/bash
 cd {worktree}
 > {jsonl}
-gemini -y --output-format stream-json --model {model} \\
-  -p @{prompt} \\
+agy -p="$(cat {prompt})" --output-format stream-json \\
+  --dangerously-skip-permissions{model_flag} \\
   >> {jsonl} 2>&1 &
 echo "PID: $!"
 python3 {monitor} {jsonl}
@@ -516,12 +516,12 @@ def write_launch_script(agent: str, task: dict, worktree: Path, prompt: Path,
             model_flag=model_flag,
             prompt=prompt,
         )
-    elif runner == "gemini":
+    elif runner == "agy":
         jsonl = cfg["jsonl"].format(id=task_slug)
-        content = GEMINI_LAUNCH_TEMPLATE.format(
+        content = AGY_LAUNCH_TEMPLATE.format(
             worktree=worktree,
             jsonl=jsonl,
-            model=cfg["model"],
+            model_flag=f" --model {cfg['model']}" if cfg.get("model") else "",
             prompt=prompt,
             monitor=cfg["monitor"],
         )
@@ -733,12 +733,12 @@ def cmd_wave(args, repo: Path) -> None:
             model_flag=model_flag,
             prompt=prompt_path,
         )
-    elif runner == "gemini":
-        jsonl = f"/tmp/gemini-ralph-wave-{wave_id}.jsonl"
-        script_content = GEMINI_LAUNCH_TEMPLATE.format(
+    elif runner == "agy":
+        jsonl = f"/tmp/agy-ralph-wave-{wave_id}.jsonl"
+        script_content = AGY_LAUNCH_TEMPLATE.format(
             worktree=wt,
             jsonl=jsonl,
-            model=cfg["model"],
+            model_flag=f" --model {cfg['model']}" if cfg.get("model") else "",
             prompt=prompt_path,
             monitor=cfg["monitor"],
         )
@@ -967,7 +967,7 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--repo", default=".", help="Repo root (default: .)")
-    parser.add_argument("--runner", choices=["claude", "kiro", "gemini"],
+    parser.add_argument("--runner", choices=["claude", "kiro", "agy"],
                         default=None, help="Agent runner (default: $AGENT_MUX_RUNNER or claude)")
     sub = parser.add_subparsers(dest="command", required=True)
 

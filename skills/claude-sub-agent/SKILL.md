@@ -10,7 +10,7 @@ Launch `claude` as a headless sub-agent in a tmux pane with live JSONL monitorin
 ## When to use
 
 - Delegating a scoped task to Claude CLI running autonomously
-- Parallel execution alongside other sub-agents (gemini-sub-agent, pi-sub-agent)
+- Parallel execution alongside other sub-agents (agy-sub-agent, pi-sub-agent)
 - Running Ralph or Bart loops where each iteration is a separate claude process
 - Tasks where cost tracking (`total_cost_usd`) per agent run matters
 

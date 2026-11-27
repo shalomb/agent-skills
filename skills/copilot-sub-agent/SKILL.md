@@ -10,7 +10,7 @@ Launch `copilot` as a headless sub-agent in a tmux pane with live JSONL monitori
 ## When to use
 
 - Delegating a scoped task to GitHub Copilot CLI running autonomously
-- Parallel execution alongside other sub-agents (gemini-sub-agent, claude-sub-agent, pi-sub-agent)
+- Parallel execution alongside other sub-agents (agy-sub-agent, claude-sub-agent, pi-sub-agent)
 - Any situation where you want to observe a Copilot agent working without blocking your session
 
 ## Output format

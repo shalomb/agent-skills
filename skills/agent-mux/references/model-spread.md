@@ -5,9 +5,9 @@
 | Model | Via | Context | Speed | Best for |
 |---|---|---|---|---|
 | `anthropic/claude-haiku-4-5` | `pi --models` | 200K | Fast | Focused feature work, new API/CLI, task list execution |
-| `gemini-3-flash-preview` | `gemini -y --model` | Large | Fast | Structural refactors, adversarial review, large file surgery |
+| `gemini-4-carbon-medium` (see `agy models`) | `agy -p=... --model` | Large | Fast | Structural refactors, adversarial review, large file surgery |
 | `anthropic/claude-sonnet-4-5` | `pi --models` | 200K | Medium | Complex reasoning, architecture decisions |
-| `gemini-2.5-flash` | `gemini -y --model` | Large | Fast | Fallback if gemini-3-flash-preview unavailable |
+| `gemini-4-carbon-low` | `agy -p=... --model` | Large | Fastest | Cheaper fallback for simple tasks |
 
 ## Assignment heuristics
 
@@ -17,7 +17,7 @@
 - Many small independent tasks (burns through a TODO list efficiently)
 - You want reliable tool use with predictable behaviour
 
-**Use gemini-3-flash-preview when:**
+**Use a Gemini model via agy when:**
 - Large file surgery (splitting a 900-line module)
 - Adversarial review (Bart) — gemini's critical nature suits this well
 - You want a second opinion alongside haiku results

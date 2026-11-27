@@ -34,7 +34,7 @@ Replace `<project-specific>` sections with project context.
 - Never commit directly to main
 
 ### Feedback output
-- gemini: write to `~/.gemini/tmp/<worktree-name>/` NOT /tmp/
+- agy: write to `/tmp/`
 - pi: write to `/tmp/`
 
 ## Shell command style — no redundant cd
