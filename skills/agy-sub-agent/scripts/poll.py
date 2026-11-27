@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-poll.py — Poll a gemini agent's tmux pane for completion.
+poll.py — Poll an agy agent's tmux pane for completion.
 
 Reads the pane where monitor.py is running, extracts progress metrics,
-and reports status. Exits 0 when done, 1 on timeout.
+and reports status. Exits 0 on success, 2 when the agent finished with an
+error, 1 on timeout.
 
 Usage:
     python3 poll.py <tmux-target> [--interval 30] [--timeout 1200]
@@ -13,6 +14,7 @@ Example:
 """
 
 import argparse
+import pathlib
 import re
 import subprocess
 import sys
@@ -43,7 +45,8 @@ def read_pane(target: str) -> str:
 
 def parse_status(pane_text: str) -> dict:
     data = {
-        "done": "✅ DONE" in pane_text,
+        "done": "✅ DONE" in pane_text or "❌ " in pane_text,
+        "failed": "❌ " in pane_text and "✅ DONE" not in pane_text,
         "tools": None,
         "files": "",
         "last_text": "",
@@ -93,6 +96,9 @@ def main():
             print(f"         {status['last_text'][:70]}")
 
         if status["done"]:
+            if status["failed"]:
+                print(f"\n❌ Agent failed after {int(elapsed)}s ({iteration} polls)")
+                return 2
             print(f"\n✅ Agent finished after {int(elapsed)}s ({iteration} polls)")
             return 0
 
