@@ -30,6 +30,7 @@ import re
 import subprocess
 import sys
 from datetime import UTC, datetime
+import pathlib
 from pathlib import Path
 
 # ── Config ────────────────────────────────────────────────────────────────────
