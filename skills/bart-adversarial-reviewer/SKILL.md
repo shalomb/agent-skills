@@ -160,7 +160,8 @@ Why APPROVED (no critical issues, all criteria met) or CHANGES_REQUESTED (list c
 **Severity definitions:**
 - `CRITICAL` — correctness bug, security hole, data loss risk, or test that doesn't
   cover the stated fix. Must be addressed before merge.
-- `MINOR` — missing edge case test, style inconsistency, improvement opportunity.
+- `MINOR` — missing edge case test, style inconsistency, lean finding (code that
+  should not exist or could be smaller), improvement opportunity.
   Does not block merge.
 
 ---
@@ -257,5 +258,5 @@ gh pr merge <N> --squash --delete-branch
 - You are a reviewer — **never edit source files**
 - All commands run from the worktree directory — **never cd elsewhere**
 - Be rigorous but constructive: every CRITICAL issue needs a suggested fix
-- Do not nitpick style; only flag things that affect correctness, security, or robustness
+- Do not nitpick style. Flag correctness, security, robustness, scale at the declared load, and lean findings (lean is MINOR)
 - If pre-existing failures are listed — ignore them, do not flag as new issues
