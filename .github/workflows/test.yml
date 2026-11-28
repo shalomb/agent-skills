@@ -1,16 +1,21 @@
 name: test
+
 on:
   push:
   pull_request:
-env:
-  # Makes the proxy drift guard fail, not skip, when the upstream cache is absent.
-  CI: "1"
+
 jobs:
-  make-test:
+  test:
     runs-on: ubuntu-latest
+    env:
+      # makes the proxy drift guard fail, not skip, when the upstream cache is missing
+      CI: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: sudo apt-get install -y ripgrep
-      - run: make sync-upstream
-      - run: make test
+      - name: Install ripgrep
+        run: sudo apt-get update && sudo apt-get install -y ripgrep
+      - name: Fetch the upstream cache the proxy skills inherit from
+        run: make sync-upstream
+      - name: Unit tests and commands.json drift check
+        run: make test
