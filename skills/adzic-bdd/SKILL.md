@@ -28,6 +28,7 @@ Do not mix implementation design decisions into your scenario list. The Test Lis
 Catalogue principles this skill applies, worded for its phase.
 
 - [Smallest Complete Change](../software-design-principles/references/principles/smallest-complete-change.md): write the fewest examples that pin each rule. A scenario that adds no new rule or boundary is noise.
+- [Never-Cut Floor](../software-design-principles/references/principles/never-cut-floor.md): edge and abuse cases at trust boundaries (malformed input, unauthorised access, partial failure) get their own scenarios, so the floor is executable.
 
 ## The Adzic Index Evaluator
 

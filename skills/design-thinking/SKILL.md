@@ -105,6 +105,7 @@ Produce the following artefacts:
 Catalogue principles this skill applies, worded for its phase.
 
 - [Smallest Complete Change](../software-design-principles/references/principles/smallest-complete-change.md): before exploring a hypothesis, ask whether the feature needs to exist at all. Name what you propose to drop; push back on any part the need does not justify.
+- [Never-Cut Floor](../software-design-principles/references/principles/never-cut-floor.md): name every trust boundary (where users, networks, files or other systems hand you data) and what must never be lost. These become non-negotiable constraints for the handoff.
 
 ---
 **Terminal State:** The session ends when the handoff artefacts are complete, reviewed by the human, and ready to be fed into an implementation skill. With `/grill-me`, the review is the final review round in [grill-rounds.md](references/grill-rounds.md).

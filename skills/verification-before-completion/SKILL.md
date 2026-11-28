@@ -103,6 +103,12 @@ Skip any step = lying, not verifying
 ❌ Trust agent report
 ```
 
+## Lifecycle principles
+
+Catalogue principles this skill applies, worded for its phase.
+
+- [Never-Cut Floor](../software-design-principles/references/principles/never-cut-floor.md): before claiming done, confirm the floor holds for what you changed: boundary validation, data-loss handling, security and accessibility still have evidence.
+
 ## When To Apply
 
 **ALWAYS before:**

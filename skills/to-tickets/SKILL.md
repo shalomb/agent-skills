@@ -31,4 +31,4 @@ Instead of relying on `/setup-matt-pocock-skills`, integrate directly with the w
 Catalogue principles this skill applies, worded for its phase.
 
 - [Smallest Complete Change](../software-design-principles/references/principles/smallest-complete-change.md): slice to the smallest increment that delivers value end to end. Each ticket names what it deliberately leaves out.
-
+- [Never-Cut Floor](../software-design-principles/references/principles/never-cut-floor.md): a ticket that touches a trust boundary or stored data carries acceptance criteria for validation, data-loss handling and security, never a follow-up ticket for them.

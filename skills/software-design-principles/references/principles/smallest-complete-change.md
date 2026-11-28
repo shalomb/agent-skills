@@ -1,7 +1,7 @@
 # Smallest Complete Change
 
 **Tags:** `Simplicity`, `YAGNI`, `Reuse`, `Refactoring`
-**Related Principles:** [DWIM](dwim.md) — the small change still handles the boilerplate for the user; [Principle of Least Surprise](least-surprise.md) — reuse the codebase's own patterns so the change looks like its neighbours.
+**Related Principles:** [DWIM](dwim.md) — the small change still handles the boilerplate for the user; [Principle of Least Surprise](least-surprise.md) — reuse the codebase's own patterns so the change looks like its neighbours; [Never-Cut Floor](never-cut-floor.md) — what "complete" must always include.
 
 ## Context/Problem
 Agents and developers solve a request by writing new code: a new class, a new dependency, a new option, a hand-built version of something the platform already does. Each extra line must be read, tested, secured and maintained. The opposite failure is a change that is small because it is unfinished: callers, tests or config it breaks are left behind.
@@ -20,7 +20,7 @@ Rules that keep it honest:
 - Be lazy about the solution, never about the change: finish every caller, test and fixture it touches.
 - No abstraction, wrapper, option or config "for later". Deletion beats addition.
 - Keep the structure the codebase already has. Between options of equal size, pick the one correct on edge cases.
-- Small never means dropping input validation, data-loss handling, security or accessibility.
+- Small never means going below the [Never-Cut Floor](never-cut-floor.md).
 
 Each phase applies the ladder at its own scale: discovery asks whether the feature must exist; specification keeps the fewest examples that pin the rule; planning slices to the smallest useful increment; TDD's green step is the ladder applied to one failing test; debugging fixes the root cause once in shared code; review flags code that should not exist.
 

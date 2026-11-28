@@ -9,3 +9,4 @@ This index acts as a quick reference registry for all software design principles
 - **[Least-Resistance Defaults](principles/least-resistance-defaults.md)**: Pre-select the most likely choice with its reason, so the cheapest action accepts it and effort goes only where the person disagrees.
 - **[Send the Delta, Not the Document](principles/delta-not-document.md)**: When a reviewed artefact comes back, compute and send only the anchored changes, not the whole document.
 - **[Smallest Complete Change](principles/smallest-complete-change.md)**: Understand everything the change must reach, then take the first rung that works: skip it, reuse, stdlib, installed dependency, one clear line, minimal new code.
+- **[Never-Cut Floor](principles/never-cut-floor.md)**: However small the change, never cut validation at trust boundaries, data-loss handling, security, accessibility or anything the user asked for.

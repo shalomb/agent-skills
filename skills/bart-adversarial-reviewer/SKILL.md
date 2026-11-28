@@ -117,7 +117,8 @@ and a concrete fix suggestion.
 - Fixtures/setup accurate representations of real dependencies?
 
 **Lifecycle principles** (catalogue entries this review enforces)
-- [Smallest Complete Change](../software-design-principles/references/principles/smallest-complete-change.md) — *Lean*: flag code that should not exist or could be smaller: dead code, unused options, an abstraction with one implementation, a helper the repo already has (name its path), a new dependency for a few lines.
+- [Smallest Complete Change](../software-design-principles/references/principles/smallest-complete-change.md): *Lean*: flag code that should not exist or could be smaller: dead code, unused options, an abstraction with one implementation, a helper the repo already has (name its path), a new dependency for a few lines.
+- [Never-Cut Floor](../software-design-principles/references/principles/never-cut-floor.md): *Must fix*: any breach of the floor (missing boundary validation, swallowed write errors, a security hole, lost accessibility, a dropped user requirement), however small the diff.
 
 ### 3. Write verdict
 

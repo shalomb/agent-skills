@@ -349,6 +349,7 @@ No exceptions without your human partner's permission.
 Catalogue principles this skill applies, worded for its phase.
 
 - [Smallest Complete Change](../software-design-principles/references/principles/smallest-complete-change.md): the GREEN step is this ladder applied to one failing test. Before writing new code, check: does the codebase, the standard library or an installed dependency already do it?
+- [Never-Cut Floor](../software-design-principles/references/principles/never-cut-floor.md): minimal GREEN code still validates at trust boundaries and handles errors that would lose data. Moved or merged code keeps its checks; write the failing test for them first.
 
 ## Codemap Impact Analysis
 
