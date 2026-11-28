@@ -2,9 +2,11 @@
 
 Each principle is written once in the software-design-principles catalogue.
 The skills of each phase (discover, specify, plan, build, debug, review,
-done) link to it with a short prompt worded for that phase. This test keeps
-that matrix honest: every expected link exists, resolves, and the catalogue
-index lists every principle file.
+done) link to it with a short prompt worded for that phase. The prompts live
+in each skill's references/lifecycle-principles.md, which SKILL.md points
+to in one line (progressive disclosure). This test keeps that matrix
+honest: every expected link exists, resolves, and the catalogue index lists
+every principle file.
 """
 
 import re
@@ -69,6 +71,7 @@ LIFECYCLE_MATRIX = {
 }
 
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
+LIFECYCLE_REF = "references/lifecycle-principles.md"
 
 
 def links_in(path: Path) -> list[Path]:
@@ -79,6 +82,13 @@ def links_in(path: Path) -> list[Path]:
     ]
 
 
+def phase_links(skill: str) -> list[Path]:
+    """Links in a skill's SKILL.md plus its lifecycle reference, if present."""
+    ref = SKILLS / skill / LIFECYCLE_REF
+    extra = links_in(ref) if ref.is_file() else []
+    return links_in(SKILLS / skill / "SKILL.md") + extra
+
+
 class TestLifecyclePrinciples(unittest.TestCase):
     def test_each_phase_skill_links_to_its_principles(self):
         for principle, skills in LIFECYCLE_MATRIX.items():
@@ -86,7 +96,16 @@ class TestLifecyclePrinciples(unittest.TestCase):
             self.assertTrue(target.is_file(), f"missing principle {principle}")
             for skill in skills:
                 with self.subTest(principle=principle, skill=skill):
-                    self.assertIn(target, links_in(SKILLS / skill / "SKILL.md"))
+                    self.assertIn(target, phase_links(skill))
+
+    def test_phase_skills_point_to_their_lifecycle_reference(self):
+        """Progressive disclosure: SKILL.md keeps one pointer, detail loads on demand."""
+        skills = {s for group in LIFECYCLE_MATRIX.values() for s in group}
+        for skill in sorted(skills):
+            ref = (SKILLS / skill / LIFECYCLE_REF).resolve()
+            with self.subTest(skill=skill):
+                self.assertTrue(ref.is_file(), f"{skill} has no {LIFECYCLE_REF}")
+                self.assertIn(ref, links_in(SKILLS / skill / "SKILL.md"))
 
     def test_phase_skill_links_resolve(self):
         """Links from phase skills into the catalogue resolve.
@@ -97,7 +116,7 @@ class TestLifecyclePrinciples(unittest.TestCase):
         skills = {s for group in LIFECYCLE_MATRIX.values() for s in group}
         catalogue = CATALOGUE.resolve()
         for skill in sorted(skills):
-            for target in links_in(SKILLS / skill / "SKILL.md"):
+            for target in phase_links(skill):
                 if not target.is_relative_to(catalogue):
                     continue
                 with self.subTest(skill=skill, target=target):
