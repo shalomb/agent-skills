@@ -116,6 +116,9 @@ and a concrete fix suggestion.
 - Happy path only, or do edge/error cases have coverage?
 - Fixtures/setup accurate representations of real dependencies?
 
+**Lifecycle principles** (catalogue entries this review enforces)
+- [Smallest Complete Change](../software-design-principles/references/principles/smallest-complete-change.md) — *Lean*: flag code that should not exist or could be smaller: dead code, unused options, an abstraction with one implementation, a helper the repo already has (name its path), a new dependency for a few lines.
+
 ### 3. Write verdict
 
 ```

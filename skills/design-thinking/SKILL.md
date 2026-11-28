@@ -100,5 +100,11 @@ Produce the following artefacts:
 5. **Anti-Goals:** What the implementation agent should strictly avoid.
 6. **Tracer-Bullet Tickets:** Start with falsification spikes for `H1..Hn`, then break the validated design down into actionable slices to populate the backlog.
 
+## Lifecycle principles
+
+Catalogue principles this skill applies, worded for its phase.
+
+- [Smallest Complete Change](../software-design-principles/references/principles/smallest-complete-change.md): before exploring a hypothesis, ask whether the feature needs to exist at all. Name what you propose to drop; push back on any part the need does not justify.
+
 ---
 **Terminal State:** The session ends when the handoff artefacts are complete, reviewed by the human, and ready to be fed into an implementation skill. With `/grill-me`, the review is the final review round in [grill-rounds.md](references/grill-rounds.md).

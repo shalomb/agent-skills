@@ -8,3 +8,4 @@ This index acts as a quick reference registry for all software design principles
 - **[Commensurate Scaling](principles/commensurate-scaling.md)**: As demand increases by an order of magnitude N, the resources, costs, and efforts to handle it should not exceed N. This is achieved via statelessness, sharding, caching, and horizontal scaling.
 - **[Least-Resistance Defaults](principles/least-resistance-defaults.md)**: Pre-select the most likely choice with its reason, so the cheapest action accepts it and effort goes only where the person disagrees.
 - **[Send the Delta, Not the Document](principles/delta-not-document.md)**: When a reviewed artefact comes back, compute and send only the anchored changes, not the whole document.
+- **[Smallest Complete Change](principles/smallest-complete-change.md)**: Understand everything the change must reach, then take the first rung that works: skip it, reuse, stdlib, installed dependency, one clear line, minimal new code.

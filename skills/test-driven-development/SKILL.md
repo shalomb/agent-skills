@@ -344,6 +344,12 @@ Otherwise → not TDD
 
 No exceptions without your human partner's permission.
 
+## Lifecycle principles
+
+Catalogue principles this skill applies, worded for its phase.
+
+- [Smallest Complete Change](../software-design-principles/references/principles/smallest-complete-change.md): the GREEN step is this ladder applied to one failing test. Before writing new code, check: does the codebase, the standard library or an installed dependency already do it?
+
 ## Codemap Impact Analysis
 
 When practicing TDD on hub files (files with many dependents), use `codemap` to analyze impact:

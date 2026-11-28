@@ -26,3 +26,9 @@ Instead of relying on `/setup-matt-pocock-skills`, integrate directly with the w
 ### 3. Atomic Sizing for AI Context Windows
 - Ensure each vertical slice is sized to complete fully within a single agent context turn or isolated Git worktree branch (`using-git-worktrees`).
 
+## Lifecycle principles
+
+Catalogue principles this skill applies, worded for its phase.
+
+- [Smallest Complete Change](../software-design-principles/references/principles/smallest-complete-change.md): slice to the smallest increment that delivers value end to end. Each ticket names what it deliberately leaves out.
+

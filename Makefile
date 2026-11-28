@@ -65,6 +65,7 @@ status:
 test:
 	@uv run python -m unittest tools/test_generate_commands.py 2>&1 | rg '^(Ran|OK|FAILED|ERROR|FAIL)'
 	@uv run python -m unittest tools/test_sync_upstream_skills.py 2>&1 | rg '^(Ran|OK|FAILED|ERROR|FAIL)'
+	@uv run python -m unittest tools/test_lifecycle_principles.py 2>&1 | rg '^(Ran|OK|FAILED|ERROR|FAIL)'
 	@uv run tools/generate_commands.py --check
 
 sync-upstream:

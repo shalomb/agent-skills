@@ -23,6 +23,12 @@ Do not mix implementation design decisions into your scenario list. The Test Lis
 
 > **Note**: For tactical guidance on keeping test abstractions clean and avoiding brittle dependencies, use the **`test-design-review`** skill.
 
+## Lifecycle principles
+
+Catalogue principles this skill applies, worded for its phase.
+
+- [Smallest Complete Change](../software-design-principles/references/principles/smallest-complete-change.md): write the fewest examples that pin each rule. A scenario that adds no new rule or boundary is noise.
+
 ## The Adzic Index Evaluator
 
 A quantitative diagnostic tool that scores BDD `.feature` files against these principles. The companion to the Farley Index — together they cover the complete quality picture.

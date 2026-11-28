@@ -232,6 +232,12 @@ You MUST complete each phase before proceeding to the next.
 
    This is NOT a failed hypothesis - this is a wrong architecture.
 
+## Lifecycle principles
+
+Catalogue principles this skill applies, worded for its phase.
+
+- [Smallest Complete Change](../software-design-principles/references/principles/smallest-complete-change.md): fix the root cause once, in the shared code, not in each caller. The fix is the smallest change that removes the cause.
+
 ## Red Flags - STOP and Follow Process
 
 If you catch yourself thinking:
