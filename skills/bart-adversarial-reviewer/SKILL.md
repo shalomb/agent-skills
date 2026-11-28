@@ -155,6 +155,9 @@ Paste relevant test output lines.
 
 ## Decision rationale
 Why APPROVED (no critical issues, all criteria met) or CHANGES_REQUESTED (list critical issues).
+
+## Not checked
+What mattered but could not be read or run, or "none".
 ```
 
 **Severity definitions:**
