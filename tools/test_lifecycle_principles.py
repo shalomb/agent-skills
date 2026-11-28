@@ -53,6 +53,12 @@ LIFECYCLE_MATRIX = {
         "systematic-debugging",
         "bart-adversarial-reviewer",
     ],
+    "marked-shortcuts.md": [
+        "to-tickets",
+        "test-driven-development",
+        "bart-adversarial-reviewer",
+        "verification-before-completion",
+    ],
 }
 
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")

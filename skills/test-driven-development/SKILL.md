@@ -352,6 +352,7 @@ Catalogue principles this skill applies, worded for its phase.
 - [Never-Cut Floor](../software-design-principles/references/principles/never-cut-floor.md): minimal GREEN code still validates at trust boundaries and handles errors that would lose data. Moved or merged code keeps its checks; write the failing test for them first.
 - [Scope Before Code](../software-design-principles/references/principles/scope-before-code.md): before the first failing test, list what the change reaches: callers, tests, fixtures, config, exports. Run the Codemap impact check below on every change, not only hub files.
 - [Evidence-First](../software-design-principles/references/principles/evidence-first.md): no failing test, no production code. The Iron Law above is this principle in the build phase.
+- [Marked Shortcuts](../software-design-principles/references/principles/marked-shortcuts.md): when GREEN takes a deliberate shortcut with a known limit, mark it in the code as `shortcut: <limit>, <when to upgrade>`.
 
 ## Codemap Impact Analysis
 
