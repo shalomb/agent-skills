@@ -1,0 +1,21 @@
+# Codemode gotchas
+
+- Options line `// @options: {...}` must be the FIRST line; elsewhere the call fails before running.
+- `timeout_ms` is a hard deadline for the whole script, including the wait for a free worker. Unset by default. Do not set it short for image generation (minutes).
+- `max_output_tokens` default 10000; longer output keeps start and end, full text goes to a temp file named in the result.
+- Script fails above 16777216 characters of text plus base64 image data, or above 100000 `text()`/`image()`/`console` calls. Write large data with `tools.write`.
+- VM memory is 256 MB (`InternalError: out of memory`); filter or aggregate instead of accumulating.
+- At most 2 workers alive across all sessions in one pi process; override with `PI_CODEMODE_MAX_WORKERS`. A cancelled worker holds its slot until it exits. No worker within 60 s (or `timeout_ms`) fails the script without running it.
+- No timers: awaiting a promise that can never settle fails immediately.
+- Scripts cannot start other `codemode` scripts.
+- Tool calls are real; calls before a failure are not undone. Calls still running at script end are cancelled; unawaited promises are discarded.
+- A failed script keeps partial output, then `Script error:`.
+- Rejections: failed, blocked or invalid-argument calls reject with `Error`; use `Promise.allSettled`.
+- `bash`: resolves to `{ output, truncated, full_output_path?, full_output_error?, exit_code, wall_time_seconds }` even for non-zero exit. `output` up to 1 MiB; longer keeps first and last 512 KiB around an omission marker, `truncated` true, full text in `full_output_path`. If saving failed, `full_output_error` explains and `output` is only the tail.
+- MCP tools resolve to `CallToolResult` (`isError`, `structuredContent`); check `isError`.
+- `read` gives text, or an image block `{ type, data, mimeType, note }` for images; show with `image()`. Do not print `data` via text/console/return. Remote image URLs unsupported; PNG, JPEG, GIF, WebP only.
+- Store: value <= 262144 chars of JSON, total <= 1048576; no image data; `undefined` deletes; writes kept only on success, per session branch.
+- Tool name mangling: invalid identifier characters become `_`.
+- `codemode.mode` (settings): `on` (default) keeps declared tools declared; `only` hides them from the model and lists them in the codemode description.
+- `codemode.inlineBudget`: 3000 estimated tokens for listed declarations; deferred tools (incl. default MCP exposure) are unlisted, so use `searchTools`/`describeTool`/`ALL_TOOLS`.
+- `models.classify`/`generateImages` do not throw on provider errors (check `stopReason`, `errorMessage`); 4 concurrent per script; usage counts toward session cost. Non-image classifiers error on `images`.
