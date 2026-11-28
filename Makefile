@@ -3,6 +3,8 @@
 # `make install` from a new clone location repoints every link.
 
 SHELL := /usr/bin/env bash
+# pipefail: a failing test must fail the target even when piped through rg
+.SHELLFLAGS := -o pipefail -c
 REPO_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 SKILLS_SRC := $(REPO_DIR)/skills
 
