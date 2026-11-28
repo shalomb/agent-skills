@@ -59,6 +59,13 @@ LIFECYCLE_MATRIX = {
         "bart-adversarial-reviewer",
         "verification-before-completion",
     ],
+    "declare-the-unchecked.md": [
+        "design-thinking",
+        "to-tickets",
+        "systematic-debugging",
+        "bart-adversarial-reviewer",
+        "verification-before-completion",
+    ],
 }
 
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")

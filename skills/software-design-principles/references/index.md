@@ -14,3 +14,4 @@ This index acts as a quick reference registry for all software design principles
 - **[Declared Load](principles/declared-load.md)**: Write down the expected load early, design to it and no further, and judge every scale finding against it.
 - **[Evidence-First](principles/evidence-first.md)**: No failing test, no code; no reproduction, no fix; no concrete case, no review finding.
 - **[Marked Shortcuts](principles/marked-shortcuts.md)**: Mark each deliberate shortcut in the code with its limit and upgrade trigger, so deferrals form a greppable ledger instead of forgotten debt.
+- **[Declare the Unchecked](principles/declare-the-unchecked.md)**: End every report of work with what was skipped, what was not checked, and any risk, so gaps are visible at a glance.
