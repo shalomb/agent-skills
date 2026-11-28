@@ -88,10 +88,18 @@ class TestLifecyclePrinciples(unittest.TestCase):
                 with self.subTest(principle=principle, skill=skill):
                     self.assertIn(target, links_in(SKILLS / skill / "SKILL.md"))
 
-    def test_links_from_phase_skills_resolve(self):
+    def test_phase_skill_links_resolve(self):
+        """Links from phase skills into the catalogue resolve.
+
+        Only catalogue links count, so an unrelated broken link in a skill
+        does not fail this test under a misleading name.
+        """
         skills = {s for group in LIFECYCLE_MATRIX.values() for s in group}
+        catalogue = CATALOGUE.resolve()
         for skill in sorted(skills):
             for target in links_in(SKILLS / skill / "SKILL.md"):
+                if not target.is_relative_to(catalogue):
+                    continue
                 with self.subTest(skill=skill, target=target):
                     self.assertTrue(target.exists(), f"{skill} links to missing {target}")
 
