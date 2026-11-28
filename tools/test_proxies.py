@@ -248,5 +248,29 @@ class TestHandoff(unittest.TestCase):
             self.assertIn("SENTINEL-VIA-COMMAND", got.stdout)
 
 
+    def test_handoff_via_the_command(self) -> None:
+        """Drive /handoff through its command surfaces, not the script alone."""
+        pi_prompt = (REPO / "commands/pi/prompts/handoff.md").read_text(encoding="utf-8")
+        claude_cmd = (REPO / "commands/claude/handoff.md").read_text(encoding="utf-8")
+        ext = (REPO / "commands/pi/extensions/handoff-command.ts").read_text(encoding="utf-8")
+        for body in (pi_prompt, claude_cmd):
+            self.assertIn("skills/handoff/scripts/handoff.py", body)
+            self.assertIn("never /tmp", body)
+        # the pi prompt carries the user's args, so `--load` reaches the skill
+        self.assertIn("--load", pi_expand(pi_prompt, "--load"))
+        # the extension forwards the user's args verbatim to the skill
+        self.assertIn("/skill:handoff ${query}", ext)
+        # the script the command names is the one that works: write then load
+        named = re.search(r"via (skills/handoff/scripts/handoff\.py)", pi_prompt).group(1)
+        self.assertEqual(REPO / named, self.script)
+        with tempfile.TemporaryDirectory() as cache:
+            w = self.run_handoff(cache, "write", "--title", "via command", stdin="CMD-BODY\n")
+            self.assertEqual(w.returncode, 0, w.stderr)
+            got = self.run_handoff(cache, "load", "1")
+            self.assertIn("CMD-BODY", got.stdout)
+        # the skill documents the `load` subcommand that `--load` maps to
+        self.assertIn("handoff.py load", (REPO / "skills/handoff/SKILL.md").read_text())
+
+
 if __name__ == "__main__":
     unittest.main()
