@@ -32,3 +32,4 @@ Catalogue principles this skill applies, worded for its phase.
 
 - [Smallest Complete Change](../software-design-principles/references/principles/smallest-complete-change.md): slice to the smallest increment that delivers value end to end. Each ticket names what it deliberately leaves out.
 - [Never-Cut Floor](../software-design-principles/references/principles/never-cut-floor.md): a ticket that touches a trust boundary or stored data carries acceptance criteria for validation, data-loss handling and security, never a follow-up ticket for them.
+- [Scope Before Code](../software-design-principles/references/principles/scope-before-code.md): each ticket declares the files, callers and contracts it reaches. A ticket whose scope cannot be stated is not ready.

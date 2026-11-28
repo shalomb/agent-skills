@@ -10,3 +10,4 @@ This index acts as a quick reference registry for all software design principles
 - **[Send the Delta, Not the Document](principles/delta-not-document.md)**: When a reviewed artefact comes back, compute and send only the anchored changes, not the whole document.
 - **[Smallest Complete Change](principles/smallest-complete-change.md)**: Understand everything the change must reach, then take the first rung that works: skip it, reuse, stdlib, installed dependency, one clear line, minimal new code.
 - **[Never-Cut Floor](principles/never-cut-floor.md)**: However small the change, never cut validation at trust boundaries, data-loss handling, security, accessibility or anything the user asked for.
+- **[Scope Before Code](principles/scope-before-code.md)**: List everything a change reaches and could break before writing it; each phase declares or refines that scope so later phases check it instead of rediscovering it.

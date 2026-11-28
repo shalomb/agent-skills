@@ -33,6 +33,15 @@ LIFECYCLE_MATRIX = {
         "bart-adversarial-reviewer",
         "verification-before-completion",
     ],
+    "scope-before-code.md": [
+        "design-thinking",
+        "adzic-bdd",
+        "to-tickets",
+        "test-driven-development",
+        "systematic-debugging",
+        "bart-adversarial-reviewer",
+        "verification-before-completion",
+    ],
 }
 
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")

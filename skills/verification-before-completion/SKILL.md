@@ -108,6 +108,7 @@ Skip any step = lying, not verifying
 Catalogue principles this skill applies, worded for its phase.
 
 - [Never-Cut Floor](../software-design-principles/references/principles/never-cut-floor.md): before claiming done, confirm the floor holds for what you changed: boundary validation, data-loss handling, security and accessibility still have evidence.
+- [Scope Before Code](../software-design-principles/references/principles/scope-before-code.md): confirm every place in the declared scope was updated and its tests ran, not just the files you edited.
 
 ## When To Apply
 
