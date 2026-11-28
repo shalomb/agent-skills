@@ -120,6 +120,7 @@ and a concrete fix suggestion.
 - [Smallest Complete Change](../software-design-principles/references/principles/smallest-complete-change.md): *Lean*: flag code that should not exist or could be smaller: dead code, unused options, an abstraction with one implementation, a helper the repo already has (name its path), a new dependency for a few lines.
 - [Never-Cut Floor](../software-design-principles/references/principles/never-cut-floor.md): *Must fix*: any breach of the floor (missing boundary validation, swallowed write errors, a security hole, lost accessibility, a dropped user requirement), however small the diff.
 - [Scope Before Code](../software-design-principles/references/principles/scope-before-code.md): *Scope*: read the callers of every changed function, not only the diff. Check the change stayed inside its declared scope (ticket, spec) and reached all of it.
+- [Declared Load](../software-design-principles/references/principles/declared-load.md): *Scale*: find the declared load (spec, README, deploy config) or state the one you assume. Flag check-then-write races, repeated work per process, unbounded growth, a query per item and quadratic work only where that load crosses them.
 
 ### 3. Write verdict
 

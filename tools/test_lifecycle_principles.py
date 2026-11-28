@@ -42,6 +42,12 @@ LIFECYCLE_MATRIX = {
         "bart-adversarial-reviewer",
         "verification-before-completion",
     ],
+    "declared-load.md": [
+        "design-thinking",
+        "adzic-bdd",
+        "to-tickets",
+        "bart-adversarial-reviewer",
+    ],
 }
 
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
