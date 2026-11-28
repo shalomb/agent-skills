@@ -12,3 +12,4 @@ This index acts as a quick reference registry for all software design principles
 - **[Never-Cut Floor](principles/never-cut-floor.md)**: However small the change, never cut validation at trust boundaries, data-loss handling, security, accessibility or anything the user asked for.
 - **[Scope Before Code](principles/scope-before-code.md)**: List everything a change reaches and could break before writing it; each phase declares or refines that scope so later phases check it instead of rediscovering it.
 - **[Declared Load](principles/declared-load.md)**: Write down the expected load early, design to it and no further, and judge every scale finding against it.
+- **[Evidence-First](principles/evidence-first.md)**: No failing test, no code; no reproduction, no fix; no concrete case, no review finding.

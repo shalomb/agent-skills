@@ -351,6 +351,7 @@ Catalogue principles this skill applies, worded for its phase.
 - [Smallest Complete Change](../software-design-principles/references/principles/smallest-complete-change.md): the GREEN step is this ladder applied to one failing test. Before writing new code, check: does the codebase, the standard library or an installed dependency already do it?
 - [Never-Cut Floor](../software-design-principles/references/principles/never-cut-floor.md): minimal GREEN code still validates at trust boundaries and handles errors that would lose data. Moved or merged code keeps its checks; write the failing test for them first.
 - [Scope Before Code](../software-design-principles/references/principles/scope-before-code.md): before the first failing test, list what the change reaches: callers, tests, fixtures, config, exports. Run the Codemap impact check below on every change, not only hub files.
+- [Evidence-First](../software-design-principles/references/principles/evidence-first.md): no failing test, no production code. The Iron Law above is this principle in the build phase.
 
 ## Codemap Impact Analysis
 

@@ -48,6 +48,11 @@ LIFECYCLE_MATRIX = {
         "to-tickets",
         "bart-adversarial-reviewer",
     ],
+    "evidence-first.md": [
+        "test-driven-development",
+        "systematic-debugging",
+        "bart-adversarial-reviewer",
+    ],
 }
 
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
