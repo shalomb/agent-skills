@@ -29,6 +29,14 @@ removes everything.
 This is a declared preference. Do not ask where to put a worktree, and do not use sibling
 directories such as `<repo>-wt` or a shared `../worktrees/` root.
 
+## Bare-root repositories
+
+If `git rev-parse --is-bare-repository` prints `true` at the repo root, the root holds only the git
+dir and `.worktrees/`. The convention is unchanged: `<root>/.worktrees/<type>-<slug>`. Step 1 is a
+no-op (no working tree to pollute). `main` is itself a worktree, `.worktrees/main`; point
+long-lived consumers (symlinks, extension paths) there. Run `just`, read `AGENTS.md` and start
+sessions from inside a worktree, never the root.
+
 ## Step 0: Detect existing isolation
 
 Check first whether you are already in a linked worktree:
