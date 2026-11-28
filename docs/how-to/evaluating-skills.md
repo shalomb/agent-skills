@@ -127,6 +127,19 @@ For the baseline, use the same prompt but without the skill path, saving to `wit
 
 When improving an existing skill, use the previous version as your baseline. Snapshot it before editing (`cp -r <skill-path> <workspace>/skill-snapshot/`), point the baseline run at the snapshot, and save to `old_skill/outputs/` instead of `without_skill/`.
 
+### Scripted runs
+
+`tools/run-evals.py` creates this workspace for you and records `timing.json` and `benchmark.json`:
+
+```bash
+# print the plan, run nothing
+uv run tools/run-evals.py --skill skills/todo-navigator --dry-run
+# really run; spends model tokens, so --live needs an explicit --runner
+uv run tools/run-evals.py --skill skills/todo-navigator --live --runner 'pi -p'
+```
+
+The runner reads the prompt on stdin and prints the answer. `EVAL_SKILL_PATH` is set for the `with_skill` run and unset for `without_skill`. Each run starts a new `iteration-N/`. Grading stays a separate step.
+
 ### Capturing timing data
 
 Timing data lets you compare how much time and tokens the skill costs relative to the baseline — a skill that dramatically improves output quality but triples token usage is a different trade-off than one that's both better and cheaper. When each run completes, record the token count and duration:
