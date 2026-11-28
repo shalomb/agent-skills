@@ -356,7 +356,7 @@ Catalogue principles this skill applies, worded for its phase.
 
 ## Codemap Impact Analysis
 
-When practicing TDD on hub files (files with many dependents), use `codemap` to analyze impact:
+Before every change, and always on hub files (files with many dependents), use `codemap` to analyze impact:
 
 - `codemap --importers <file>` — which files depend on what you're testing?
 - `codemap --deps .` — understand the dependency chain before writing mocks
