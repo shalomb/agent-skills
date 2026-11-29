@@ -261,3 +261,8 @@ This repository aligns with:
 **Responsibility**: Your adherence to these guidelines ensures this repository remains a valuable, safe resource for the community.
 
 **Questions?** Check [docs/troubleshooting/](docs/troubleshooting/) or the official specification at https://agentskills.io
+
+## Branching
+
+Feature and fix branches target `develop`, not `main`. `main` only receives
+reviewed merges of `develop`. Keep `develop` current by merging `main` into it.
