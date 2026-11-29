@@ -10,7 +10,9 @@
 #   • A subsequent call detects the busy state and either harvests
 #     a late finish or refuses with a clear error.
 #
-# Requires: bash ≥4.2, tmux ≥1.8 (wait-for), flock, coreutils
+# Requires: bash ≥4.2, tmux ≥1.8 (wait-for)
+# Optional: flock (util-linux) — without it a mkdir spinlock is used (macOS/BSD).
+# TMUX_EXEC_NO_FLOCK=1 forces that fallback.
 
 set -euo pipefail
 
@@ -25,6 +27,56 @@ fi
 
 die()  { printf '%s\n' "$*" >&2; exit 1; }
 warn() { printf '%s\n' "$*" >&2; }
+
+# ── portability shims (BSD/macOS) ────────────────────────────────────────
+
+# Format an epoch as HH:MM:SS — BSD: date -r EPOCH, GNU: date -d @EPOCH.
+format_epoch() {
+    local epoch=$1
+    date -r "${epoch}" '+%H:%M:%S' 2>/dev/null \
+        || date -d "@${epoch}" '+%H:%M:%S' 2>/dev/null \
+        || printf '%s' "${epoch}"
+}
+
+_flock_bin=
+[[ -n ${TMUX_EXEC_NO_FLOCK:-} ]] || _flock_bin=$(command -v flock 2>/dev/null || true)
+
+# acquire_lock LOCKFILE [TIMEOUT_SECS=5] — returns 1 on timeout.
+# With flock the caller's subshell must have fd 200 open on LOCKFILE.
+# Without it, an atomic mkdir lock is taken and released by an EXIT trap
+# of the calling subshell, so every exit path frees it.
+acquire_lock() {
+    local lockfile=$1 timeout=${2:-5}
+    if [[ -n ${_flock_bin} ]]; then
+        flock -x -w "${timeout}" 200
+        return
+    fi
+    local lockdir="${lockfile}.d" deadline now
+    printf -v deadline '%(%s)T' -1
+    (( deadline += timeout ))
+    while ! mkdir -- "${lockdir}" 2>/dev/null; do
+        # A dead holder must not wedge the pane forever.
+        if [[ -r ${lockdir}/pid ]] && ! kill -0 "$(<"${lockdir}/pid")" 2>/dev/null; then
+            rm -rf -- "${lockdir}"; continue
+        fi
+        printf -v now '%(%s)T' -1
+        (( now < deadline )) || return 1
+        sleep 0.05
+    done
+    printf '%d' "${BASHPID}" > "${lockdir}/pid"
+    # shellcheck disable=SC2064
+    trap "rm -rf -- '${lockdir}'" EXIT
+}
+
+release_lock() {
+    local lockfile=$1
+    if [[ -n ${_flock_bin} ]]; then
+        flock -u 200
+    else
+        trap - EXIT
+        rm -rf -- "${lockfile}.d"
+    fi
+}
 
 usage() {
     cat >&2 <<-'EOF'
@@ -168,8 +220,7 @@ try_harvest_previous() {
     (( elapsed = now - prev[started] ))
 
     local started_fmt
-    started_fmt=$(date -d "@${prev[started]}" '+%H:%M:%S' 2>/dev/null) \
-        || started_fmt=${prev[started]}
+    started_fmt=$(format_epoch "${prev[started]}")
 
     cat >&2 <<-EOF
 	Error: Pane is busy — a previous command is still running.
@@ -519,7 +570,7 @@ exec_shell() {
     local POLL_INTERVAL=2
 
     (
-        flock -x -w 5 200 \
+        acquire_lock "${lock}" 5 \
             || die "Error: Another tmux-exec.sh is actively waiting on pane '${target}'."
 
         try_harvest_previous "${sf}" "${pane_id}" "${sock[@]}" || exit 1
@@ -575,7 +626,7 @@ exec_shell() {
         confirm_started "${pane_id}" "${outfile}" "${ecfile}" "${sock[@]}"
 
         # Release flock — state file guards against concurrent use now.
-        flock -u 200
+        release_lock "${lock}"
 
         # ── poll for completion ──────────────────────────────────────
         # Poll ecfile every POLL_INTERVAL seconds.  If this process is
@@ -650,7 +701,7 @@ exec_detached() {
     local -a sock=( "$@" )
 
     (
-        flock -x -w 5 200 \
+        acquire_lock "${lock}" 5 \
             || die "Error: Another tmux-exec.sh is actively waiting on pane '${target}'."
 
         # Refuse to launch on top of a command that is still running.
@@ -660,7 +711,7 @@ exec_detached() {
         send_text "${pane_id}" "${command}" "${sock[@]}"
         tmux "${sock[@]}" send-keys -t "${pane_id}" C-m
 
-        flock -u 200
+        release_lock "${lock}"
 
         [[ -n ${pattern} ]] || exit 0
 
@@ -698,7 +749,7 @@ exec_interactive() {
     local -a sock=( "$@" )
 
     (
-        flock -x -w 5 200 \
+        acquire_lock "${lock}" 5 \
             || die "Error: Another tmux-exec.sh is actively waiting on pane '${target}'."
 
         try_harvest_previous "${sf}" "${pane_id}" "${sock[@]}" || exit 1
@@ -709,7 +760,7 @@ exec_interactive() {
         send_text "${pane_id}" "${command}" "${sock[@]}"
         tmux "${sock[@]}" send-keys -t "${pane_id}" C-m
 
-        flock -u 200
+        release_lock "${lock}"
 
         local start_t
         printf -v start_t '%(%s)T' -1
