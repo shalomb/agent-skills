@@ -1,110 +1,62 @@
-#!/usr/bin/env python3
-"""
-Skill Packager - Creates a distributable .skill file of a skill folder
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pyyaml>=6"]
+# ///
+"""Zip a skill folder into NAME.skill, for upload to claude.ai. Refuses a skill with validator errors.
 
-Usage:
-    python utils/package_skill.py <path/to/skill-folder> [output-directory]
+Usage: package_skill.py SKILL_DIR [OUT_DIR]
 
-Example:
-    python utils/package_skill.py skills/public/my-skill
-    python utils/package_skill.py skills/public/my-skill ./dist
+  OUT_DIR  where NAME.skill goes (default: the current folder)
+
+Exit: 0 packaged, 1 validator errors or write failure, 2 usage error.
 """
+from __future__ import annotations
 
 import sys
 import zipfile
 from pathlib import Path
-from quick_validate import validate_skill
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from quick_validate import UsageError, validate  # noqa: E402
+
+SKIP_PARTS = {"__pycache__", ".pytest_cache", ".git"}
 
 
-def package_skill(skill_path, output_dir=None):
-    """
-    Package a skill folder into a .skill file.
+def package(skill: Path, out_dir: Path) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / f"{skill.name}.skill"
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(skill.rglob("*")):
+            if f.is_file() and not SKIP_PARTS & set(f.relative_to(skill).parts):
+                z.write(f, f.relative_to(skill.parent))
+    return target
 
-    Args:
-        skill_path: Path to the skill folder
-        output_dir: Optional output directory for the .skill file (defaults to current directory)
 
-    Returns:
-        Path to the created .skill file, or None if error
-    """
-    skill_path = Path(skill_path).resolve()
-
-    # Validate skill folder exists
-    if not skill_path.exists():
-        print(f"❌ Error: Skill folder not found: {skill_path}")
-        return None
-
-    if not skill_path.is_dir():
-        print(f"❌ Error: Path is not a directory: {skill_path}")
-        return None
-
-    # Validate SKILL.md exists
-    skill_md = skill_path / "SKILL.md"
-    if not skill_md.exists():
-        print(f"❌ Error: SKILL.md not found in {skill_path}")
-        return None
-
-    # Run validation before packaging
-    print("🔍 Validating skill...")
-    valid, message = validate_skill(skill_path)
-    if not valid:
-        print(f"❌ Validation failed: {message}")
-        print("   Please fix the validation errors before packaging.")
-        return None
-    print(f"✅ {message}\n")
-
-    # Determine output location
-    skill_name = skill_path.name
-    if output_dir:
-        output_path = Path(output_dir).resolve()
-        output_path.mkdir(parents=True, exist_ok=True)
-    else:
-        output_path = Path.cwd()
-
-    skill_filename = output_path / f"{skill_name}.skill"
-
-    # Create the .skill file (zip format)
+def main(argv: list[str]) -> int:
+    if not 1 <= len(argv) <= 2 or argv[0] in ("-h", "--help"):
+        print(__doc__, file=sys.stderr)
+        return 2
+    skill = Path(argv[0]).resolve()
+    out_dir = Path(argv[1]).resolve() if len(argv) == 2 else Path.cwd()
     try:
-        with zipfile.ZipFile(skill_filename, 'w', zipfile.ZIP_DEFLATED) as zipf:
-            # Walk through the skill directory
-            for file_path in skill_path.rglob('*'):
-                if file_path.is_file():
-                    # Calculate the relative path within the zip
-                    arcname = file_path.relative_to(skill_path.parent)
-                    zipf.write(file_path, arcname)
-                    print(f"  Added: {arcname}")
-
-        print(f"\n✅ Successfully packaged skill to: {skill_filename}")
-        return skill_filename
-
-    except Exception as e:
-        print(f"❌ Error creating .skill file: {e}")
-        return None
-
-
-def main():
-    if len(sys.argv) < 2:
-        print("Usage: python utils/package_skill.py <path/to/skill-folder> [output-directory]")
-        print("\nExample:")
-        print("  python utils/package_skill.py skills/public/my-skill")
-        print("  python utils/package_skill.py skills/public/my-skill ./dist")
-        sys.exit(1)
-
-    skill_path = sys.argv[1]
-    output_dir = sys.argv[2] if len(sys.argv) > 2 else None
-
-    print(f"📦 Packaging skill: {skill_path}")
-    if output_dir:
-        print(f"   Output directory: {output_dir}")
-    print()
-
-    result = package_skill(skill_path, output_dir)
-
-    if result:
-        sys.exit(0)
-    else:
-        sys.exit(1)
+        findings = validate(skill)
+    except UsageError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    errors = [f for f in findings if f.severity == "error"]
+    for f in errors:
+        print(f"{skill.name}: error {f.rule}: {f.message}")
+    if errors:
+        print(f"not packaged: fix {len(errors)} errors (run quick_validate.py {skill})", file=sys.stderr)
+        return 1
+    try:
+        print(f"packaged {package(skill, out_dir)}")
+    except OSError as exc:
+        print(f"cannot write {out_dir}: {exc}", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main(sys.argv[1:]))
