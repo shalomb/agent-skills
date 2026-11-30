@@ -9,7 +9,7 @@ Usage: package_skill.py SKILL_DIR [OUT_DIR]
 
   OUT_DIR  where NAME.skill goes (default: the current folder)
 
-Exit: 0 packaged, 1 validator errors or write failure, 2 usage error.
+Exit codes: 0 packaged, 1 validator errors or write failure, 2 usage error.
 """
 from __future__ import annotations
 

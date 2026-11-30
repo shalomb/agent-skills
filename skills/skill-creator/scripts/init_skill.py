@@ -11,7 +11,7 @@ Usage: init_skill.py NAME [--path DIR] [--with-scripts]
   --path DIR      parent folder (default: the current folder)
   --with-scripts  add scripts/example.py with a pytest-bdd acceptance test for it
 
-Exit: 0 created, 1 the folder exists or cannot be written, 2 usage error.
+Exit codes: 0 created, 1 the folder exists or cannot be written, 2 usage error.
 """
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ EXAMPLE_PY = '''\
 """Print a greeting. Replace with the real script; keep the tests in step.
 
 Usage: example.py NAME
-Exit: 0 printed, 2 usage error.
+Exit codes: 0 printed, 2 usage error.
 """
 import sys
 

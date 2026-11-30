@@ -13,6 +13,7 @@ Feature: Start and package a skill
     When I run init_skill.py "pdf-forms" with "--with-scripts" in the work folder
     Then the folder "pdf-forms" has "scripts/example.py"
     And the folder "pdf-forms" has "tests/features/example.feature"
+    And every script in "pdf-forms" has an "Exit codes:" line in its docstring
     And quick_validate.py with "--run-tests" reports no errors for "pdf-forms"
 
   Scenario Outline: A bad skill name is refused

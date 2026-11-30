@@ -86,6 +86,19 @@ def has_file(ctx, name, rel):
     assert (ctx["work"] / name / rel).is_file()
 
 
+@then(parsers.parse('every script in "{name}" has an "Exit codes:" line in its docstring'))
+def exit_codes_documented(ctx, name):
+    import ast
+    for f in (ctx["work"] / name / "scripts").glob("*.py"):
+        assert "Exit codes:" in (ast.get_docstring(ast.parse(f.read_text())) or ""), f
+
+
+def test_skill_creator_scripts_document_exit_codes():
+    import ast
+    for f in SCRIPTS.glob("*.py"):
+        assert "Exit codes:" in (ast.get_docstring(ast.parse(f.read_text())) or ""), f.name
+
+
 @then(parsers.parse('no folder "{name}" exists'))
 def no_folder(ctx, name):
     assert not (ctx["work"] / name).exists()

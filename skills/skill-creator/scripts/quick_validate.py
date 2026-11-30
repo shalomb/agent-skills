@@ -13,7 +13,7 @@ Usage: quick_validate.py SKILL_DIR [SKILL_DIR ...] [--strict] [--run-tests]
 Output: one line per finding, "<skill>: error|advice <rule>: <message>",
 then "<skill>: ok" or "<skill>: N errors, M advice".
 Rules and their reasons: references/principles.md.
-Exit: 0 pass, 1 findings fail the run, 2 usage error (for example no SKILL.md).
+Exit codes: 0 pass, 1 findings fail the run, 2 usage error (for example no SKILL.md).
 """
 from __future__ import annotations
 
