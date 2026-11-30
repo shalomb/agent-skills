@@ -1,0 +1,20 @@
+[project]
+name = "takos-documents-navigator"
+version = "0.1.0"
+description = "Locate and read TakOS controlled docs and skill-authoring docs, local first, gh fallback"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+
+[tool.pytest.ini_options]
+pythonpath = ["scripts"]
+testpaths = ["tests"]
