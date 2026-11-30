@@ -1,103 +1,258 @@
-#!/usr/bin/env python3
-"""
-Quick validation script for skills - minimal version
-"""
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pyyaml>=6"]
+# ///
+"""Validate skills against the Agent Skills spec and the authoring principles.
 
-import sys
-import os
+Usage: quick_validate.py SKILL_DIR [SKILL_DIR ...] [--strict] [--run-tests]
+
+  --strict     advice also fails the run
+  --run-tests  run the skill's own tests with pytest (and pytest-bdd)
+
+Output: one line per finding, "<skill>: error|advice <rule>: <message>",
+then "<skill>: ok" or "<skill>: N errors, M advice".
+Rules and their reasons: references/principles.md.
+Exit: 0 pass, 1 findings fail the run, 2 usage error (for example no SKILL.md).
+"""
+from __future__ import annotations
+
+import argparse
 import re
-import yaml
+import shutil
+import subprocess
+import sys
+from dataclasses import dataclass
 from pathlib import Path
 
-def validate_skill(skill_path):
-    """Basic validation of a skill"""
-    skill_path = Path(skill_path)
+import yaml
 
-    # Check SKILL.md exists
-    skill_md = skill_path / 'SKILL.md'
-    if not skill_md.exists():
-        return False, "SKILL.md not found"
+ALLOWED_KEYS = {"name", "description", "license", "allowed-tools", "metadata", "compatibility"}
+RESERVED = ("anthropic", "claude")
+MAX_NAME, MAX_DESC, MAX_COMPAT = 64, 1024, 500   # spec limits
+MAX_BODY_LINES = 500                              # spec: keep SKILL.md under 500 lines
+LONG_REFERENCE = 100                              # Anthropic: contents list above 100 lines
+CODE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs", ".ts", ".rb", ".go", ".pl"}
+TEST_TIMEOUT = 600                                # seconds; skill suites run in well under a minute
 
-    # Read and validate frontmatter
-    content = skill_md.read_text()
-    if not content.startswith('---'):
-        return False, "No YAML frontmatter found"
+LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+WHEN = re.compile(r"\b(use (this )?when|triggers? on|use for)\b", re.I)
+NOT_FOR = re.compile(r"\b(not for|do not use|don't use)\b", re.I)
+CONTENTS = re.compile(r"^#{1,3}\s*(table of )?contents\b", re.I | re.M)
+GOTCHAS = re.compile(r"^#{2,3}\s.*gotcha", re.I | re.M)
+BACKSLASH_PATH = re.compile(r"\b[\w.-]+\\[\w.-]+\.(md|py|sh|json|ya?ml)\b")
+DATED = re.compile(r"\b(before|after|until|from)\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\s+\d{4}\b", re.I)
 
-    # Extract frontmatter
-    match = re.match(r'^---\n(.*?)\n---', content, re.DOTALL)
-    if not match:
-        return False, "Invalid frontmatter format"
 
-    frontmatter_text = match.group(1)
+class UsageError(Exception):
+    pass
 
-    # Parse YAML frontmatter
+
+@dataclass
+class Finding:
+    severity: str  # "error" or "advice"
+    rule: str
+    message: str
+
+
+def split_frontmatter(text: str) -> tuple[dict, str, list[Finding]]:
+    m = re.match(r"^---\n(.*?)\n---\n?(.*)\Z", text, re.S)
+    if not m:
+        return {}, text, [Finding("error", "frontmatter", "no YAML frontmatter between --- lines")]
     try:
-        frontmatter = yaml.safe_load(frontmatter_text)
-        if not isinstance(frontmatter, dict):
-            return False, "Frontmatter must be a YAML dictionary"
-    except yaml.YAMLError as e:
-        return False, f"Invalid YAML in frontmatter: {e}"
+        fm = yaml.safe_load(m.group(1))
+    except yaml.YAMLError as exc:
+        return {}, m.group(2), [Finding("error", "frontmatter", f"invalid YAML: {exc}")]
+    if not isinstance(fm, dict):
+        return {}, m.group(2), [Finding("error", "frontmatter", "frontmatter must be a mapping")]
+    return fm, m.group(2), []
 
-    # Define allowed properties
-    ALLOWED_PROPERTIES = {'name', 'description', 'license', 'allowed-tools', 'metadata', 'compatibility'}
 
-    # Check for unexpected properties (excluding nested keys under metadata)
-    unexpected_keys = set(frontmatter.keys()) - ALLOWED_PROPERTIES
-    if unexpected_keys:
-        return False, (
-            f"Unexpected key(s) in SKILL.md frontmatter: {', '.join(sorted(unexpected_keys))}. "
-            f"Allowed properties are: {', '.join(sorted(ALLOWED_PROPERTIES))}"
-        )
+def check_frontmatter(fm: dict, folder: str) -> list[Finding]:
+    out = []
+    extra = set(fm) - ALLOWED_KEYS
+    if extra:
+        out.append(Finding("error", "frontmatter-keys",
+                           f"unknown keys {sorted(extra)}; allowed: {sorted(ALLOWED_KEYS)}"))
+    name, desc = fm.get("name"), fm.get("description")
+    if not isinstance(name, str) or not name.strip():
+        out.append(Finding("error", "name-format", "name is missing or not a string"))
+    else:
+        if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name) or len(name) > MAX_NAME:
+            out.append(Finding("error", "name-format",
+                               f"'{name}': lowercase letters, digits and single hyphens, at most {MAX_NAME}"))
+        if name != folder:
+            out.append(Finding("error", "name-matches-folder", f"name '{name}' differs from folder '{folder}'"))
+        if any(r in name.split("-") for r in RESERVED):
+            out.append(Finding("advice", "name-reserved", f"'{name}' uses a reserved word {RESERVED}"))
+    if not isinstance(desc, str) or not desc.strip():
+        out.append(Finding("error", "description-format", "description is missing or empty"))
+    else:
+        if "<" in desc or ">" in desc:
+            out.append(Finding("error", "description-format", "description must not contain < or >"))
+        if len(desc) > MAX_DESC:
+            out.append(Finding("error", "description-length", f"{len(desc)} characters; maximum {MAX_DESC}"))
+        if not WHEN.search(desc):
+            out.append(Finding("advice", "description-when", "add 'Use when ...' with concrete triggers"))
+        if not NOT_FOR.search(desc):
+            out.append(Finding("advice", "description-not-for", "add 'Not for ...' naming the nearby skill"))
+    compat = fm.get("compatibility")
+    if compat is not None and (not isinstance(compat, str) or len(compat) > MAX_COMPAT):
+        out.append(Finding("error", "compatibility", f"must be a string of at most {MAX_COMPAT} characters"))
+    return out
 
-    # Check required fields
-    if 'name' not in frontmatter:
-        return False, "Missing 'name' in frontmatter"
-    if 'description' not in frontmatter:
-        return False, "Missing 'description' in frontmatter"
 
-    # Extract name for validation
-    name = frontmatter.get('name', '')
-    if not isinstance(name, str):
-        return False, f"Name must be a string, got {type(name).__name__}"
-    name = name.strip()
-    if name:
-        # Check naming convention (kebab-case: lowercase with hyphens)
-        if not re.match(r'^[a-z0-9-]+$', name):
-            return False, f"Name '{name}' should be kebab-case (lowercase letters, digits, and hyphens only)"
-        if name.startswith('-') or name.endswith('-') or '--' in name:
-            return False, f"Name '{name}' cannot start/end with hyphen or contain consecutive hyphens"
-        # Check name length (max 64 characters per spec)
-        if len(name) > 64:
-            return False, f"Name is too long ({len(name)} characters). Maximum is 64 characters."
+FENCE = re.compile(r"^(```|~~~).*?^\1", re.S | re.M)
+CODE_SPAN = re.compile(r"`[^`\n]*`")
 
-    # Extract and validate description
-    description = frontmatter.get('description', '')
-    if not isinstance(description, str):
-        return False, f"Description must be a string, got {type(description).__name__}"
-    description = description.strip()
-    if description:
-        # Check for angle brackets
-        if '<' in description or '>' in description:
-            return False, "Description cannot contain angle brackets (< or >)"
-        # Check description length (max 1024 characters per spec)
-        if len(description) > 1024:
-            return False, f"Description is too long ({len(description)} characters). Maximum is 1024 characters."
 
-    # Validate compatibility field if present (optional)
-    compatibility = frontmatter.get('compatibility', '')
-    if compatibility:
-        if not isinstance(compatibility, str):
-            return False, f"Compatibility must be a string, got {type(compatibility).__name__}"
-        if len(compatibility) > 500:
-            return False, f"Compatibility is too long ({len(compatibility)} characters). Maximum is 500 characters."
+def prose(text: str) -> str:
+    """Text with code fences and code spans removed: links and dates in examples are not content."""
+    return CODE_SPAN.sub("", FENCE.sub("", text))
 
-    return True, "Skill is valid!"
+
+def local_links(text: str) -> list[str]:
+    links = []
+    for target in LINK.findall(prose(text)):
+        target = target.split("#", 1)[0]
+        if not target or re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I) or "{" in target or target.startswith("/"):
+            continue
+        links.append(target)
+    return links
+
+
+def check_body(skill: Path, body: str) -> list[Finding]:
+    out = []
+    n = body.count("\n") + (0 if body.endswith("\n") or not body else 1)
+    if n > MAX_BODY_LINES:
+        out.append(Finding("error", "body-length", f"SKILL.md body has {n} lines; maximum {MAX_BODY_LINES}"))
+    for target in local_links(body):
+        if not (skill / target).exists():
+            out.append(Finding("error", "broken-link", f"SKILL.md links to missing {target}"))
+    if not GOTCHAS.search(body):
+        out.append(Finding("advice", "gotchas", "add a '## Gotchas' section"))
+    return out
+
+
+def check_text_files(skill: Path) -> list[Finding]:
+    out = []
+    for f in sorted(skill.rglob("*.md")):
+        rel = f.relative_to(skill).as_posix()
+        if rel.startswith("tests/"):
+            continue
+        raw = f.read_text(errors="replace")
+        text = prose(raw)
+        if BACKSLASH_PATH.search(text):
+            out.append(Finding("advice", "backslash-path", f"{rel}: use forward slashes in paths"))
+        if DATED.search(text):
+            out.append(Finding("advice", "dated-text", f"{rel}: '{DATED.search(text).group(0)}' will go stale"))
+        if rel.startswith("references/"):
+            if raw.count("\n") > LONG_REFERENCE and not CONTENTS.search(raw):
+                out.append(Finding("advice", "reference-contents",
+                                   f"{rel}: over {LONG_REFERENCE} lines; start with a Contents list"))
+            for target in local_links(raw):
+                dest = (f.parent / target).resolve()
+                if target.endswith(".md") and dest.is_file() and dest.is_relative_to(skill.resolve()):
+                    out.append(Finding("advice", "nested-reference",
+                                       f"{rel} links to {target}; link it from SKILL.md instead"))
+    return out
+
+
+def is_test_file(p: Path, skill: Path) -> bool:
+    n = p.name
+    return (n.startswith("test_") and n.endswith(".py")) or n.endswith("_test.py") \
+        or n.endswith(".feature") or n.endswith(".bats") or ".test." in n \
+        or (n == "conftest.py")
+
+
+def scripts_of(skill: Path) -> list[Path]:
+    root = skill / "scripts"
+    if not root.is_dir():
+        return []
+    found = []
+    for p in sorted(root.rglob("*")):
+        if not p.is_file() or "tests" in p.relative_to(root).parts or p.name.startswith(("_", ".")):
+            continue
+        if is_test_file(p, skill):
+            continue
+        if p.suffix in CODE_SUFFIXES or (p.suffix == "" and p.stat().st_mode & 0o111):
+            found.append(p)
+    return found
+
+
+def check_code(skill: Path) -> list[Finding]:
+    scripts = scripts_of(skill)
+    if not scripts:
+        return []
+    tests = [p for p in skill.rglob("*") if p.is_file() and is_test_file(p, skill)]
+    if not [t for t in tests if t.name != "conftest.py"]:
+        return [Finding("error", "code-without-tests",
+                        f"{len(scripts)} script(s) in scripts/ and no tests; see principle 8")]
+    corpus = "\n".join(t.read_text(errors="replace") for t in tests)
+    return [Finding("error", "script-untested", f"{s.relative_to(skill).as_posix()}: no test or feature names it")
+            for s in scripts if s.name not in corpus]
+
+
+def run_tests(skill: Path) -> list[Finding]:
+    tests = [p for p in skill.rglob("*") if p.is_file() and is_test_file(p, skill) and p.suffix == ".py"]
+    if not tests:
+        return []
+    uv = shutil.which("uv")
+    if (skill / "pyproject.toml").exists() and uv:
+        cmd = [uv, "run", "--quiet", "--directory", str(skill), "pytest", "-q"]
+    elif uv:
+        cmd = [uv, "run", "--quiet", "--with", "pytest", "--with", "pytest-bdd", "--with", "pyyaml",
+               "pytest", "-q", "-p", "no:cacheprovider", str(skill)]
+    else:
+        cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(skill)]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=TEST_TIMEOUT, cwd=skill)
+    except subprocess.TimeoutExpired:
+        return [Finding("error", "tests-failed", f"tests did not finish in {TEST_TIMEOUT} s")]
+    if r.returncode != 0:
+        tail = (r.stdout + r.stderr).strip().splitlines()[-1:] or ["no output"]
+        return [Finding("error", "tests-failed", f"pytest exit {r.returncode}: {tail[0]}")]
+    return []
+
+
+def validate(skill: Path, run: bool = False) -> list[Finding]:
+    skill_md = skill / "SKILL.md"
+    if not skill_md.is_file():
+        raise UsageError(f"{skill}: no SKILL.md")
+    fm, body, findings = split_frontmatter(skill_md.read_text(errors="replace"))
+    if fm:
+        findings += check_frontmatter(fm, skill.resolve().name)
+    findings += check_body(skill, body)
+    findings += check_text_files(skill)
+    findings += check_code(skill)
+    if run:
+        findings += run_tests(skill)
+    return findings
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("skills", nargs="+", type=Path, metavar="SKILL_DIR")
+    p.add_argument("--strict", action="store_true", help="advice also fails the run")
+    p.add_argument("--run-tests", action="store_true", help="run each skill's own tests")
+    a = p.parse_args(argv)
+    failed = usage = False
+    for skill in a.skills:
+        try:
+            findings = validate(skill, a.run_tests)
+        except UsageError as exc:
+            print(exc, file=sys.stderr)
+            usage = True
+            continue
+        label = skill.resolve().name
+        for f in findings:
+            print(f"{label}: {f.severity} {f.rule}: {f.message}")
+        errors = sum(f.severity == "error" for f in findings)
+        advice = len(findings) - errors
+        print(f"{label}: ok" if not findings else f"{label}: {errors} errors, {advice} advice")
+        failed |= errors > 0 or (a.strict and advice > 0)
+    return 2 if usage else 1 if failed else 0
+
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        print("Usage: python quick_validate.py <skill_directory>")
-        sys.exit(1)
-    
-    valid, message = validate_skill(sys.argv[1])
-    print(message)
-    sys.exit(0 if valid else 1)
+    sys.exit(main())

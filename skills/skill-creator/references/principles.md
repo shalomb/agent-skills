@@ -116,7 +116,7 @@ Read what the agent did, not only what it produced. A file it never opens is unn
 
 ## 12. Nothing goes stale
 
-- No "before August 2025, do X". Put old ways under an `Old patterns` heading.
+- No `before August 2025, do X`. Put old ways under an `Old patterns` heading.
 - Copied content states its source and date (principle 1).
 - One term for one meaning in the whole skill.
 
