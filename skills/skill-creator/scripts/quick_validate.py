@@ -190,7 +190,15 @@ def check_code(skill: Path) -> list[Finding]:
                         f"{len(scripts)} script(s) in scripts/ and no tests; see principle 8")]
     corpus = "\n".join(t.read_text(errors="replace") for t in tests)
     return [Finding("error", "script-untested", f"{s.relative_to(skill).as_posix()}: no test or feature names it")
-            for s in scripts if s.name not in corpus]
+            for s in scripts if not names(s, corpus)]
+
+
+def names(script: Path, corpus: str) -> bool:
+    """A test names a script by file name, or, for Python, by importing its module."""
+    if script.name in corpus:
+        return True
+    return script.suffix == ".py" and re.search(
+        rf"\b(from\s+{re.escape(script.stem)}\s+import|import\s+{re.escape(script.stem)}\b)", corpus) is not None
 
 
 def run_tests(skill: Path) -> list[Finding]:

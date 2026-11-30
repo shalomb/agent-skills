@@ -94,6 +94,13 @@ Feature: Validate a skill against the spec and the authoring principles
     Then the output has error "script-untested" for "other.sh"
     And the output has no error "script-untested" for "run.py"
 
+  Scenario: A Python module imported by a test counts as tested
+    Given a script "scripts/client_lib.py"
+    And a test "tests/test_client.py" that names "from client_lib import Client"
+    When I validate the skill
+    Then the output has no error "script-untested" for "client_lib.py"
+    And the output has no error "code-without-tests"
+
   Scenario: A feature file counts as a test
     Given a script "scripts/run.py"
     And a test "tests/features/run.feature" that names "run.py"
