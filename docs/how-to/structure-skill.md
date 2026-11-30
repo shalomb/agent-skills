@@ -1,42 +1,48 @@
-# How to Structure a Skill
+# How to structure a skill
 
-**Time estimate**: 15 minutes  
-**Skill level**: Beginner  
-**Prerequisite**: Have created basic SKILL.md
+Where each file goes, and the limits that apply. The rules and their reasons: [skill authoring principles](../../skills/skill-creator/references/principles.md). Start a skill with `skills/skill-creator/scripts/init_skill.py NAME --path skills [--with-scripts]`; the scaffold already follows this layout.
 
-## Overview
-
-Learn the recommended folder layout and file organization patterns that make skills maintainable and portable.
-
-*This guide is being written. See [Create your first skill](./quickstart.md) for the basics in the meantime.*
-
-## Key Topics
-- Folder naming conventions
-- File organization best practices
-- When to use scripts/ vs references/
-- Asset management
-- Cross-skill imports
-
-## Quick Reference
+## Layout
 
 ```
-skill-name/
-├── SKILL.md                    # Required
-├── scripts/                    # Optional
-│   ├── __init__.py            # If Python package
-│   ├── main.py                # Entry point
-│   └── utils.py               # Helpers
-├── references/                 # Optional
-│   ├── api-guide.md           # External API docs
-│   ├── templates/              # Template files
-│   └── examples/               # Real examples
-└── assets/                     # Optional
-    ├── logo.png               # Branding
-    └── style-guide.md         # Visual standards
+skill-name/                     # same as `name` in the frontmatter
+├── SKILL.md                    # required: frontmatter + procedure, at most 500 lines
+├── references/                 # optional: loaded when SKILL.md says "read X when Y"
+│   └── error-codes.md          # name files for their content
+├── scripts/                    # optional: run by the agent, not read
+│   └── check_form.py           # PEP 723 header, --help, defined exit codes
+├── tests/                      # required when scripts/ has code
+│   ├── features/
+│   │   └── check_form.feature  # acceptance: what a user or the agent relies on
+│   └── test_check_form.py      # pytest-bdd steps; run the script by path
+└── assets/                     # optional: files copied into output, never loaded
+    └── report-template.md
 ```
 
----
+## What goes where
 
-**Status**: 🔄 In Progress - Complete version coming soon
+| Content | Place | Why |
+|---|---|---|
+| What the skill does, when to use it, when not | `description` | The only text the agent sees before it picks the skill |
+| Steps every run needs, Gotchas | `SKILL.md` body | Loaded on every activation |
+| Detail for one branch of the work (a provider, an error class) | `references/<topic>.md` | Loaded only when that branch happens |
+| Code the agent would rewrite each run | `scripts/` | Runs without entering the context; deterministic |
+| Proof that the code works | `tests/` | The validator fails code with no tests |
+| Templates, images, boilerplate | `assets/` | Copied into output, never read into context |
 
-**Related**: Write effective instructions | [Reference: Skill anatomy](../reference/skill-anatomy.md)
+## Limits
+
+- Link every reference from `SKILL.md`, with the condition to read it. References do not link to other references.
+- A reference over 100 lines starts with a `Contents` list.
+- No README.md, CHANGELOG.md or install guide inside a skill.
+- Use forward slashes in paths.
+
+## Check it
+
+```bash
+uv run skills/skill-creator/scripts/quick_validate.py skills/<name> --run-tests
+```
+
+Zero errors before you commit. Advice is a to-do list; `--strict` makes it fail.
+
+**Related**: [Create your first skill](./quickstart.md) · [Use scripts](./using-scripts.md) · [Frontmatter reference](../reference/frontmatter.md)

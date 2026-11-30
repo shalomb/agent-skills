@@ -109,13 +109,15 @@ Multiple skills can be active simultaneously. Your skill should:
 
 ## 3. Portability
 
-The same skill works identically across Claude.ai, Claude Code, and the API.
+The same skill folder loads in every client that supports Agent Skills. The runtime around it differs, so declare what the skill needs.
 
 ### What This Means
 Your skill:
 - Uses only standard Markdown and YAML
 - Doesn't depend on Claude.ai-specific features
 - Works with any environment that has your dependencies
+
+Runtimes differ ([Anthropic: package dependencies](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices#package-dependencies)): claude.ai can install packages from PyPI and npm; the Claude API code execution container has no network and no runtime installs; Claude Code, Pi and other local agents use the host. A skill that needs a package names it in `compatibility` and, for Python, in a PEP 723 header.
 
 ### Example: Python Script Dependency
 
@@ -130,7 +132,7 @@ my-skill/
 
 **Compatibility field** tells users what they need:
 ```yaml
-compatibility: Requires Python 3.10+. Install via: pip install -r scripts/requirements.txt
+compatibility: Requires Python 3.10+ and uv. Scripts declare their packages in a PEP 723 header.
 ```
 
 ### Real-World Example
@@ -163,7 +165,7 @@ response = client.messages.create(
 )
 ```
 
-All three use the exact same skill folder. No modification needed.
+All three use the same skill folder. The script must still find its packages: the API container cannot install them at run time.
 
 ### What Breaks Portability (Avoid)
 
@@ -219,7 +221,9 @@ A well-designed skill:
 
 1. **Progressive Disclosure**: Clear frontmatter, focused SKILL.md, optional references
 2. **Composability**: Knows when to recommend other skills
-3. **Portability**: Works on Claude.ai, Code, and API without modification
+3. **Portability**: Same folder everywhere; needs declared, not assumed
+
+The full rule set, with a test for each rule: [skill authoring principles](../../skills/skill-creator/references/principles.md).
 
 ---
 

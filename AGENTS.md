@@ -14,26 +14,15 @@ This guide helps AI assistants (Claude Code, Pi, etc.) understand how to work wi
 
 ## Using the Skill Creator Skill
 
-When creating or updating skills in this repository, use the **official skill-creator skill** from Anthropic:
+When creating, changing or reviewing a skill in this repository, use the local **[skill-creator](skills/skill-creator/SKILL.md)** skill. It extends Anthropic's skill-creator with this repository's rules.
 
-**Location**: https://github.com/anthropics/skills/tree/main/skills/skill-creator
+- **Rules**: [skills/skill-creator/references/principles.md](skills/skill-creator/references/principles.md), 13 principles, each with a test.
+- **Scaffold**: `uv run skills/skill-creator/scripts/init_skill.py NAME --path skills [--with-scripts]`
+- **Validate**: `uv run skills/skill-creator/scripts/quick_validate.py skills/NAME --run-tests` must show zero errors before a commit.
+- **Code needs tests**: a skill that ships scripts ships tests that name them, preferably pytest-bdd acceptance tests in `tests/features/`. An LLM review is not proof that code works.
+- **Audit all skills**: the `skill-manager` audit workflow.
 
-**When to use it:**
-- Creating a new skill from scratch
-- Validating an existing skill against the specification
-- Refining skill instructions and descriptions
-- Iterating on skill design based on execution results
-
-**How to use it:**
-1. Load the skill-creator skill from the Anthropic repository
-2. Provide the skill-creator with:
-   - **Purpose**: What problem does this skill solve?
-   - **Use cases**: Real examples of when agents should use it
-   - **Context**: Domain expertise, code examples, templates (if available)
-3. Follow skill-creator's step-by-step guidance
-4. Validate the output using `skills-ref` tooling (see below)
-
-**Key insight**: The skill-creator skill is designed to extract real expertise and create high-quality skills. Don't generate skills from thin air — feed it domain knowledge, examples, and your own hands-on experience.
+Feed the skill real expertise: a task done in the session, runbooks, review comments, fixes. Do not generate skills from general knowledge.
 
 ## Key Documentation to Understand
 

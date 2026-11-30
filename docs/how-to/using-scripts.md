@@ -1,7 +1,8 @@
-
 # Using scripts in skills
 
 > How to run commands and bundle executable scripts in your skills.
+
+> Copied from [agentskills.io/skill-creation/using-scripts](https://agentskills.io/skill-creation/using-scripts) on 2026-11-30. The source wins. The rule set for this repository is [skill authoring principles](../../skills/skill-creator/references/principles.md); it merges this page with the Anthropic guide.
 
 Skills can instruct agents to run shell commands and bundle reusable scripts in a `scripts/` directory. This guide covers one-off commands, self-contained scripts with their own dependencies, and how to design script interfaces for agentic use.
 
@@ -87,7 +88,7 @@ When an existing package already does what you need, you can reference it direct
 **Tips for one-off commands in skills:**
 
 * **Pin versions** (e.g., `npx eslint@9.0.0`) so the command behaves the same over time.
-* **State prerequisites** in your `SKILL.md` (e.g., "Requires Node.js 18+") rather than assuming the agent's environment has them. For runtime-level requirements, use the [`compatibility` frontmatter field](/specification#compatibility-field).
+* **State prerequisites** in your `SKILL.md` (e.g., "Requires Node.js 18+") rather than assuming the agent's environment has them. For runtime-level requirements, use the [`compatibility` frontmatter field](https://agentskills.io/specification#compatibility-field).
 * **Move complex commands into scripts.** A one-off command works well when you're invoking a tool with a few flags. When a command grows complex enough that it's hard to get right on the first try, a tested script in `scripts/` is more reliable.
 
 ## Referencing scripts from `SKILL.md`
