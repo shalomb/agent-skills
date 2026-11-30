@@ -22,20 +22,14 @@ removes everything.
 |---|---|
 | Location | `<repo root>/.worktrees/<dir>` |
 | Directory name | The branch name with `/` replaced by `-`: `feat/central-mode` → `.worktrees/feat-central-mode` |
+| Type prefix | **Required.** The branch is `<type>/<name>`, with `<type>` one of `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`, `build`, `perf`. A branch like `PROJ-454-qa-runner` (no type) is invalid: add the type (`feat/proj-454-qa-runner`) before creating the worktree. The directory then starts with the type: `feat-proj-454-qa-runner`. |
+| Ticket ID | Work tied to a ticket puts it in the branch name as `<type>/<ticket>-<slug>`, ticket in lower case: `feat/proj-483-request-triage-workflows` → `.worktrees/feat-proj-483-request-triage-workflows`. The directory rule does not change. Never add a ticket prefix to the directory only. |
 | Ignored | `.worktrees/` in `.git/info/exclude` **and** in the committed `.gitignore` |
 | Writers | One writer per worktree, human or agent |
 | Base | Branch from the branch the work belongs to, not from `main` by default |
 
 This is a declared preference. Do not ask where to put a worktree, and do not use sibling
 directories such as `<repo>-wt` or a shared `../worktrees/` root.
-
-## Bare-root repositories
-
-If `git rev-parse --is-bare-repository` prints `true` at the repo root, the root holds only the git
-dir and `.worktrees/`. The convention is unchanged: `<root>/.worktrees/<type>-<slug>`. Step 1 is a
-no-op (no working tree to pollute). `main` is itself a worktree, `.worktrees/main`; point
-long-lived consumers (symlinks, extension paths) there. Run `just`, read `AGENTS.md` and start
-sessions from inside a worktree, never the root.
 
 ## Step 0: Detect existing isolation
 
@@ -88,6 +82,12 @@ recreating it, after checking that it is clean and that nothing is running in it
 git -C <old-path> status --porcelain        # must print nothing
 mkdir -p "$ROOT/.worktrees"                  # git worktree move does not create parents
 git worktree move <old-path> "$ROOT/.worktrees/<dir>"
+```
+
+Before `git worktree add`, refuse a branch name that does not match `^(feat|fix|docs|chore|refactor|test|ci|build|perf)/`:
+
+```bash
+[[ "$BRANCH" =~ ^(feat|fix|docs|chore|refactor|test|ci|build|perf)/ ]] || { echo "branch needs a type/ prefix"; exit 1; }
 ```
 
 ### Sub-agents
