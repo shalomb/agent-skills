@@ -425,6 +425,19 @@
         "Return PROVEN, DISPROVEN, PARTIAL or UNDECIDABLE with real evidence and residual risk; propose (never silently write) a kept check."
       ],
       "pi_extension": false
+    },
+    {
+      "name": "doc",
+      "skill": "docs-authoring",
+      "title": "Documents",
+      "description": "Write a decision (RFC), report, status, workshop pack or deck from the work in hand",
+      "default_action": "writing the document this work needs: pick the purpose from the session and state your assumptions",
+      "pi_extension": false,
+      "instructions": [
+        "Pick the purpose (decision, report, status, workshop, deck) and depth (1, 6 or 20 pages) from the request, else from the work in hand; state them in one 'Assumed:' line.",
+        "Write the Markdown from the purpose's skeleton, using only facts already gathered: takeaways first, every figure cited, sections linked.",
+        "Hand over the Markdown path and one line on what it asks. (In pi, /doc and the doc_publish tool render, check and file it.)"
+      ]
     }
   ]
 }
