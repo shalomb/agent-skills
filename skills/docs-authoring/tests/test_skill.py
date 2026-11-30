@@ -12,7 +12,7 @@ SKILL_DIR = Path(__file__).resolve().parents[1]
 SKILL = (SKILL_DIR / "SKILL.md").read_text()
 SKELETONS = {p.stem: p.read_text() for p in sorted((SKILL_DIR / "skeletons").glob("*.md"))}
 
-# Kept equal to the doc templates' tone lists (kernel.py in the dotfiles repo, checked there by doc-principles.test.ts).
+# Kept equal to the doc templates' tone lists (kernel.py in pi-extensions docs-system/platform/doc-render/compiler).
 HYPE_WORDS = ["seamless", "leverage", "synergy", "robust", "cutting-edge", "game-changing", "revolutionary",
               "best-in-class", "powerful", "blazing", "world-class", "awesome", "amazing"]
 BASIS = ["measured", "derived", "judged"]
