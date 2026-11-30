@@ -104,7 +104,7 @@ class TestPiPromptInstructions(unittest.TestCase):
     def test_pi_prompt_carries_registry_instructions(self) -> None:
         for name, cmd in registry().items():
             first = (cmd.get("instructions") or [None])[0]
-            if first:
+            if first and cmd.get("pi_extension", True) is not False:
                 text = (REPO / f"commands/pi/prompts/{name}.md").read_text(encoding="utf-8")
                 self.assertIn(first, text, name)
 
@@ -125,8 +125,9 @@ class TestNewCommands(unittest.TestCase):
             self.assertIn(name, reg)
             self.assertEqual(reg[name]["skill"], skill)
             self.assertTrue((REPO / f"commands/claude/{name}.md").is_file(), name)
-            self.assertTrue((REPO / f"commands/pi/prompts/{name}.md").is_file(), name)
-            self.assertTrue((REPO / f"commands/pi/extensions/{name}-command.ts").is_file(), name)
+            native = reg[name].get("pi_extension", True) is False  # pi-extensions owns the Pi side
+            for pi_file in (f"commands/pi/prompts/{name}.md", f"commands/pi/extensions/{name}-command.ts"):
+                self.assertEqual((REPO / pi_file).is_file(), not native, pi_file)
 
     def test_no_resume_command(self) -> None:
         self.assertNotIn("resume", registry())

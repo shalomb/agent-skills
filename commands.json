@@ -333,7 +333,8 @@
       "instructions": [
         "Detect the tracker (todo, Jira, gh); do not ask for /setup-matt-pocock-skills.",
         "Map triage roles onto labels that already exist."
-      ]
+      ],
+      "pi_extension": false
     },
     {
       "name": "implement",
@@ -422,7 +423,8 @@
         "Restate the claim as a falsifiable hypothesis with refutation criteria.",
         "Climb tiers cheapest first; Tier 0 needs no model. Model opinion is advisory only.",
         "Return PROVEN, DISPROVEN, PARTIAL or UNDECIDABLE with real evidence and residual risk; propose (never silently write) a kept check."
-      ]
+      ],
+      "pi_extension": false
     }
   ]
 }
