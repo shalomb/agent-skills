@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>No product-team request lost, no platform team disrupted</title>
+<meta name="description" content="One intake for product-team requests; each platform team claims its own part. Two decisions needed.">
+<!--
+  Lead-doc template prototype (brief kind). Hand-built reference for the
+  web-presentation builder; content is an anonymised version of a real brief.
+
+  Design rules this file follows:
+  - One file, no framework, no CDN, no web fonts, no JavaScript. Everything
+    interactive is native HTML: <details> folds, :target highlights, anchors.
+  - Semantic first: <header>, <nav>, <main>, <section aria-labelledby>, <dl>
+    for key/value, <figure>/<figcaption> for diagrams and tables, <ol> where
+    order matters.
+  - Colour carries meaning only (accent = happy path / "now"; ok / caution /
+    risk tones), never decoration. All tokens in :root; dark mode is a token swap.
+  - Speed: system fonts, inline SVG (no image requests), content-visibility on
+    below-the-fold sections, no layout-shifting media.
+  - Print: folds forced open, nav hidden, links show no URLs, page breaks avoid
+    splitting cards.
+-->
+<style>
+:root{
+  color-scheme:light dark;
+  --paper:light-dark(#FBFAF8,#101316);
+  --card:light-dark(#FFFFFF,#161A1E);
+  --surface:light-dark(#F3F4F6,#1B2025);
+  --ink:light-dark(#16191D,#E6E8EA);
+  --slate:light-dark(#4F5966,#B0B8C3);
+  --mute:light-dark(#6B7584,#8A95A3);
+  --rule:light-dark(rgba(22,25,29,.13),rgba(230,232,234,.16));
+  --rule-soft:light-dark(rgba(22,25,29,.07),rgba(230,232,234,.08));
+  --accent:light-dark(#1B5E6B,#6CC0CF);
+  --accent-soft:light-dark(#E6EFF1,#16292E);
+  --ok:light-dark(#2E7D5B,#6CC59A);
+  --ok-soft:light-dark(#E5F2EC,#14261E);
+  --warn:light-dark(#9A5F0E,#E0A955);
+  --warn-soft:light-dark(#F8EEDC,#2A2114);
+  --risk:light-dark(#A33A3A,#E08A8A);
+  --risk-soft:light-dark(#F7E6E6,#2B1717);
+  --serif:Charter,"Bitstream Charter","Iowan Old Style","Source Serif Pro",Georgia,serif;
+  --sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --measure:68ch; --gap:clamp(20px,3vw,40px); --radius:8px;
+}
+:root:has(#theme-light:checked){color-scheme:light}
+:root:has(#theme-dark:checked){color-scheme:dark}
+
+/* ---------- base ---------- */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%; scroll-padding-top:24px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0; background:var(--paper); color:var(--ink);
+  font:17px/1.62 var(--serif); font-feature-settings:"kern","liga","onum";
+  text-rendering:optimizeLegibility}
+h1,h2,h3{text-wrap:balance; line-height:1.15; margin:0}
+p,li,dd{text-wrap:pretty}
+p{margin:14px 0}
+a{color:var(--accent); text-decoration-thickness:1px; text-underline-offset:.18em}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:3px}
+strong{font-weight:650}
+.sans,table,.kpis,.spine,.pill,.eyebrow,figcaption,.decision,summary,.toc{font-family:var(--sans)}
+.num{font-variant-numeric:tabular-nums lining-nums}
+.skip{position:absolute; left:-9999px}
+.skip:focus{left:16px; top:16px; background:var(--card); padding:8px 12px; z-index:9}
+
+/* ---------- layout ---------- */
+.page{max-width:1180px; margin:0 auto; padding:0 var(--gap)}
+.body{display:grid; grid-template-columns:minmax(0,1fr); gap:var(--gap)}
+@media (min-width:1080px){.body{grid-template-columns:200px minmax(0,1fr)}}
+
+/* ---------- masthead ---------- */
+.masthead{padding:56px 0 28px; border-bottom:2px solid var(--ink)}
+.eyebrow{display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center;
+  font-size:12px; letter-spacing:.06em; color:var(--mute); margin:0 0 18px}
+.eyebrow .kind{text-transform:uppercase; letter-spacing:.14em; font-weight:650; color:var(--accent)}
+h1{font-weight:600; font-size:clamp(2rem,4.4vw,3rem); letter-spacing:-.02em; max-width:22ch}
+.lede{font-size:clamp(1.1rem,1.6vw,1.28rem); line-height:1.5; color:var(--slate);
+  max-width:60ch; margin:18px 0 0}
+
+/* ---------- status pills ---------- */
+.pill{display:inline-block; font-size:11.5px; font-weight:600; line-height:1;
+  padding:5px 8px; border-radius:99px; background:var(--surface); color:var(--slate);
+  letter-spacing:.02em; white-space:nowrap; vertical-align:.12em}
+.pill.ok{background:var(--ok-soft); color:var(--ok)}
+.pill.warn{background:var(--warn-soft); color:var(--warn)}
+.pill.risk{background:var(--risk-soft); color:var(--risk)}
+.pill.accent{background:var(--accent-soft); color:var(--accent)}
+
+/* ---------- KPI tiles ---------- */
+.kpis{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+  gap:1px; margin:28px 0 0; background:var(--rule); border:1px solid var(--rule);
+  border-radius:var(--radius); overflow:hidden}
+.kpis > div{background:var(--card); padding:18px 20px 16px; display:flex; flex-direction:column; gap:4px}
+.kpis dt{order:2; font-size:13px; color:var(--slate); line-height:1.35}
+.kpis dd{order:1; margin:0; font-size:2rem; font-weight:600; letter-spacing:-.02em;
+  line-height:1.1; font-variant-numeric:tabular-nums lining-nums}
+.kpis dd.delta{font-weight:400; letter-spacing:0; line-height:1.4; order:3; font-size:12px; color:var(--mute)}
+.kpis .ask{background:var(--accent-soft)}
+.kpis .ask dd{color:var(--accent)}
+
+/* ---------- spine ---------- */
+.spine{list-style:none; padding:0; margin:20px 0 0; display:grid; gap:0;
+  grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); counter-reset:s}
+.spine li{padding:14px 18px 14px 0; border-top:3px solid var(--rule); font-size:14.5px;
+  line-height:1.45; color:var(--slate)}
+.spine li + li{padding-left:18px}
+.spine b{display:block; font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--mute); margin-bottom:6px}
+.spine li:last-child{border-top-color:var(--accent)}
+.spine li:last-child b{color:var(--accent)}
+@media (max-width:640px){.spine li + li{padding-left:0}}
+
+/* ---------- toc ---------- */
+.toc{display:none}
+@media (min-width:1080px){.toc{display:block; position:sticky; top:24px; align-self:start;
+  padding-top:40px; font-size:13px}}
+.toc h2{font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--mute); margin-bottom:10px}
+.toc ol{list-style:none; margin:0; padding:0; display:grid; gap:2px}
+.toc a{display:block; padding:5px 8px; margin-left:-8px; border-radius:5px;
+  color:var(--slate); text-decoration:none; line-height:1.35}
+.toc a:hover{background:var(--accent-soft); color:var(--accent)}
+
+/* ---------- sections ---------- */
+main{min-width:0; padding-bottom:96px}
+main > section{padding-top:44px; content-visibility:auto; contain-intrinsic-size:auto 600px}
+main > section > :where(p,ul,ol:not(.spine),h3){max-width:var(--measure)}
+section > h2{font-size:clamp(1.45rem,2.4vw,1.8rem); font-weight:600; letter-spacing:-.012em;
+  padding-top:18px; border-top:1px solid var(--rule); margin-bottom:6px; max-width:30ch}
+section > h2 a.anchor{color:var(--mute); text-decoration:none; font-family:var(--sans);
+  font-size:.6em; margin-left:.4em; opacity:0}
+section > h2:hover a.anchor, section > h2 a.anchor:focus{opacity:1}
+h3{font-size:1.08rem; font-family:var(--sans); font-weight:650; margin-top:28px}
+ul{padding-left:1.25em} li{margin:6px 0} li::marker{color:var(--mute)}
+
+/* ---------- before / after ---------- */
+.compare{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin:22px 0}
+.compare > div{border:1px solid var(--rule); border-radius:var(--radius); background:var(--card); padding:4px 20px 12px}
+.compare h3{margin-top:14px; display:flex; gap:10px; align-items:center}
+.compare ol{padding-left:1.2em; font-size:15.5px}
+.compare .after{border-color:var(--accent); box-shadow:inset 0 3px 0 var(--accent)}
+
+/* ---------- figures & diagram ---------- */
+figure{margin:26px 0}
+figcaption{font-size:13px; color:var(--mute); margin-top:10px; max-width:var(--measure)}
+figcaption b{color:var(--slate)}
+.diagram{border:1px solid var(--rule); border-radius:var(--radius); background:var(--card); padding:12px; overflow-x:auto}
+.diagram svg{display:block; width:100%; height:auto; min-width:640px}
+.diagram text{font-family:var(--sans); fill:var(--ink); font-size:13px}
+.diagram .lane-label{fill:var(--mute); font-size:11px; letter-spacing:.1em; text-transform:uppercase}
+.diagram .lane{fill:none; stroke:var(--rule-soft)}
+.diagram .node{fill:var(--card); stroke:var(--rule); stroke-width:1.2}
+.diagram .node.hp{stroke:var(--accent); stroke-width:1.8; fill:var(--accent-soft)}
+.diagram .edge{fill:none; stroke:var(--mute); stroke-width:1.2}
+.diagram .edge.hp{stroke:var(--accent); stroke-width:2}
+.diagram .elabel{fill:var(--mute); font-size:11px}
+.diagram .elabel.hp{fill:var(--accent)}
+.theme{margin-left:auto; display:inline-flex; border:1px solid var(--rule); border-radius:99px; padding:2px; text-transform:none; letter-spacing:0}
+.theme input{position:absolute; opacity:0; pointer-events:none}
+.theme label{padding:3px 9px; border-radius:99px; cursor:pointer; font-size:11.5px; color:var(--mute)}
+.theme input:checked + label{background:var(--accent-soft); color:var(--accent); font-weight:600}
+.theme input:focus-visible + label{outline:2px solid var(--accent); outline-offset:1px}
+.diagram marker path{fill:var(--accent)}
+@media print{.theme{display:none}}
+
+/* ---------- tables ---------- */
+.tw{overflow-x:auto; border:1px solid var(--rule); border-radius:var(--radius); background:var(--card)}
+table{border-collapse:collapse; width:100%; font-size:14px; line-height:1.45}
+th,td{text-align:left; vertical-align:top; padding:10px 14px; border-bottom:1px solid var(--rule-soft)}
+thead th{font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--mute);
+  font-weight:600; background:var(--surface); border-bottom:1px solid var(--rule)}
+tbody tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right; font-variant-numeric:tabular-nums lining-nums; white-space:nowrap}
+code{font-family:var(--mono); font-size:.86em; background:var(--surface); padding:1px 5px; border-radius:4px}
+
+/* ---------- bars (number with its comparison) ---------- */
+.bar{display:grid; grid-template-columns:minmax(120px,14ch) 1fr 4.5ch; gap:12px; align-items:center;
+  font-family:var(--sans); font-size:13.5px; margin:8px 0}
+.bar .track{position:relative; height:10px; background:var(--surface); border-radius:99px}
+.bar .fill{position:absolute; inset:0 auto 0 0; border-radius:99px; background:var(--mute)}
+.bar.hp .fill{background:var(--accent)}
+.bar .kill{position:absolute; top:-4px; bottom:-4px; width:2px; background:var(--risk)}
+.bar output{text-align:right; font-variant-numeric:tabular-nums; font-weight:600}
+.bars{max-width:620px; margin:20px 0}
+.bars .legend{font-family:var(--sans); font-size:12px; color:var(--mute)}
+.bars .legend i{display:inline-block; width:2px; height:10px; background:var(--risk); margin:0 6px -1px 0}
+
+/* ---------- callout ---------- */
+.callout{border-left:3px solid var(--warn); background:var(--warn-soft); padding:12px 16px;
+  margin:20px 0; border-radius:0 var(--radius) var(--radius) 0; max-width:var(--measure); font-size:15.5px}
+.callout.risk{border-color:var(--risk); background:var(--risk-soft)}
+.callout b{font-family:var(--sans); font-size:11px; letter-spacing:.12em; text-transform:uppercase; margin-right:8px}
+
+/* ---------- folds ---------- */
+details.fold{margin:22px 0; border:1px solid var(--rule); border-radius:var(--radius); background:var(--card)}
+details.fold > summary{cursor:pointer; list-style:none; padding:12px 16px; font-size:14px; font-weight:600;
+  color:var(--slate); display:flex; gap:10px; align-items:center}
+details.fold > summary::-webkit-details-marker{display:none}
+details.fold > summary::before{content:"+"; font-family:var(--mono); color:var(--accent); width:1ch}
+details.fold[open] > summary::before{content:"\2212"}
+details.fold > summary:hover{color:var(--ink)}
+details.fold > summary small{font-weight:400; color:var(--mute)}
+details.fold[open] > summary{border-bottom:1px solid var(--rule-soft)}
+details.fold > div{padding:4px 16px 16px}
+details.fold .tw{border:0; margin:0 -16px -16px; border-radius:0 0 var(--radius) var(--radius)}
+
+/* ---------- decision cards ---------- */
+.decisions{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; margin:22px 0}
+.decision{border:1px solid var(--rule); border-radius:var(--radius); background:var(--card);
+  padding:16px 18px; display:flex; flex-direction:column; gap:8px; break-inside:avoid}
+.decision.primary{border-color:var(--accent); box-shadow:inset 0 3px 0 var(--accent)}
+.decision header{display:flex; justify-content:space-between; gap:8px; align-items:baseline;
+  font-size:12px; color:var(--mute); letter-spacing:.06em}
+.decision h3{margin:0; font-family:var(--serif); font-size:1.1rem; font-weight:600; line-height:1.3}
+.decision dl{margin:4px 0 0; display:grid; grid-template-columns:auto 1fr; gap:4px 12px; font-size:13.5px}
+.decision dt{color:var(--mute)} .decision dd{margin:0}
+.decision dd.rec{color:var(--ink); font-weight:600}
+
+/* ---------- steps ---------- */
+ol.steps{list-style:none; padding:0; counter-reset:st; display:grid; gap:0; max-width:var(--measure)}
+ol.steps li{counter-increment:st; display:grid; grid-template-columns:2.2em 1fr; gap:10px;
+  padding:10px 0; border-bottom:1px solid var(--rule-soft); margin:0}
+ol.steps li::before{content:counter(st); font-family:var(--sans); font-weight:600; color:var(--accent);
+  font-variant-numeric:tabular-nums}
+ol.steps li:first-child::before{content:"now"; font-size:11px; letter-spacing:.08em; text-transform:uppercase; padding-top:4px}
+
+/* ---------- glossary ---------- */
+a.term{color:inherit; text-decoration:underline dotted var(--mute); text-underline-offset:.22em}
+a.term:hover{color:var(--accent); text-decoration-color:var(--accent)}
+.glossary{display:grid; grid-template-columns:minmax(9em,auto) 1fr; gap:0; margin:18px 0;
+  font-size:15px; max-width:860px}
+.glossary dt,.glossary dd{padding:9px 0; border-bottom:1px solid var(--rule-soft); margin:0}
+.glossary dt{font-family:var(--sans); font-weight:650; font-size:14px; padding-right:20px}
+.glossary dt:target,.glossary dt:target + dd{background:var(--accent-soft)}
+.glossary dt:target{box-shadow:-8px 0 0 var(--accent-soft)}
+
+/* ---------- footer ---------- */
+.colophon{border-top:1px solid var(--rule); padding:20px 0 48px; font-family:var(--sans);
+  font-size:12.5px; color:var(--mute); display:flex; flex-wrap:wrap; gap:6px 18px}
+
+/* ---------- print ---------- */
+@media print{
+  :root{color-scheme:light !important}
+  body{font-size:11pt}
+  .toc,.anchor,.skip{display:none !important}
+  .body{display:block}
+  main > section{content-visibility:visible; padding-top:16pt}
+  details.fold > summary::before{content:""}
+  details.fold::details-content{content-visibility:visible; display:block}
+  a{color:inherit; text-decoration:none}
+  .kpis,.compare > div,.decision,figure,table{break-inside:avoid}
+  section > h2{break-after:avoid}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="page">
+
+<header class="masthead">
+  <p class="eyebrow">
+    <span class="kind">Brief</span>
+    <span class="pill ok">Design approved</span>
+    <span class="pill warn">Not yet tested on live requests</span>
+    <time datetime="2026-11-14">14 Nov 2026</time>
+    <span>Owner: Platform enablement lead</span>
+    <span class="theme" role="radiogroup" aria-label="Colour theme">
+      <input type="radio" name="theme" id="theme-light" value="light"><label for="theme-light">Light</label>
+      <input type="radio" name="theme" id="theme-auto" value="auto" checked><label for="theme-auto">Auto</label>
+      <input type="radio" name="theme" id="theme-dark" value="dark"><label for="theme-dark">Dark</label>
+    </span>
+  </p>
+  <h1>No product-team request lost, no platform team disrupted</h1>
+  <p class="lede">One way in for every request. Each platform team claims its own part, agents propose the routing, and product owners decide. The release train leads need to make two decisions.</p>
+
+  <dl class="kpis">
+    <div><dt>of real requests fit the model</dt><dd>97%</dd><dd class="delta">was 63%; kill line 75%</dd></div>
+    <div><dt>lead team needed</dt><dd>None</dd><dd class="delta">each team claims its own part</dd></div>
+    <div><dt>days to escalate an unrouted request</dt><dd>2 / 5</dd><dd class="delta">needs-routing, then po-sync</dd></div>
+    <div class="ask"><dt>decisions for release train leads</dt><dd>2 of 6</dd><dd class="delta"><a href="#decide">OD-1 and OD-2</a></dd></div>
+  </dl>
+
+  <ol class="spine" aria-label="The story in four lines">
+    <li><b>Today</b>Product teams ask for help through four doors: a form, chat, direct tasks, incidents.</li>
+    <li><b>So</b>Requests get lost or copied by hand, and the requester cannot see status.</li>
+    <li><b>Instead</b>One intake board, a claim per team, shared labels, fallbacks at 2 and 5 days.</li>
+    <li><b>We ask</b>Release train leads decide OD-1 and OD-2 by <time datetime="2026-11-28">28 Nov</time>.</li>
+  </ol>
+</header>
+
+<div class="body">
+<nav class="toc" aria-label="Contents">
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#monday">What changes on Monday</a></li>
+    <li><a href="#doors">Most requests are not infrastructure</a></li>
+    <li><a href="#flow">One intake, many claims</a></li>
+    <li><a href="#evidence">The model fits 31 of 32 requests</a></li>
+    <li><a href="#decide">Six decisions, two urgent</a></li>
+    <li><a href="#next">Next steps, smallest first</a></li>
+    <li><a href="#glossary">Glossary</a></li>
+  </ol>
+</nav>
+
+<main id="main">
+
+<section aria-labelledby="monday">
+  <h2 id="monday">What changes on Monday <a class="anchor" href="#monday" aria-label="Link to this section">#</a></h2>
+  <p>Follow one request: a product engineer needs a storage bucket for a new service.</p>
+  <div class="compare">
+    <div>
+      <h3>Today <span class="pill">as observed</span></h3>
+      <ol>
+        <li>Engineer asks in chat; someone creates a task directly in a team's support epic.</li>
+        <li>It is <a class="term" href="#g-mode1">infrastructure work</a>, so it is moved, then closed as misfiled.</li>
+        <li>A second copy appears in another team's epic, same title, no link.</li>
+        <li>The engineer asks again in chat. Nobody owns the answer.</li>
+      </ol>
+    </div>
+    <div class="after">
+      <h3>With the model <span class="pill accent">proposed</span></h3>
+      <ol>
+        <li>Engineer raises one <a class="term" href="#g-request">request</a> on the intake board.</li>
+        <li>An agent proposes the path and the <a class="term" href="#g-claim">claiming</a> team; that team's PO confirms the same day.</li>
+        <li>The team creates linked work in its own epic; the request shows status.</li>
+        <li>The request closes when every linked item is done.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="doors">
+  <h2 id="doors">Most requests are not infrastructure, and they arrive through four doors <a class="anchor" href="#doors" aria-label="Link to this section">#</a></h2>
+  <p>We read 42 intake items and every ad-hoc epic in the train. The largest flow is not infrastructure at all; it is day-to-day <a class="term" href="#g-support">product support</a>, mostly created directly with no request behind it.</p>
+  <ul>
+    <li><strong>Infrastructure is a minority:</strong> <span class="num">6 of 32</span> real requests.</li>
+    <li><strong>Product support dominates:</strong> <span class="num">33 of 50</span> tasks in one team's support epic.</li>
+    <li><strong>The infrastructure route is empty.</strong> Its ad-hoc epic has no children; requests landed elsewhere and were discarded.</li>
+    <li><strong>Copies drift.</strong> Two requests were copied by hand into team epics with no link.</li>
+  </ul>
+  <aside class="callout risk" aria-label="Risk"><b>Risk</b>Without one model, every team invents its own intake, and requesters lose the one place where they can see status.</aside>
+</section>
+
+<section aria-labelledby="flow">
+  <h2 id="flow">One intake, many claims, no lead team <a class="anchor" href="#flow" aria-label="Link to this section">#</a></h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 360" role="img" aria-labelledby="flow-t flow-d">
+        <title id="flow-t">Request flow across five roles</title>
+        <desc id="flow-d">Requester raises a request. The triage agent proposes path and claims. The PO of each claimed team confirms. The team creates linked work in its own epic. When all linked work is done, the request closes. Unrouted requests escalate at 2 and 5 days.</desc>
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+        </defs>
+        <!-- lanes -->
+        <g>
+          <rect class="lane" x="0" y="0"   width="900" height="72"/>
+          <rect class="lane" x="0" y="72"  width="900" height="72"/>
+          <rect class="lane" x="0" y="144" width="900" height="72"/>
+          <rect class="lane" x="0" y="216" width="900" height="72"/>
+          <rect class="lane" x="0" y="288" width="900" height="72"/>
+          <text class="lane-label" x="14" y="40">Requester</text>
+          <text class="lane-label" x="14" y="112">Triage agent</text>
+          <text class="lane-label" x="14" y="184">Team PO</text>
+          <text class="lane-label" x="14" y="256">Platform team</text>
+          <text class="lane-label" x="14" y="328">Fallback</text>
+        </g>
+        <!-- nodes -->
+        <rect class="node hp" x="140" y="16"  width="150" height="40" rx="6"/><text x="215" y="41" text-anchor="middle">Raise request</text>
+        <rect class="node hp" x="250" y="88"  width="170" height="40" rx="6"/><text x="335" y="113" text-anchor="middle">Propose path + claims</text>
+        <rect class="node hp" x="400" y="160" width="160" height="40" rx="6"/><text x="480" y="185" text-anchor="middle">Confirm claim</text>
+        <rect class="node hp" x="540" y="232" width="170" height="40" rx="6"/><text x="625" y="257" text-anchor="middle">Linked work in own epic</text>
+        <rect class="node hp" x="730" y="16"  width="150" height="40" rx="6"/><text x="805" y="41" text-anchor="middle">Request closes</text>
+        <rect class="node"    x="400" y="304" width="200" height="40" rx="6"/><text x="500" y="329" text-anchor="middle">needs-routing → po-sync</text>
+        <!-- edges -->
+        <path class="edge hp" d="M290,36 H335 V86"  marker-end="url(#ah)"/><text class="elabel hp" x="342" y="70">assesses</text>
+        <path class="edge hp" d="M420,108 H480 V158" marker-end="url(#ah)"/><text class="elabel hp" x="487" y="142">claims</text>
+        <path class="edge hp" d="M560,180 H625 V230" marker-end="url(#ah)"/><text class="elabel hp" x="632" y="214">creates</text>
+        <path class="edge hp" d="M710,252 H805 V58"  marker-end="url(#ah)"/><text class="elabel hp" x="812" y="150">all done</text>
+        <path class="edge" d="M335,130 V324 H398" stroke-dasharray="4 4" marker-end="url(#ah)"/><text class="elabel" x="210" y="300">no owner after 2 / 5 days</text>
+      </svg>
+    </div>
+    <figcaption><b>Notice:</b> every arrow on the accent path is a person or agent acting on the same request; nothing is copied.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Every new need is a new request.</strong> An open request is not stretched to cover new scope.</li>
+    <li><strong>Urgent work still starts on the board.</strong> The PO endorses <code>cos-expedite</code>; a story is made the same day.</li>
+    <li><strong>Rules propose, people decide.</strong> About 40 requests are too few for learned routing.</li>
+  </ul>
+  <details class="fold">
+    <summary>For engineers: labels every team uses <small>7 keys</small></summary>
+    <div>
+      <p>Skills discover destination epics at run time from these labels and the team API; nothing is hard-coded.</p>
+      <div class="tw"><table>
+        <thead><tr><th scope="col">Key</th><th scope="col">Values</th><th scope="col">On</th></tr></thead>
+        <tbody>
+          <tr><td><code>path-</code></td><td>service-delivery, enablement, onboarding</td><td>request</td></tr>
+          <tr><td><code>cap-</code> / <code>team-</code></td><td>capability; team ID (the claim)</td><td>request</td></tr>
+          <tr><td><code>cos-</code></td><td>expedite, fixed-date, standard, intangible</td><td>request</td></tr>
+          <tr><td><code>triage-</code></td><td>assessed, complete</td><td>request</td></tr>
+          <tr><td>fallback</td><td>needs-routing (2 d), po-sync (5 d), cross-team</td><td>request + comment</td></tr>
+          <tr><td>support epic</td><td>kind-run, team-NNN, ad-hoc, unplanned</td><td>team ad-hoc epic</td></tr>
+          <tr><td><code>kind-</code></td><td>enablement, dated, improvement, hygiene, run</td><td>team epics</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </details>
+</section>
+
+<section aria-labelledby="evidence">
+  <h2 id="evidence">The model fits 31 of 32 real requests, once two paths are added <a class="anchor" href="#evidence" aria-label="Link to this section">#</a></h2>
+  <p>We ran every cached request through the model by hand. <span class="pill">tested: 32 requests</span></p>
+  <figure class="bars">
+    <div class="bar"><span>As first settled</span><span class="track"><span class="fill" style="width:63%"></span><span class="kill" style="left:75%"></span></span><output>63%</output></div>
+    <div class="bar"><span>+ onboarding</span><span class="track"><span class="fill" style="width:72%"></span><span class="kill" style="left:75%"></span></span><output>72%</output></div>
+    <div class="bar hp"><span>+ redirect (OD-1)</span><span class="track"><span class="fill" style="width:97%"></span><span class="kill" style="left:75%"></span></span><output>97%</output></div>
+    <figcaption class="legend"><i></i>kill line 75%. The redirect path depends on decision OD-1.</figcaption>
+  </figure>
+  <aside class="callout" aria-label="Check"><b>Check</b>The real risk is H2: some requests route plausibly to two different teams. The first dry run tests it.</aside>
+  <details class="fold">
+    <summary>For engineers: hypotheses and kill criteria <small>H1–H4</small></summary>
+    <div class="tw"><table>
+      <thead><tr><th scope="col">Id</th><th scope="col">Hypothesis</th><th scope="col" class="n">Pass</th><th scope="col" class="n">Kill</th></tr></thead>
+      <tbody>
+        <tr><td>H1</td><td>Requests fit without needs-routing</td><td class="n">≥ 90%</td><td class="n">&lt; 75%</td></tr>
+        <tr><td>H2</td><td>PO accepts the proposed team</td><td class="n">80% of next 10</td><td class="n">&lt; 60%</td></tr>
+        <tr><td>H3</td><td>Duplicate team items for one part</td><td class="n">0 / PI</td><td class="n">&gt; 2</td></tr>
+        <tr><td>H4</td><td>Open &gt; 10 days after last item done</td><td class="n">0</td><td class="n">&gt; 3</td></tr>
+      </tbody>
+    </table></div>
+  </details>
+</section>
+
+<section aria-labelledby="decide">
+  <h2 id="decide">Six decisions; two block the rollout <a class="anchor" href="#decide" aria-label="Link to this section">#</a></h2>
+  <div class="decisions">
+    <article class="decision primary" aria-labelledby="od1">
+      <header><span>OD-1</span><span class="pill accent">blocks rollout</span></header>
+      <h3 id="od1">How do we send product-team work back?</h3>
+      <dl><dt>Recommend</dt><dd class="rec">A redirect path, linked to the product team's own item</dd>
+          <dt>Owner</dt><dd>Release train leads</dd>
+          <dt>Decide by</dt><dd><time datetime="2026-11-28">28 Nov 2026</time></dd></dl>
+    </article>
+    <article class="decision primary" aria-labelledby="od2">
+      <header><span>OD-2</span><span class="pill accent">blocks rollout</span></header>
+      <h3 id="od2">Who closes a request that several teams fulfil?</h3>
+      <dl><dt>Recommend</dt><dd class="rec">Triage closes it when every linked item is done</dd>
+          <dt>Owner</dt><dd>Release train leads</dd>
+          <dt>Decide by</dt><dd><time datetime="2026-11-28">28 Nov 2026</time></dd></dl>
+    </article>
+  </div>
+  <details class="fold">
+    <summary>Four more decisions, not blocking <small>OD-3 to OD-6</small></summary>
+    <div class="tw"><table>
+      <thead><tr><th scope="col">Id</th><th scope="col">Decision</th><th scope="col">Recommend</th><th scope="col">Owner</th></tr></thead>
+      <tbody>
+        <tr><td>OD-3</td><td>Capability lists for two teams</td><td>Team ID until they exist</td><td>Those POs</td></tr>
+        <tr><td>OD-4</td><td>Capacity share for ad-hoc work</td><td>Open in an RFC</td><td>Train leads</td></tr>
+        <tr><td>OD-5</td><td>Team service levels in the team API</td><td>2 / 5 day escalation as the floor</td><td>Team leads</td></tr>
+        <tr><td>OD-6</td><td>Owner of shared operational asks</td><td>"Software owned" in the team API</td><td>Two POs</td></tr>
+      </tbody>
+    </table></div>
+  </details>
+</section>
+
+<section aria-labelledby="next">
+  <h2 id="next">Next steps, smallest first <a class="anchor" href="#next" aria-label="Link to this section">#</a></h2>
+  <ol class="steps">
+    <li>Re-run the H1 desk test with the onboarding path.</li>
+    <li>Label the support epics and fix one missing parent (with approval).</li>
+    <li>Team API change: support epics, request kinds accepted and refused, service levels.</li>
+    <li>Publish the glossary.</li>
+    <li>Triage agent as a read-only dry run on the next 10 requests (tests H2).</li>
+    <li>Shared fulfil skill with run-time epic discovery.</li>
+  </ol>
+</section>
+
+<section aria-labelledby="glossary">
+  <h2 id="glossary">Glossary <a class="anchor" href="#glossary" aria-label="Link to this section">#</a></h2>
+  <dl class="glossary">
+    <dt id="g-request">Request</dt><dd>Any need a product team has of the platform. One intake item, open until fulfilled; the only channel to the requester.</dd>
+    <dt id="g-claim">Claim</dt><dd>A team label on a request asking that team's PO to complete triage. Several teams can claim one request.</dd>
+    <dt id="g-mode1">Infrastructure work</dt><dd>Service delivery: a platform team builds infrastructure from building blocks and hands it over.</dd>
+    <dt id="g-support">Product support</dt><dd>Ad-hoc operational help to a product team, which the team intends to replace with self-service.</dd>
+  </dl>
+</section>
+
+</main>
+</div>
+
+<footer class="colophon">
+  <span>Source: <code>docs/specs/request-resolution/</code></span>
+  <span>Generated <time datetime="2026-11-14">14 Nov 2026</time></span>
+  <span>Previous versions in <code>versions/</code></span>
+</footer>
+</div>
+<script>/* optional: remember the theme choice; the switch works without this */
+try{const k="lead-doc-theme",v=localStorage.getItem(k),r=v&&document.getElementById("theme-"+v);if(r)r.checked=true;
+document.addEventListener("change",e=>{if(e.target.name==="theme")localStorage.setItem(k,e.target.value)})}catch(e){}</script>
+</body>
+</html>
