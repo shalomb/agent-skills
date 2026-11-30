@@ -1,0 +1,58 @@
+{
+ "issue": "PROJ-123",
+ "headline": "REVIEW 2026-01-15 · 🟡 GO for dev with 3 must-fix items · 🔭 PROPOSAL: follow-up story",
+ "mention": "Jane Doe",
+ "intro": "this follows the [status comment](https://example.atlassian.net/browse/PROJ-123?focusedCommentId=1000). We checked if the build agent pool can run the real jobs of `example-org/web-tests` (the primary user). The details are in the folded sections.",
+ "summary_table": {
+  "head": ["Question", "Answer"],
+  "rows": [
+   ["Can the pool run a job?", "Yes. The smoke job is green."],
+   ["Can it run the browser jobs today?", "**No.** The jobs install packages with `sudo`. The agent user has no sudo."],
+   ["Is the isolation sound?", "**Not yet.** See F2."],
+   ["Recommendation", "**Go ahead in dev** after the must-fix items. Then the follow-up story."]
+  ]
+ },
+ "must_do_title": "**Must fix before the users switch:**",
+ "must_do": [
+  "**F1** Install the browser packages at boot.",
+  "**F2** Remove the agent user from the `docker` group.",
+  "**F3** One full test run on the new pool. Measure peak RAM."
+ ],
+ "decisions": "(1) Accept the GO with the must-fix items. (2) Accept the follow-up story. (3) Answer the questions in “Questions”.",
+ "sections": [
+  {"title": "🧪 What the user's jobs need", "blocks": [
+   {"kind": "table", "value": {"head": ["Need", "Used by", "On the agent"], "rows": [
+    ["Python 3.11", "UI, API", "❌ missing"],
+    ["Browser libraries and fonts", "UI", "❌ missing"],
+    ["AWS CLI", "Upload", "✅"]
+   ]}}
+  ]},
+  {"title": "🔍 Live checks", "blocks": [
+   {"kind": "para", "value": "Read-only checks on one agent, through a remote shell."},
+   {"kind": "table", "value": {"head": ["Check", "Result"], "rows": [
+    ["sudo for the agent user", "Not allowed"],
+    ["Metadata service from a container", "**Open**"]
+   ]}}
+  ]},
+  {"title": "📋 Failure mode analysis", "blocks": [
+   {"kind": "table", "value": {"head": ["ID", "Failure mode", "RPN", "Now", "Follow-up"], "rows": [
+    ["**F2**", "Agent user in the docker group = root on the host", "75", "✅ Remove the group", "Health check"],
+    ["**F1**", "Jobs run `sudo` to install packages", "25", "✅ Install at boot", "Baked image"]
+   ]}}
+  ]},
+  {"title": "♻️ Lifecycle", "blocks": [
+   {"kind": "para", "value": "**Today:** the group marks an agent healthy before the agent service works."},
+   {"kind": "para", "value": "**Conclusion:** add a readiness gate."}
+  ]},
+  {"title": "🔭 Proposal: follow-up story", "blocks": [
+   {"kind": "para", "value": "**Why:** the next platform version closes most findings."},
+   {"kind": "list", "value": ["Readiness gate before the agent takes jobs.", "Baked and tested image."]}
+  ]},
+  {"title": "❓ Questions", "blocks": [
+   {"kind": "list", "value": ["Does any user need containers?", "Who changes the user's workflows?"]}
+  ]},
+  {"title": "🔁 How to check this again", "blocks": [
+   {"kind": "code", "lang": "bash", "value": "sudo -l -U agent\nsystemctl show agent -p NRestarts"}
+  ]}
+ ]
+}
