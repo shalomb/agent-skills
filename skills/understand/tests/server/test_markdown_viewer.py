@@ -80,3 +80,41 @@ class TestSystemSnippet:
         assert main(["viewer"], env={"HOME": str(fake_home)}) == 0
         out = capsys.readouterr().out
         assert "location /viewer/" in out and "$arg_raw" in out and "viewer.html" in out
+
+
+def _to_html(markdown: str) -> str:
+    """Run the viewer's Markdown step in Node, with the vendored marked and no DOM."""
+    import json
+    import shutil
+    import subprocess
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    script = (
+        "const vm=require('vm'),fs=require('fs');"
+        "const ctx={};ctx.globalThis=ctx;vm.createContext(ctx);"
+        f"vm.runInContext(fs.readFileSync({json.dumps(str(ASSETS_DIR / 'vendor' / 'marked.umd.js'))},'utf8'),ctx);"
+        f"vm.runInContext(fs.readFileSync({json.dumps(str(ASSETS_DIR / 'md-viewer.js'))},'utf8'),ctx);"
+        "process.stdout.write(ctx.MdViewer.toHtml(fs.readFileSync(0,'utf8')));"
+    )
+    done = subprocess.run([node, "-e", script], input=markdown, capture_output=True, text=True, timeout=30, check=True)
+    return done.stdout
+
+
+class TestMermaid:
+    def test_a_mermaid_fence_becomes_a_diagram_block_with_its_source_escaped(self):
+        html = _to_html("```mermaid\ngraph TD\n  A-->B\n```\n")
+        assert '<pre class="mermaid">graph TD\n  A--&gt;B\n</pre>' in html
+
+    def test_other_fences_stay_code(self):
+        html = _to_html("```python\nx = 1\n```\n")
+        assert 'class="mermaid"' not in html
+        assert '<code class="language-python">' in html
+
+    def test_gfm_tables_still_render(self):
+        assert "<table>" in _to_html("| a | b |\n|---|---|\n| 1 | 2 |\n")
+
+    def test_mermaid_is_vendored_for_the_viewer_to_load(self):
+        assert (ASSETS_DIR / "vendor" / "mermaid.min.js").is_file()
+        assert b"/viewer/vendor/mermaid.min.js" in (ASSETS_DIR / "md-viewer.js").read_bytes()
