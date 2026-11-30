@@ -41,6 +41,13 @@ def shim(directory: Path, name: str, target: str) -> None:
     path.chmod(path.stat().st_mode | stat.S_IEXEC)
 
 
+def _rg_has_pcre():
+    if not shutil.which("rg"):
+        return False
+    return subprocess.run(["rg", "--no-config", "-P", "x"], input="x", text=True,
+                          capture_output=True).returncode == 0
+
+
 class PreCommitHook(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -130,7 +137,7 @@ class PreCommitHook(unittest.TestCase):
         code, out = self.run_hook(self.path_without_pcre_grep())
         self.assertEqual(code, 0, out)
 
-    @unittest.skipUnless(shutil.which("rg"), "ripgrep not installed")
+    @unittest.skipUnless(_rg_has_pcre(), "ripgrep missing or built without PCRE2")
     def test_it_falls_back_to_ripgrep_when_grep_has_no_pcre(self):
         self.local_patterns("company|megacorp\n")
         self.stage("note.txt", "megacorp rules\n")
