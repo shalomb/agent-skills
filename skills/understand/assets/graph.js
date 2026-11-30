@@ -8,7 +8,7 @@
   var cy = cytoscape({
     container: canvas,
     elements: elements,
-    layout: { name: "cose", animate: false },
+    layout: { name: "null" },
     style: [
       { selector: "node", style: {
         "label": "data(label)", "font-size": 11, "background-color": token("--md-sys-color-primary"),
@@ -174,6 +174,14 @@
       if (item) { item.hidden = !show; }
     });
   }
+  // Tiered layout: big graphs get the cheap concentric layout, small ones a bounded cose.
+  // Deferred to the next frame so the page paints before layout work starts.
+  requestAnimationFrame(function () {
+    var layout = cy.nodes().length > 300
+      ? { name: "concentric", animate: false, minNodeSpacing: 30 }
+      : { name: "cose", animate: false, numIter: 200, coolingFactor: 0.95 };
+    cy.layout(layout).run();
+  });
   search.addEventListener("input", applyFilter);
   kind.addEventListener("change", applyFilter);
 })();
