@@ -113,6 +113,13 @@ Feature: Validate a skill against the spec and the authoring principles
     When I validate the skill with "--run-tests"
     Then the output has no error "tests-failed"
 
+  Scenario: --run-tests works with a relative skill path
+    Given a script "scripts/run.py"
+    And a test "tests/test_run.py" that names "run.py"
+    When I validate the skill by its relative path with "--run-tests"
+    Then the exit code is 0
+    And the output has no error "tests-failed"
+
   Scenario: Several skills are validated in one run
     Given a second skill folder "other-skill" with a valid SKILL.md
     When I validate both skills

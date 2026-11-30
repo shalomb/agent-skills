@@ -41,12 +41,12 @@ def _skill(ctx):
     return ctx["skills"][0]
 
 
-def _run(ctx, *args, dirs=None):
+def _run(ctx, *args, dirs=None, cwd=None):
     for s in ctx["skills"]:
         s.write()
     dirs = dirs or [str(s.dir) for s in ctx["skills"]]
     ctx["result"] = subprocess.run([sys.executable, str(SCRIPT), *dirs, *args],
-                                   capture_output=True, text=True, timeout=120)
+                                   capture_output=True, text=True, timeout=120, cwd=cwd)
 
 
 # --- Given ----------------------------------------------------------------------
@@ -145,6 +145,11 @@ def validate(ctx):
 @when(parsers.parse('I validate the skill with "{flag}"'))
 def validate_with(ctx, flag):
     _run(ctx, flag)
+
+
+@when(parsers.parse('I validate the skill by its relative path with "{flag}"'))
+def validate_relative(ctx, flag):
+    _run(ctx, flag, dirs=[_skill(ctx).dir.name], cwd=ctx["root"])
 
 
 @when("I validate both skills")

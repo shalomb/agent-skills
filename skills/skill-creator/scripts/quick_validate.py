@@ -194,6 +194,7 @@ def check_code(skill: Path) -> list[Finding]:
 
 
 def run_tests(skill: Path) -> list[Finding]:
+    skill = skill.resolve()  # pytest runs with cwd=skill, so a relative path would point nowhere
     tests = [p for p in skill.rglob("*") if p.is_file() and is_test_file(p, skill) and p.suffix == ".py"]
     if not tests:
         return []
