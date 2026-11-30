@@ -193,6 +193,7 @@ To use Jira, you need one of:
 | JQL search | **Yes** — for complex queries |
 | Link issues | **Yes** — MCP limitation, need script |
 | Post rich comment (ADF with hyperlinks) | **Yes** — CLI strips links; use REST API v3 + ADF JSON via `~/.netrc` |
+| Post a structured status / review / decision comment | **Yes** — fill a slot file, run `scripts/adf_comment.py` (see below) |
 | Read a Jira board (kanban/scrum) | **Yes** — board UI URLs are not readable; use Agile REST API |
 | Bulk close multiple epics | **Yes** — comment + transition pattern; see below |
 
@@ -201,6 +202,39 @@ References:
 - MCP patterns: `references/mcp.md`
 - PI epic template: `references/epic-template.md`
 - Jira Cloud ADF (description rendering, hyperlinks): `references/jira-cloud-adf.md`
+
+---
+
+## Structured comment from slots (status, review, decision)
+
+For a long comment that a reader must act on, use a short visible top and put
+the evidence in folded sections. Do not write the ADF by hand: fill a slot
+file and let `scripts/adf_comment.py` build, preview, post and check it.
+
+| Slot | Required | Content |
+|---|---|---|
+| `issue` | yes | Issue key |
+| `headline` | yes | One line: kind, date, state, e.g. `REVIEW 2026-01-15 · 🟡 GO with 3 must-fix items` |
+| `intro` | yes | 1–3 sentences. Link the earlier comment with `?focusedCommentId=` (Jira comments are flat: a "reply" is a new comment that links the old one) |
+| `summary_table` | yes | `{"head": [...], "rows": [[...]]}`. The answer the reader needs |
+| `decisions` | yes | What the reader must decide. Shown after a bold "Decisions for you:" |
+| `mention` | no | Display name. The script looks up the account ID at post time |
+| `must_do`, `must_do_title` | no | List of required actions and its bold title |
+| `sections` | no | `[{"title", "blocks": [{"kind": "para" \| "list" \| "table" \| "code", "value", "lang"?}]}]`. Each is a folded `expand` |
+
+Inline markup in any text: `**bold**`, `` `code` ``, `[text](url)`.
+Full example: `templates/status-decision.example.json`.
+
+```bash
+S=scripts/adf_comment.py
+uv run $S spec.json --out /tmp/c          # dry run: comment.json + preview.md, posts nothing
+# Show preview.md to the user and get approval. Then:
+JIRA_BASE_URL=https://<site>.atlassian.net uv run $S spec.json --out /tmp/c --post
+```
+
+`--post` posts once. If Jira refuses the document (400), it retries once with
+each fold as a heading. Then it reads the comment back and exits 1 if a
+structural node type was dropped. Never post without showing the preview first.
 
 ---
 
