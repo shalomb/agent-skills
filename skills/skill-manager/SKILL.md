@@ -1,6 +1,6 @@
 ---
 name: skill-manager
-description: Discover, audit, update, and organise skills across all agent skill directories. Use when asked to list installed skills, find duplicates or broken symlinks, update a skill with session learnings, promote a project skill to the personal collection, or audit skill health. Triggers on "list skills", "update skill", "skill audit", "promote skill", "skill inventory", "what skills do I have", "sync skills", or "skill health check".
+description: Discover, audit, update and organise installed skills across all agent skill directories. Use when asked to list installed skills, find duplicates or broken symlinks, audit skill quality, update a skill with session learnings, or promote a project skill to the personal collection. Triggers on "list skills", "skill audit", "skill health check", "update skill", "promote skill", "skill inventory", "sync skills". Not for writing a new skill or rewriting one, which skill-creator does.
 ---
 
 # Skill Manager
@@ -30,36 +30,29 @@ Personal skills come from multiple sources via symlinks:
 
 ```bash
 # Count by source
-echo "=== Skill sources ==="
-find {SKILLS_DIR} -maxdepth 1 -type l -exec readlink {} \; | \
-  sed 's|/[^/]*$||' | sort | uniq -c | sort -rn
-
-# List local (untracked) skills
-find {SKILLS_DIR} -maxdepth 1 -not -type l -type d | tail -n +2 | \
-  xargs -I{} basename {}
-
-# List project skills in current repo
-ls .github/skills/ 2>/dev/null
+fd -t l -d 1 . {SKILLS_DIR} -x readlink {} | rg -o '^.*/' | sort | uniq -c | sort -rn
+# Local (not symlinked) skills
+fd -t d -d 1 . {SKILLS_DIR} -x basename {}
+# Project skills in this repo
+fd -t d -d 1 . .github/skills 2>/dev/null
 ```
 
 ### 2. Audit
 
-Check for broken symlinks, missing SKILL.md, or skills not in git:
+Links and files first, then quality. Quality is the skill-creator validator, not judgement:
 
 ```bash
-# Broken symlinks
-find {SKILLS_DIR} -maxdepth 1 -type l ! -exec test -e {} \; -print
+# Broken symlinks and folders without SKILL.md
+fd -L -t l -d 1 . {SKILLS_DIR}   # with -L only broken links stay type l
+for d in {SKILLS_DIR}/*/; do [ -f "$d/SKILL.md" ] || echo "MISSING SKILL.md: $d"; done
 
-# Missing SKILL.md
-for d in {SKILLS_DIR}/*/; do
-  [ -f "$d/SKILL.md" ] || echo "MISSING: $d"
-done
-
-# Local skills not in agent-skills repo
-for d in {SKILLS_DIR}/*/; do
-  [ -L "$d" ] || echo "UNTRACKED: $(basename $d)"
-done
+# Quality: one line per finding, then counts per rule
+V={SKILLS_DIR}/skill-creator/scripts/quick_validate.py
+uv run "$V" {SKILLS_DIR}/*/ > /tmp/skill-audit.txt
+rg -o ': (error|advice) ([a-z-]+)' -r '$1 $2' /tmp/skill-audit.txt | sort | uniq -c | sort -rn
 ```
+
+Report the counts, then the skills with errors. Fix errors first: broken links, `code-without-tests` and `script-untested`. Run `--run-tests` on a skill you change. Treat advice as a backlog, most-used skills first.
 
 ### 3. Update a skill from session learnings
 
@@ -71,8 +64,10 @@ When a session reveals new knowledge (gotchas, patterns, workflows):
    - Service-specific gotcha → `references/{topic}.md`
    - Cross-reference to another skill → one-liner in References section
 3. **Edit and verify** — read the skill-creator SKILL.md for progressive
-   disclosure principles. Keep SKILL.md lean (ideally under 100-300 lines).
-4. **Commit** — if the skill is in a git-tracked location, follow the Atomic
+   disclosure principles. Keep SKILL.md under 500 lines and about 5,000 tokens; aim lower (principle 6).
+4. **Validate** — `uv run {SKILLS_DIR}/skill-creator/scripts/quick_validate.py <skill> --run-tests`
+   reaches zero errors. A changed script needs a changed test.
+5. **Commit** — if the skill is in a git-tracked location, follow the Atomic
    Commit Protocol (ACP): one logical change per commit, code + tests + docs
    together. Use the `git-commit-formatter` skill.
 
@@ -93,7 +88,7 @@ TARGET="$HOME/shalomb/agent-skills/skills/$SKILL"
 cp -r "$SOURCE" "$TARGET"
 
 # 2. Audit for org-specific content
-grep -rni "company-name\|your-org" "$TARGET/"
+rg -ni 'company-name|your-org' "$TARGET/"
 
 # 3. Replace hardcoded paths with env vars or placeholders
 #    e.g. ~/company/repo → $REPO_ROOT or {REPO_PATH}
@@ -128,7 +123,13 @@ Then symlink: `ln -sf ~/shalomb/agent-skills/skills/<name> {SKILLS_DIR}/<name>`
 When in doubt: start in `.github/skills/`, promote later after stripping
 org-specific content.
 
+## Gotchas
+
+- A symlinked skill edited through `{SKILLS_DIR}` changes the git repo it points to. Commit there.
+- The validator reads frontmatter strictly: a description with `<` or `>` is an error.
+- `_common/` holds shared scripts and has no SKILL.md; the validator reports it as a usage error. Skip it.
+
 ## References
 
-- `skill-creator` skill — SKILL.md structure, progressive disclosure, init/package scripts
+- `skill-creator` skill — principles (`references/principles.md`), validator, init and package scripts
 - See `references/skill-update-checklist.md` for the post-session update procedure
