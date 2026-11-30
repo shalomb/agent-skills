@@ -125,12 +125,22 @@ These are confirmed to work. Others (e.g. `blockquote`, `panel`) return
 | `orderedList` + `listItem` | Numbered list |
 | `table` + `tableRow` + `tableHeader` + `tableCell` | Tables |
 | `rule` | Horizontal divider |
+| `expand` | Folded section; `attrs.title`. Holds paragraphs, lists, tables and code blocks |
+| `codeBlock` | `attrs.language`; one `text` child, no marks |
+| `mention` | Inline; `attrs.id` = account ID, `attrs.text` = "@Name". Notifies the user |
 | `text` | Leaf node; accepts `marks` |
 
 Valid `marks` on `text` nodes: `strong`, `em`, `link` (with `attrs.href`),
 `code`, `strike`.
 
 **Do NOT use**: `blockquote`, `panel` — both return `INVALID_INPUT` on this instance.
+
+Jira merges adjacent `text` nodes with the same marks when it stores a
+document. To check a posted comment, compare the counts of structural node
+types, not of `text` nodes (`scripts/adf_comment.py` does this).
+
+A comment body of about 94 KB of ADF JSON (7 `expand` sections, 9 tables) was
+accepted.
 
 ## When to Use CLI vs REST API
 
