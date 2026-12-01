@@ -26,6 +26,21 @@ HOOKS = Path(__file__).resolve().parent / "hooks"
 # a corporate-looking literal that the hook would (rightly) block when committing it.
 CORP_HOST = "megacorp" + ".atlassian" + ".net"
 BASH = shutil.which("bash")
+
+
+def pcre_ripgrep() -> str | None:
+    """The first rg on PATH that can run -P; some builds (e.g. cargo defaults) lack PCRE2."""
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        rg = Path(d) / "rg"
+        if rg.is_file() and os.access(rg, os.X_OK):
+            probe = subprocess.run([str(rg), "--no-config", "-P", "x"], input="x\n",
+                                   capture_output=True, text=True)
+            if probe.returncode == 0:
+                return str(rg)
+    return None
+
+
+PCRE_RG = pcre_ripgrep()
 FAKE_GREP = """#!/bin/sh
 # a grep without PCRE, like macOS BSD grep: reject any -P style flag, defer to the real one otherwise
 for arg in "$@"; do
@@ -39,13 +54,6 @@ def shim(directory: Path, name: str, target: str) -> None:
     path = directory / name
     path.write_text(f'#!/bin/sh\nexec "{target}" "$@"\n')
     path.chmod(path.stat().st_mode | stat.S_IEXEC)
-
-
-def _rg_has_pcre():
-    if not shutil.which("rg"):
-        return False
-    return subprocess.run(["rg", "--no-config", "-P", "x"], input="x", text=True,
-                          capture_output=True).returncode == 0
 
 
 class PreCommitHook(unittest.TestCase):
@@ -86,9 +94,11 @@ class PreCommitHook(unittest.TestCase):
         bin_dir.mkdir(exist_ok=True)
         (bin_dir / "grep").write_text(FAKE_GREP)
         (bin_dir / "grep").chmod(0o755)
-        for tool in ("git", "cat", "head", "dirname", "sed", "tr", "cut") + (("rg",) if with_ripgrep else ()):
+        for tool in ("git", "cat", "head", "dirname", "sed", "tr", "cut"):
             if shutil.which(tool):
                 shim(bin_dir, tool, shutil.which(tool))
+        if with_ripgrep:
+            shim(bin_dir, "rg", PCRE_RG)
         os.environ["REAL_GREP"] = shutil.which("grep")
         self.addCleanup(os.environ.pop, "REAL_GREP", None)
         return str(bin_dir)
@@ -137,7 +147,7 @@ class PreCommitHook(unittest.TestCase):
         code, out = self.run_hook(self.path_without_pcre_grep())
         self.assertEqual(code, 0, out)
 
-    @unittest.skipUnless(_rg_has_pcre(), "ripgrep missing or built without PCRE2")
+    @unittest.skipUnless(PCRE_RG, "no ripgrep with PCRE2 support installed")
     def test_it_falls_back_to_ripgrep_when_grep_has_no_pcre(self):
         self.local_patterns("company|megacorp\n")
         self.stage("note.txt", "megacorp rules\n")
