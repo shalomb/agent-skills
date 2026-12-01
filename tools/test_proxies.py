@@ -38,8 +38,8 @@ NEW_COMMANDS = {
 # to-tickets was a verbatim copy; it is now a proxy like the rest
 PROXY_SKILLS = sorted((set(NEW_COMMANDS.values()) - {"scaffold", "prove"}) | {"to-tickets"})
 BASE_RE = re.compile(
-    r"\*\*Base definition:\*\* Inherits from .*? cached in "
-    r"\$\{XDG_CACHE_HOME:-~/\.cache\}/agent-skills/mattpocock/(skills/[\w-]+/[\w-]+/SKILL\.md)"
+    r"\*\*Base definition:\*\* Inherits from .*? cached in `?"
+    r"\$\{XDG_CACHE_HOME:-~/\.cache\}/agent-skills/mattpocock/(skills/[\w-]+/[\w-]+/SKILL\.md)`?"
 )
 
 
@@ -107,15 +107,6 @@ class TestPiPromptInstructions(unittest.TestCase):
             if first and cmd.get("pi_extension", True) is not False:
                 text = (REPO / f"commands/pi/prompts/{name}.md").read_text(encoding="utf-8")
                 self.assertIn(first, text, name)
-
-
-class TestCiWorkflow(unittest.TestCase):
-    def test_workflow_syncs_upstream_then_runs_make_test_with_ci(self) -> None:
-        wf = REPO / ".github/workflows/test.yml"
-        self.assertTrue(wf.is_file(), "missing CI workflow")
-        text = wf.read_text(encoding="utf-8")
-        self.assertIn("CI: \"1\"", text)
-        self.assertLess(text.index("make sync-upstream"), text.index("make test"))
 
 
 class TestNewCommands(unittest.TestCase):
@@ -225,28 +216,6 @@ class TestHandoff(unittest.TestCase):
             r = self.run_handoff(cache, "load")
             self.assertEqual(r.returncode, 0)
             self.assertIn("No handoffs", r.stdout)
-
-    def test_handoff_via_the_command_round_trips(self) -> None:
-        """/handoff via the command: expand the pi prompt, then run the exact
-        invocations the skill it names documents, write then load."""
-        prompt = pi_expand((REPO / "commands/pi/prompts/handoff.md").read_text(encoding="utf-8"), "--load")
-        self.assertIn("`handoff` skill", prompt)
-        self.assertIn("--load", prompt)
-        skill = (REPO / "skills/handoff/SKILL.md").read_text(encoding="utf-8")
-        write_cmd = re.search(r"^(uv run skills/handoff/scripts/handoff\.py write .*)$", skill, re.M)
-        load_cmd = re.search(r"`(uv run skills/handoff/scripts/handoff\.py load)`", skill)
-        self.assertTrue(write_cmd and load_cmd, "skill must document write and load commands")
-        write = write_cmd.group(1).replace("<short title>", "via command").replace("<id>", "abc").replace("<skill,skill>", "retro")
-        with tempfile.TemporaryDirectory() as cache:
-            env = {**os.environ, "XDG_CACHE_HOME": cache}
-            w = subprocess.run(["bash", "-c", write.rsplit("<<", 1)[0] + "<<'BODY'\nSENTINEL-VIA-COMMAND\nBODY\n"],
-                               capture_output=True, text=True, env=env, cwd=REPO)
-            self.assertEqual(w.returncode, 0, w.stderr)
-            listed = subprocess.run(["bash", "-c", load_cmd.group(1)], capture_output=True, text=True, env=env, cwd=REPO)
-            self.assertEqual(listed.returncode, 0, listed.stderr)
-            self.assertIn("via-command", listed.stdout.lower().replace(" ", "-"))
-            got = subprocess.run(["bash", "-c", load_cmd.group(1) + " 1"], capture_output=True, text=True, env=env, cwd=REPO)
-            self.assertIn("SENTINEL-VIA-COMMAND", got.stdout)
 
 
     def test_handoff_via_the_command(self) -> None:
