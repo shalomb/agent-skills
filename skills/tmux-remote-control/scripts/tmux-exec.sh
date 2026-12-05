@@ -120,7 +120,8 @@ resolve_target() {
     local target=$1; shift
     local -a sock=( "$@" )
 
-    [[ ${target} == *:* ]] && { printf '%s' "${target}"; return; }
+    # %pane_id is global: "session:%id" makes tmux pick the wrong pane.
+    [[ ${target} == %* || ${target} == *:* ]] && { printf '%s' "${target}"; return; }
 
     if [[ -n ${TMUX-} ]]; then
         local session

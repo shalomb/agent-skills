@@ -45,7 +45,8 @@ resolve_target() {
     local target=$1; shift
     local -a socket_args=( "$@" )
 
-    if [[ ${target} == *:* ]]; then
+    # %pane_id is global: "session:%id" makes tmux pick the wrong pane.
+    if [[ ${target} == %* || ${target} == *:* ]]; then
         printf '%s' "${target}"
         return
     fi
