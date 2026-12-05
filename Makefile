@@ -41,7 +41,7 @@ install: sync-upstream
 	@for t in $(SKILL_LINKS); do $(call link,$(SKILLS_SRC),$$t); done
 	@echo "Linking slash commands"
 	@for f in commands/claude/*.md; do $(call link,$(REPO_DIR)/$$f,$(CLAUDE_CMDS)/$$(basename $$f)); done
-	@for f in commands/pi/extensions/*.ts; do $(call link,$(REPO_DIR)/$$f,$(PI_EXTS)/$$(basename $$f)); done
+	@for f in $$(ls commands/pi/extensions/*.ts | rg -v '\.test\.ts$$'); do $(call link,$(REPO_DIR)/$$f,$(PI_EXTS)/$$(basename $$f)); done
 	@for f in commands/pi/prompts/*.md; do $(call link,$(REPO_DIR)/$$f,$(PI_PROMPTS)/$$(basename $$f)); done
 	@echo "  ✓ Antigravity aliases -> $(ALIAS_DIR)"
 	@uv tool install --editable "$(SKILLS_SRC)/todo-navigator" --force >/dev/null && echo "  ✓ todo CLI installed"
