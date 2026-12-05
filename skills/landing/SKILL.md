@@ -1,0 +1,66 @@
+---
+name: landing
+description: >
+  Get a branch ready to merge (/polish) and land it on main, then clean up (/land). /polish warns early about
+  parallel work on the same files, tidies history and runs the gate; nothing leaves the machine. /land picks the
+  road from the repo (direct fast-forward for a private repo you own, PR + CI for work and open source), pushes,
+  verifies, and deletes only this work's branches and worktrees. Triggers on: 'polish', 'land', 'ship it',
+  'merge this into main and push', 'close the PR when CI passes', 'clean up branches and worktrees'.
+---
+
+# Landing: /polish then /land
+
+The objective is an **end state**, not a list of steps. Each run inspects state and does only what is missing, so a
+second run reports "already landed" instead of failing.
+
+/land is done when: the remote default branch contains the work (or its PR is merged); no local branch, remote branch,
+worktree or open PR for it remains; its backlog card is released; nothing else was touched; a receipt says so.
+
+Facts and deletions come from code, never from memory:
+
+```bash
+L="uv run -q {SKILLS_DIR}/landing/scripts/land.py"
+$L overlap            # other unmerged branches/worktrees/open PRs touching this branch's files
+$L plan               # branch, worktree, main checkout, ahead/behind, landed?, route + why, safe cleanup, blocked
+$L cleanup            # dry run: the exact deletions
+$L cleanup --apply    # only when landed and clean; runs from the main checkout; -D only for a merged PR
+```
+
+Read `git-safety-guardrails` first. Never bypass hooks, never force-push a shared branch, never stash silently.
+Calling the command is the user's authority to push and delete for this run only; never run them because work "looks
+done". Phrases like "ship it" suggest the command; they do not run it.
+
+## /polish: ready to merge, nothing leaves the machine
+
+1. `$L overlap`. Report each overlapping branch, worktree and PR with its shared files **before** touching history,
+   plus backlog cards claimed by others in the same area (`todo list`). Warn, do not stop. If local default is ahead
+   of origin, say so (it is landing work too).
+2. Tidy history with `smart-squash`: one logical change per commit, Conventional Commits, no fixup/wip. Keep it as
+   is when it is already clean.
+3. `git fetch` and rebase onto `origin/<default>`. Conflicts outside files this branch created: stop and ask.
+4. Run the repo's full gate (`just test`, `make test`, ...) and `branch-doctor`.
+5. Goals (only where the repo has them): an open `/goal` whose done_check is green: say "run `/goal done`"; red:
+   blocking. A stale vision approval: warn with the hash.
+6. Say `ready for /land` or list what blocks it.
+
+## /land [wait=5m | wait=<duration> | wait=<HH:MM> | wait=forever]
+
+1. `$L plan`; print the plan (road and why, what will be pushed, what will be deleted). If `landed`, skip to cleanup.
+   If `blocked` (dirty tree), stop. Run /polish's step 5 checks; a red goal check blocks.
+2. Road by `route`:
+   - `direct`: rebase onto `origin/<default>` if behind, re-run the gate, then from the main checkout
+     `git merge --ff-only <branch>` and `git push origin <default>`. On the default branch already: gate, push.
+   - `pr`: push the branch, `gh pr create --fill` or update the open PR; wait for CI with
+     `timeout <wait> gh pr checks --watch` (default 5m; a clock time becomes the seconds until it; `forever` runs the
+     wait with `bg_run` and resumes on its notification). Green: `gh pr merge` with the repo's allowed method
+     (rebase > squash > merge; `gh repo view --json rebaseMergeAllowed,squashMergeAllowed`). Red: name the failing
+     check and stop; leave everything in place. Timed out: report `pending` and stop; re-running /land resumes.
+   - `unknown`: ask which road; do not guess.
+3. `$L plan` again: `landed` must be true.
+4. `$L cleanup --apply`, then `cd` to the printed main checkout. Release or finish the backlog card
+   (`todo done <id> --commit <sha>` when the card's criteria are met).
+5. Receipt, a few lines: merged sha, road (direct / PR #n), CI result, deleted (worktree, branch, remote branch),
+   anything left and why (goal still open, vision approval stale, overlaps seen by /polish).
+
+Stop and ask on: a non-trivial conflict, red or never-starting CI, `route: unknown`, an unmerged branch, a dirty
+worktree, a GPG signing failure.

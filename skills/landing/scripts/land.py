@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+"""Facts and safe deletions for /polish and /land. Judgement (conflicts, red CI) stays with the agent.
+
+Usage:
+  land.py overlap [--base REF] [--no-gh]     other unmerged work touching this branch's files
+  land.py plan    [--base REF] [--no-gh]     where am I, route, landed?, what cleanup is safe
+  land.py cleanup [--apply] [--no-gh]        dry-run by default; --apply runs from the main checkout
+
+All output is one JSON object on stdout.
+Exit codes: 0 ok, 1 blocked (cleanup --apply refused), 2 usage or git error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+
+def emit(obj: Any) -> None:
+    print(json.dumps(obj, indent=2))
+
+
+def sh(*args: str, cwd: str | None = None, check: bool = True) -> str:
+    r = subprocess.run(list(args), cwd=cwd, capture_output=True, text=True)
+    if check and r.returncode:
+        raise RuntimeError(f"{' '.join(args)}: {r.stderr.strip()}")
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def ok(*args: str, cwd: str | None = None) -> bool:
+    return subprocess.run(list(args), cwd=cwd, capture_output=True).returncode == 0
+
+
+def git(*args: str, cwd: str | None = None, check: bool = True) -> str:
+    return sh("git", *args, cwd=cwd, check=check)
+
+
+# ---------- pure decisions ----------
+
+def choose_route(f: dict[str, Any]) -> dict[str, str]:
+    """direct only for a private repo you own, main unprotected, no PR template, no open PR."""
+    if f.get("open_pr"):
+        return {"route": "pr", "why": f"open PR #{f['open_pr']}"}
+    if f.get("host") != "github":
+        return {"route": "direct", "why": "non-GitHub remote"}
+    if None in (f.get("private"), f.get("owner"), f.get("me")):
+        return {"route": "unknown", "why": "could not read repo facts from gh; decide by repo norms"}
+    if not f["private"]:
+        return {"route": "pr", "why": "public repo"}
+    if f["owner"] != f["me"]:
+        return {"route": "pr", "why": f"owned by {f['owner']}, not you"}
+    if f.get("protected"):
+        return {"route": "pr", "why": "default branch is protected"}
+    if f.get("pr_template"):
+        return {"route": "pr", "why": "repo has a PR template / contribution guide"}
+    return {"route": "direct", "why": "private repo you own, unprotected default branch"}
+
+
+def cleanup_actions(*, branch: str | None, worktree: str, main_checkout: str, ancestor: bool,
+                    pr_merged: bool, dirty: bool, remote_branch: bool, landed: bool) -> list[dict[str, Any]]:
+    """Deletions that are safe for this work only. Never the main checkout, never a dirty tree."""
+    if not landed or dirty or not branch:
+        return []
+    acts: list[dict[str, Any]] = []
+    if worktree != main_checkout:
+        acts.append({"kind": "worktree", "target": worktree, "cmd": ["git", "worktree", "remove", worktree]})
+    if ancestor:
+        acts.append({"kind": "branch", "target": branch, "cmd": ["git", "branch", "-d", branch]})
+    elif pr_merged:
+        acts.append({"kind": "branch", "target": branch, "cmd": ["git", "branch", "-D", branch],
+                     "why": "PR merged (squash/rebase): commits are not ancestors"})
+    if remote_branch:
+        acts.append({"kind": "remote-branch", "target": branch, "cmd": ["git", "push", "origin", "--delete", branch]})
+    acts.append({"kind": "prune", "target": "", "cmd": ["git", "worktree", "prune"]})
+    acts.append({"kind": "prune", "target": "", "cmd": ["git", "fetch", "--prune", "-q"]})
+    return acts
+
+
+# ---------- facts ----------
+
+def default_branch() -> str:
+    ref = git("symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD", check=False)
+    if ref:
+        return ref.removeprefix("origin/")
+    for b in ("main", "master"):
+        if ok("git", "rev-parse", "--verify", "-q", f"refs/remotes/origin/{b}"):
+            return b
+    return "main"
+
+
+def worktrees() -> list[dict[str, str]]:
+    out, cur = [], {}
+    for line in git("worktree", "list", "--porcelain").splitlines() + [""]:
+        if not line:
+            if cur:
+                out.append(cur)
+            cur = {}
+        elif line.startswith("worktree "):
+            cur["path"] = line[9:]
+        elif line.startswith("branch "):
+            cur["branch"] = line[7:].removeprefix("refs/heads/")
+    return out
+
+
+def changed_files(base: str, ref: str) -> set[str]:
+    mb = git("merge-base", base, ref, check=False)
+    return set(git("diff", "--name-only", mb, ref).splitlines()) if mb else set()
+
+
+def gh_json(*args: str) -> Any:
+    if not shutil.which("gh"):
+        return None
+    out = sh("gh", *args, check=False)
+    try:
+        return json.loads(out) if out else None
+    except json.JSONDecodeError:
+        return None
+
+
+def repo_facts(default: str, branch: str | None, use_gh: bool) -> dict[str, Any]:
+    url = git("remote", "get-url", "origin", check=False)
+    f: dict[str, Any] = {"host": "github" if "github.com" in url else ("none" if not url else "other"),
+                         "private": None, "owner": None, "me": None, "protected": False, "open_pr": None,
+                         "pr_merged": False, "pr_template": pr_template()}
+    if not use_gh or f["host"] != "github":
+        return f
+    r = gh_json("repo", "view", "--json", "visibility,owner,nameWithOwner")
+    if r:
+        f["private"] = r.get("visibility") != "PUBLIC"
+        f["owner"] = (r.get("owner") or {}).get("login")
+        prot = subprocess.run(["gh", "api", f"repos/{r['nameWithOwner']}/branches/{default}"],
+                              capture_output=True, text=True)
+        try:
+            f["protected"] = bool(json.loads(prot.stdout).get("protected")) if prot.returncode == 0 else False
+        except json.JSONDecodeError:
+            pass
+    me = gh_json("api", "user")
+    f["me"] = me.get("login") if me else None
+    if branch:
+        prs = gh_json("pr", "list", "--head", branch, "--state", "all", "--json", "number,state") or []
+        for p in prs:
+            if p["state"] == "OPEN":
+                f["open_pr"] = p["number"]
+            if p["state"] == "MERGED":
+                f["pr_merged"] = True
+                f["merged_pr"] = p["number"]
+    return f
+
+
+def pr_template() -> bool:
+    top = Path(git("rev-parse", "--show-toplevel"))
+    cands = [".github/pull_request_template.md", ".github/PULL_REQUEST_TEMPLATE.md", "docs/pull_request_template.md",
+             ".github/PULL_REQUEST_TEMPLATE"]
+    if any((top / c).exists() for c in cands):
+        return True
+    contrib = next((top / c for c in ("CONTRIBUTING.md", ".github/CONTRIBUTING.md") if (top / c).is_file()), None)
+    return bool(contrib and "pull request" in contrib.read_text(errors="ignore").lower())
+
+
+def plan(base: str | None, use_gh: bool) -> dict[str, Any]:
+    git("fetch", "-q", "origin", check=False)
+    default = default_branch()
+    base = base or f"origin/{default}"
+    here = git("rev-parse", "--show-toplevel")
+    wts = worktrees()
+    main_checkout = wts[0]["path"]
+    branch = git("branch", "--show-current") or None
+    head = git("rev-parse", "HEAD")
+    on_default = branch == default
+    dirty = bool(git("status", "--porcelain"))
+    ahead = int(git("rev-list", "--count", f"{base}..HEAD"))
+    behind = int(git("rev-list", "--count", f"HEAD..{base}"))
+    facts = repo_facts(default, None if on_default else branch, use_gh)
+    ancestor = ok("git", "merge-base", "--is-ancestor", head, base)
+    landed = ancestor or facts["pr_merged"]
+    remote_branch = bool(branch and not on_default and git("ls-remote", "--heads", "origin", branch, check=False))
+    blocked = []
+    if dirty:
+        blocked.append(f"dirty working tree in {here}: commit or ask; never stash silently")
+    cleanup = [] if on_default else cleanup_actions(
+        branch=branch, worktree=here, main_checkout=main_checkout, ancestor=ancestor,
+        pr_merged=facts["pr_merged"], dirty=dirty, remote_branch=remote_branch, landed=landed)
+    return {"branch": branch, "default": default, "base": base, "head": head, "on_default": on_default,
+            "worktree": here, "main_checkout": main_checkout, "dirty": dirty, "ahead": ahead, "behind": behind,
+            "landed": landed, "repo": facts, **choose_route(facts), "cleanup": cleanup, "blocked": blocked}
+
+
+def overlap(base: str | None, use_gh: bool) -> dict[str, Any]:
+    git("fetch", "-q", "origin", check=False)
+    base = base or f"origin/{default_branch()}"
+    mine = changed_files(base, "HEAD")
+    me = git("branch", "--show-current")
+    wt_of = {w.get("branch"): w["path"] for w in worktrees()}
+    hits = []
+    for b in git("for-each-ref", "--format=%(refname:short)", "refs/heads").splitlines():
+        # skip merged work and work my branch already contains
+        if b == me or ok("git", "merge-base", "--is-ancestor", b, base) or ok("git", "merge-base", "--is-ancestor", b, "HEAD"):
+            continue
+        # parallel edits only: what each side changed since they split, not shared ancestry
+        split = git("merge-base", "HEAD", b, check=False)
+        if not split:
+            continue
+        ours = mine & set(git("diff", "--name-only", split, "HEAD").splitlines())
+        shared = sorted(ours & set(git("diff", "--name-only", split, b).splitlines()))
+        if shared:
+            hits.append({"branch": b, "worktree": wt_of.get(b), "shared": shared})
+    prs = []
+    if use_gh:
+        for p in gh_json("pr", "list", "--state", "open", "--json", "number,title,headRefName,files") or []:
+            if p["headRefName"] == me:
+                continue
+            shared = sorted(mine & {x["path"] for x in p.get("files") or []})
+            if shared:
+                prs.append({"pr": p["number"], "title": p["title"], "branch": p["headRefName"], "shared": shared})
+    return {"branch": me, "base": base, "files": sorted(mine), "overlaps": hits, "prs": prs}
+
+
+def cleanup(apply: bool, use_gh: bool) -> tuple[dict[str, Any], int]:
+    p = plan(None, use_gh)
+    blocked = list(p["blocked"])
+    if p["on_default"]:
+        blocked.append("on the default branch: nothing to clean up")
+    elif not p["landed"]:
+        blocked.append(f"{p['branch']} not landed: {p['base']} does not contain {p['head'][:12]} and no merged PR")
+    res = {"applied": False, "actions": p["cleanup"], "blocked": blocked, "done": []}
+    if not apply or blocked:
+        return res, (1 if apply and blocked else 0)
+    os.chdir(p["main_checkout"])
+    for a in p["cleanup"]:
+        r = subprocess.run(a["cmd"], capture_output=True, text=True)
+        res["done"].append({**a, "ok": r.returncode == 0, "err": r.stderr.strip()})
+    res["applied"] = True
+    res["cd"] = p["main_checkout"]
+    return res, (0 if all(d["ok"] for d in res["done"]) else 1)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name in ("overlap", "plan", "cleanup"):
+        s = sub.add_parser(name)
+        s.add_argument("--no-gh", action="store_true", help="skip GitHub lookups")
+        if name != "cleanup":
+            s.add_argument("--base", help="compare against REF (default origin/<default branch>)")
+        else:
+            s.add_argument("--apply", action="store_true")
+    a = ap.parse_args(argv)
+    try:
+        if a.cmd == "overlap":
+            emit(overlap(a.base, not a.no_gh))
+            return 0
+        if a.cmd == "plan":
+            emit(plan(a.base, not a.no_gh))
+            return 0
+        res, code = cleanup(a.apply, not a.no_gh)
+        emit(res)
+        return code
+    except RuntimeError as e:
+        emit({"error": str(e)})
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

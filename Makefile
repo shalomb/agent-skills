@@ -70,6 +70,7 @@ test:
 	@uv run python -m unittest tools/test_lifecycle_principles.py 2>&1 | rg '^(Ran|OK|FAILED|ERROR|FAIL)'
 	@uv run python -m unittest tools/test_pii_hook.py 2>&1 | rg '^(Ran|OK|FAILED|ERROR|FAIL)'
 	@uv run --quiet --with pytest --with pytest-bdd --with pyyaml pytest -q -p no:cacheprovider skills/skill-creator/tests
+	@uv run --quiet --with pytest pytest -q -p no:cacheprovider --rootdir skills/landing skills/landing/tests
 	@uv run tools/generate_commands.py --check
 
 sync-upstream:
