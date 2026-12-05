@@ -1,21 +1,21 @@
 /**
- * Polish and land Command Extension for Pi
- * Registers `/polish` to land the current work on main (local merge, or pr once ci is green), push, then clean up its branches and worktrees.
+ * Polish Command Extension for Pi
+ * Registers `/polish` to get the current branch ready to merge: warn about parallel work on the same files, tidy history, rebase, run the gate. nothing is pushed.
  */
 import type { ExtensionAPI } from "@mariozechner/pi-coding-agent";
 
 export default function (pi: ExtensionAPI) {
   pi.registerCommand("polish", {
-    description: "Land the current work on main (local merge, or PR once CI is green), push, then clean up its branches and worktrees",
+    description: "Get the current branch ready to merge: warn about parallel work on the same files, tidy history, rebase, run the gate. Nothing is pushed",
     handler: async (args, ctx) => {
       const query = args.trim();
       const message = query
-        ? `/skill:branch-doctor ${query}`
-        : "/skill:branch-doctor Please assist with landing the current branch and its worktree.";
+        ? `/skill:landing ${query}`
+        : "/skill:landing Please assist with polishing the current branch for /land.";
 
       if (!ctx.isIdle()) {
         pi.sendUserMessage(message, { deliverAs: "followUp" });
-        ctx.ui.notify("Polish and land task queued as follow-up", "info");
+        ctx.ui.notify("Polish task queued as follow-up", "info");
       } else {
         pi.sendUserMessage(message);
       }
