@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -167,6 +168,16 @@ def pr_template() -> bool:
     return bool(contrib and "pull request" in contrib.read_text(errors="ignore").lower())
 
 
+FOLD = re.compile(r"^(fixup!|squash!|amend!)|\bwip\b", re.IGNORECASE)
+
+
+def fold_candidates(base: str) -> list[dict[str, str]]:
+    """Commits /polish must fold into the change they fix: fixup!/squash!/amend! and WIP subjects."""
+    log = git("log", "--reverse", "--format=%H %s", f"{base}..HEAD", check=False)
+    rows = (line.split(" ", 1) for line in log.splitlines() if " " in line)
+    return [{"sha": sha, "subject": subj} for sha, subj in rows if FOLD.search(subj)]
+
+
 def plan(base: str | None, use_gh: bool) -> dict[str, Any]:
     git("fetch", "-q", "origin", check=False)
     default = default_branch()
@@ -190,7 +201,10 @@ def plan(base: str | None, use_gh: bool) -> dict[str, Any]:
     cleanup = [] if on_default else cleanup_actions(
         branch=branch, worktree=here, main_checkout=main_checkout, ancestor=ancestor,
         pr_merged=facts["pr_merged"], dirty=dirty, remote_branch=remote_branch, landed=landed)
+    status = ("nothing to land" if on_default and not ahead and not dirty
+              else "landed" if landed and not on_default else "to land")
     return {"branch": branch, "default": default, "base": base, "head": head, "on_default": on_default,
+            "status": status, "fold": fold_candidates(base),
             "worktree": here, "main_checkout": main_checkout, "dirty": dirty, "ahead": ahead, "behind": behind,
             "landed": landed, "repo": facts, **choose_route(facts), "cleanup": cleanup, "blocked": blocked}
 

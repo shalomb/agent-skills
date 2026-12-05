@@ -42,3 +42,25 @@ def test_dirty_worktree_is_never_offered_for_removal(repo, run):
     assert p["dirty"] is True
     assert not [a for a in p["cleanup"] if a["kind"] in ("worktree", "branch")]
     assert any("dirty" in b for b in p["blocked"])
+
+
+def test_on_default_with_nothing_ahead_reports_nothing_to_land(repo, run):
+    p = run(repo.path, "plan", "--no-gh")
+    assert p["on_default"] is True and p["ahead"] == 0
+    assert p["status"] == "nothing to land"
+
+
+def test_feature_branch_not_landed_has_status_to_land(repo, run):
+    wt = repo.worktree("feat/s")
+    repo.commit("s.txt", "s\n", "feat: s", cwd=wt)
+    assert run(wt, "plan", "--no-gh")["status"] == "to land"
+
+
+def test_plan_lists_wip_and_fixup_commits_to_fold(repo, run):
+    wt = repo.worktree("feat/w")
+    repo.commit("w.txt", "w\n", "feat: add w", cwd=wt)
+    repo.commit("w.txt", "w2\n", "fix: typo wip", cwd=wt)
+    repo.commit("w.txt", "w3\n", "fixup! feat: add w", cwd=wt)
+    repo.commit("v.txt", "v\n", "feat: add v", cwd=wt)
+    p = run(wt, "plan", "--no-gh")
+    assert [c["subject"] for c in p["fold"]] == ["fix: typo wip", "fixup! feat: add w"]

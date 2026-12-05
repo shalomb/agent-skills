@@ -35,8 +35,9 @@ done". Phrases like "ship it" suggest the command; they do not run it.
 1. `$L overlap`. Report each overlapping branch, worktree and PR with its shared files **before** touching history,
    plus backlog cards claimed by others in the same area (`todo list`). Warn, do not stop. If local default is ahead
    of origin, say so (it is landing work too).
-2. Tidy history with `smart-squash`: one logical change per commit, Conventional Commits, no fixup/wip. Keep it as
-   is when it is already clean.
+2. Tidy history with `smart-squash`: one logical change per commit, Conventional Commits. Fold every commit in
+   `$L plan`'s `fold` list (fixup!/squash!/amend! or WIP subjects) into the commit it fixes; `fold` must be empty
+   before you say ready. Keep the history as is only when it is already clean.
 3. `git fetch` and rebase onto `origin/<default>`. Conflicts outside files this branch created: stop and ask.
 4. Run the repo's full gate (`just test`, `make test`, ...) and `branch-doctor`.
 5. Goals (only where the repo has them): an open `/goal` whose done_check is green: say "run `/goal done`"; red:
@@ -45,7 +46,9 @@ done". Phrases like "ship it" suggest the command; they do not run it.
 
 ## /land [wait=5m | wait=<duration> | wait=<HH:MM> | wait=forever]
 
-1. `$L plan`; print the plan (road and why, what will be pushed, what will be deleted). If `landed`, skip to cleanup.
+1. `$L plan`; print the plan (road and why, what will be pushed, what will be deleted). `status: nothing to land`
+   (on the default branch, nothing ahead, clean): print "nothing to land" and the last landed commit
+   (`git log -1 --oneline`), then stop. Do not ask what to do. If `landed`, skip to cleanup.
    If `blocked` (dirty tree), stop. Run /polish's step 5 checks; a red goal check blocks.
 2. Road by `route`:
    - `direct`: rebase onto `origin/<default>` if behind, re-run the gate, then from the main checkout
