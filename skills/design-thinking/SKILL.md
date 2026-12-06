@@ -13,7 +13,7 @@ Use this skill when exploring a new idea, feature, or architecture before commit
 
 When this skill is invoked, you must take control of the session and guide the user through a structured experience. 
 
-1. **The JTBD Intake:** When no goal is set, the `grilling` Round 0 (pains, Goal Tree) replaces this seed question. If the user's initial request is vague, do not immediately map the entire tree. Ask a single, high-leverage "seed" question using the Jobs-To-Be-Done framework (e.g., *"What is the specific 'Job' the user is hiring this software to do? What is their current painful workaround?"*). 
+1. **The JTBD Intake:** When no goal is set, the `grilling` goal round (pains, Goal Tree) replaces this seed question. If the user's initial request is vague, do not immediately map the entire tree. Ask a single, high-leverage "seed" question using the Jobs-To-Be-Done framework (e.g., *"What is the specific 'Job' the user is hiring this software to do? What is their current painful workaround?"*). 
 2. **Fact-Finding is Your Job:** Never ask the user for information you can discover yourself. If you need to know the current database schema, use your tools to check it. Only ask the user for *decisions*.
 3. **High Agency Prototyping:** When you are testing hypotheses, tell the user what you are doing behind the scenes. (e.g., *"I'm going to quickly prototype a Python script to test if the memory footprint holds up. Give me a moment..."*)
 4. **Horizon and the Code:** Decide how much authority the current code has before you map the tree. State the stance in the first round as a pre-selected question, so the user can change it.
@@ -46,7 +46,7 @@ For the current frontier, map both the Problem Space and the Hypothesis Space:
 - *Rule: Prototypes must be completely disposable. Do not over-engineer them.*
 
 ### 4. Present the Round (Strict Formatting)
-Run every round, including Round 0 (the goal) and sketch-and-correct questions, by the `grilling` skill. Read it before Round 1.
+Run every round, including the goal round and sketch-and-correct questions, by the `grilling` skill. Read it before Round 1.
 Do not ask questions one by one. Present the entire frontier round at once.
 
 **If the `grill_round` tool is available** (the `/grill-me` command), send the round through it. The user answers in vim and you receive only the delta. Follow [grill-rounds.md](references/grill-rounds.md) for the file format, the `>>` replies, the no-change prompt, and the end-of-session checks.

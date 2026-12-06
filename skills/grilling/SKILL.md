@@ -16,9 +16,9 @@ Read that file first and follow it. If it is missing or stale, refresh the clone
 - If the `grill_round` tool exists, send every round through it and pass `record_dir`. Follow `design-thinking/references/grill-rounds.md` for the file format. Otherwise use the upstream chat format.
 - Round 1 states the stance (long horizon or mid-execution) as a pre-selected question.
 
-### Round 0: the goal (Goldratt)
+### The goal round (Goldratt)
 
-Elicit the goal before any design decision, unless a locked goal or approved spec already exists. The owner sets the goal; everything else is a necessary condition or a means.
+Make round 1 the goal round, with the stance question. Elicit the goal before any design decision, unless a locked goal or approved spec already exists. The owner sets the goal; everything else is a necessary condition or a means.
 
 1. **Pains, not goals.** Draft 3 to 7 undesirable effects (UDEs) from what you can read. Ask the user to tick, strike or add.
 2. **Goal Tree.** Propose one goal sentence, 3 to 5 critical success factors, and the necessary conditions under each. Reject a goal that names a solution (task leakage): restate it as an outcome.
