@@ -46,6 +46,7 @@ For the current frontier, map both the Problem Space and the Hypothesis Space:
 - *Rule: Prototypes must be completely disposable. Do not over-engineer them.*
 
 ### 4. Present the Round (Strict Formatting)
+Run every round, including Round 0 (the goal) and sketch-and-correct questions, by the `grilling` skill. Read it before Round 1.
 Do not ask questions one by one. Present the entire frontier round at once.
 
 **If the `grill_round` tool is available** (the `/grill-me` command), send the round through it. The user answers in vim and you receive only the delta. Follow [grill-rounds.md](references/grill-rounds.md) for the file format, the `>>` replies, the no-change prompt, and the end-of-session checks.
