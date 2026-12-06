@@ -36,7 +36,7 @@ NEW_COMMANDS = {
     "prove": "prove",
 }
 # to-tickets was a verbatim copy; it is now a proxy like the rest
-PROXY_SKILLS = sorted((set(NEW_COMMANDS.values()) - {"scaffold", "prove"}) | {"to-tickets"})
+PROXY_SKILLS = sorted((set(NEW_COMMANDS.values()) - {"scaffold", "prove"}) | {"to-tickets", "grilling"})
 BASE_RE = re.compile(
     r"\*\*Base definition:\*\* Inherits from .*? cached in `?"
     r"\$\{XDG_CACHE_HOME:-~/\.cache\}/agent-skills/mattpocock/(skills/[\w-]+/[\w-]+/SKILL\.md)`?"
