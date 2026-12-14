@@ -22,9 +22,8 @@ from typing import Optional, Dict, Any
 import urllib.request
 import urllib.error
 
-# Use shared discovery module
-SKILL_DIR = Path(__file__).parent.parent
-sys.path.insert(0, str(SKILL_DIR))
+# Use the sibling discovery module in scripts/
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 try:
     from openapi_discovery import load_spec, get_endpoint_docs, search_endpoints, find_related
