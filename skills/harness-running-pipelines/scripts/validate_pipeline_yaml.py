@@ -12,6 +12,9 @@ from pathlib import Path
 import yaml
 import jsonschema
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from bootstrap_schemas import ensure_schemas  # noqa: E402
+
 SKILL_DIR = Path(__file__).resolve().parent.parent
 PIPELINE_SCHEMA_PATH = SKILL_DIR / "schemas" / "pipeline.json"
 _PIPELINE_VALIDATOR = None
@@ -58,10 +61,9 @@ def get_pipeline_validator():
 
     if not PIPELINE_SCHEMA_PATH.exists() or PIPELINE_SCHEMA_PATH.stat().st_size == 0:
         try:
-            from bootstrap_schemas import ensure_schemas
             ensure_schemas()
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"⚠️ Schema download failed: {e}", file=sys.stderr)
 
     if PIPELINE_SCHEMA_PATH.exists():
         try:
@@ -71,6 +73,12 @@ def get_pipeline_validator():
         except Exception as e:
             print(f'⚠️ Warning: Failed to load pipeline.json schema: {e}', file=sys.stderr)
     return _PIPELINE_VALIDATOR
+
+
+SCHEMA_UNAVAILABLE = (
+    "Pipeline schema unavailable at {path}; the document was not checked. "
+    "Run scripts/bootstrap_schemas.py --force with network access."
+)
 
 
 def extract_jexl_expressions(node, found=None):
@@ -116,7 +124,12 @@ def validate_pipeline_doc(data: dict, file_path: Path) -> list[str]:
 
     # Official JSON Schema validation
     validator = get_pipeline_validator()
-    if validator is not None:
+    if validator is None:
+        # Fail closed: a document we could not check must not pass.
+        errors.append(
+            f"{file_path.name}: " + SCHEMA_UNAVAILABLE.format(path=PIPELINE_SCHEMA_PATH)
+        )
+    else:
         for err in validator.iter_errors(data):
             loc = ".".join(str(p) for p in err.path) if err.path else "root"
             errors.append(f"{file_path.name}: Schema error at '{loc}': {err.message}")
