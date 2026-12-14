@@ -214,10 +214,10 @@ See: `skills/harness-idp/references/OPENAPI-XREF.md` for complete reference with
 ### Agent Skills Discovery
 | Command | Purpose | Location |
 |---------|---------|----------|
-| `python3 openapi-discovery.py --search "keyword"` | Search APIs | `skills/harness-idp/` |
-| `python3 openapi-discovery.py --endpoint PATH --method POST` | Get endpoint docs | `skills/harness-idp/` |
-| `python3 openapi-discovery.py --list-modules` | List all modules | `skills/harness-idp/` |
-| `python3 openapi-discovery.py --find-related TERM` | Find related endpoints | `skills/harness-idp/` |
+| `python3 scripts/openapi_discovery.py --search "keyword"` | Search APIs | `skills/harness-idp/` |
+| `python3 scripts/openapi_discovery.py --endpoint PATH --method POST` | Get endpoint docs | `skills/harness-idp/` |
+| `python3 scripts/openapi_discovery.py --list-modules` | List all modules | `skills/harness-idp/` |
+| `python3 scripts/openapi_discovery.py --find-related TERM` | Find related endpoints | `skills/harness-idp/` |
 
 ## Testing & Quality Tools
 

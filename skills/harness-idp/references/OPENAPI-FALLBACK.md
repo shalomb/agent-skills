@@ -11,9 +11,9 @@
 ### 1. Search for endpoints by keyword
 
 ```bash
-python3 openapi-discovery.py --search "pipeline execution"
-python3 openapi-discovery.py --search "webhook"
-python3 openapi-discovery.py --search "connector"
+python3 scripts/openapi_discovery.py --search "pipeline execution"
+python3 scripts/openapi_discovery.py --search "webhook"
+python3 scripts/openapi_discovery.py --search "connector"
 ```
 
 **Output**:
@@ -30,8 +30,8 @@ Found 47 endpoints matching 'pipeline execution':
 ### 2. Get detailed docs for a specific endpoint
 
 ```bash
-python3 openapi-discovery.py --endpoint "/pipeline/api/pipeline/execute/{identifier}"
-python3 openapi-discovery.py --endpoint "/pipeline/api/pipeline/execute/{identifier}" --method POST
+python3 scripts/openapi_discovery.py --endpoint "/pipeline/api/pipeline/execute/{identifier}"
+python3 scripts/openapi_discovery.py --endpoint "/pipeline/api/pipeline/execute/{identifier}" --method POST
 ```
 
 **Output**:
@@ -62,7 +62,7 @@ Summary: Execute a Pipeline with Runtime Input YAML
 ### 3. List all available API modules
 
 ```bash
-python3 openapi-discovery.py --list-modules
+python3 scripts/openapi_discovery.py --list-modules
 ```
 
 **Output**:
@@ -84,14 +84,14 @@ Harness API Modules:
 ### 4. Find related endpoints
 
 ```bash
-python3 openapi-discovery.py --find-related "webhook"
-python3 openapi-discovery.py --find-related "trigger"
+python3 scripts/openapi_discovery.py --find-related "webhook"
+python3 scripts/openapi_discovery.py --find-related "trigger"
 ```
 
 ### 5. Force spec refresh
 
 ```bash
-python3 openapi-discovery.py --refresh
+python3 scripts/openapi_discovery.py --refresh
 ```
 
 Clears the cache and re-downloads the spec (useful if it's older than 7 days or corrupted).
@@ -145,7 +145,7 @@ def help_user_find_endpoint(query: str):
     resolver = OpenAPIResolver()
     
     if not resolver.available:
-        print("OpenAPI spec not available. Try: python3 openapi-discovery.py --refresh")
+        print("OpenAPI spec not available. Try: python3 scripts/openapi_discovery.py --refresh")
         return False
     
     # Search for endpoint
@@ -203,7 +203,7 @@ if __name__ == "__main__":
 **Solution**:
 ```bash
 # 1. Search
-$ python3 openapi-discovery.py --search "execute pipeline"
+$ python3 scripts/openapi_discovery.py --search "execute pipeline"
 Found 6 endpoints:
   [POST  ] /pipeline/api/pipeline/execute/{identifier}
            → Execute a Pipeline with Runtime Input YAML
@@ -211,7 +211,7 @@ Found 6 endpoints:
            → Execute Pipeline
 
 # 2. Get details
-$ python3 openapi-discovery.py --endpoint "/pipeline/api/pipeline/execute/{identifier}"
+$ python3 scripts/openapi_discovery.py --endpoint "/pipeline/api/pipeline/execute/{identifier}"
 # (outputs full parameter list, request/response schema)
 
 # 3. Use in code

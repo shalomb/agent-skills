@@ -2101,19 +2101,19 @@ For **any** undocumented API, use the built-in OpenAPI discovery tools to automa
 
 ```bash
 # Search for endpoints
-python3 openapi-discovery.py --search "webhook trigger"
+python3 scripts/openapi_discovery.py --search "webhook trigger"
 
 # Get detailed docs for an endpoint
-python3 openapi-discovery.py --endpoint "/pipeline/api/pipelines/execute" --method POST
+python3 scripts/openapi_discovery.py --endpoint "/pipeline/api/pipelines/execute" --method POST
 
 # List all available modules (20 modules, 1685 endpoints)
-python3 openapi-discovery.py --list-modules
+python3 scripts/openapi_discovery.py --list-modules
 
 # Find related endpoints
-python3 openapi-discovery.py --find-related "execution"
+python3 scripts/openapi_discovery.py --find-related "execution"
 
 # Force refresh of cached spec
-python3 openapi-discovery.py --refresh
+python3 scripts/openapi_discovery.py --refresh
 ```
 
 Or use in Python:

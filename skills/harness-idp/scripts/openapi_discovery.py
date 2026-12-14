@@ -6,10 +6,10 @@ Automatically downloads and queries the official Harness OpenAPI spec
 to provide fallback documentation for undocumented endpoints.
 
 Usage:
-  python3 openapi-discovery.py --search "pipeline execution"
-  python3 openapi-discovery.py --endpoint "/pipeline/api/pipelines/execute"
-  python3 openapi-discovery.py --list-modules
-  python3 openapi-discovery.py --refresh
+  python3 scripts/openapi_discovery.py --search "pipeline execution"
+  python3 scripts/openapi_discovery.py --endpoint "/pipeline/api/pipelines/execute"
+  python3 scripts/openapi_discovery.py --list-modules
+  python3 scripts/openapi_discovery.py --refresh
 """
 
 import json
@@ -26,7 +26,7 @@ import urllib.error
 # Configuration
 SPEC_DOWNLOAD_URL = "https://apidocs.harness.io/_bundle/index.json?download"
 SPEC_YAML_URL = "https://apidocs.harness.io/_bundle/index.yaml?download"
-CACHE_DIR = Path(__file__).parent / "openapi-cache"
+CACHE_DIR = Path(__file__).resolve().parent.parent / "openapi-cache"
 CACHE_FILE = CACHE_DIR / "harness-openapi.json"
 MANIFEST_FILE = CACHE_DIR / "manifest.json"
 
@@ -245,12 +245,12 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  openapi-discovery.py --search "pipeline execution"
-  openapi-discovery.py --endpoint "/pipeline/api/pipelines/execute"
-  openapi-discovery.py --endpoint "/pipeline/api/pipelines/execute" --method POST
-  openapi-discovery.py --list-modules
-  openapi-discovery.py --refresh
-  openapi-discovery.py --find-related "webhook"
+  scripts/openapi_discovery.py --search "pipeline execution"
+  scripts/openapi_discovery.py --endpoint "/pipeline/api/pipelines/execute"
+  scripts/openapi_discovery.py --endpoint "/pipeline/api/pipelines/execute" --method POST
+  scripts/openapi_discovery.py --list-modules
+  scripts/openapi_discovery.py --refresh
+  scripts/openapi_discovery.py --find-related "webhook"
         """
     )
     

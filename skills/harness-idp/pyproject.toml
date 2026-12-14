@@ -1,0 +1,19 @@
+[project]
+name = "harness-idp"
+version = "0.1.0"
+description = "Run Harness IDP Scaffolder workflows and query the catalog"
+requires-python = ">=3.11"
+dependencies = [
+  "pyyaml>=6",
+  "requests>=2.31",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8,<9.2",
+  "pytest-bdd>=8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["scripts"]
