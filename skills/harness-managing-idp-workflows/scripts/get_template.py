@@ -8,12 +8,15 @@ Usage:
 """
 
 import sys
+from pathlib import Path
 import json
 import argparse
 import requests
 import yaml
 
-from harness_config import load_harness_config
+# harness-core is a sibling skill; put its scripts/ on the path (see harness-core/SKILL.md)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "harness-core" / "scripts"))
+from harness_config import load_harness_config  # noqa: E402
 
 
 def fetch_template(template_name: str, namespace: str = "account", cfg = None) -> dict:

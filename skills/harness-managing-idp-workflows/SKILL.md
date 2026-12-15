@@ -7,6 +7,10 @@ description: Execute Harness.io IDP Scaffolder templates and workflows programma
 
 This skill provides programmatic interaction with the Harness.io IDP Scaffolder API.
 
+## Dependency: harness-core
+
+Scripts import `harness_config` (and the schema downloader) from the sibling `../harness-core/scripts/` directory, which they add to `sys.path` from `__file__`. Keep `harness-core` installed next to this skill.
+
 ## Prerequisites
 - Valid credentials: `HARNESS_ACCOUNT_ID` and `HARNESS_API_KEY` environment variables.
 
