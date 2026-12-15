@@ -38,7 +38,9 @@ The agent sees only `name` and `description` until the skill loads. The descript
 
 Put no "when to use" section in the body. The body loads after the choice is made.
 
-Name: lowercase, digits and hyphens, at most 64 characters, the same as the folder. No reserved words (`anthropic`, `claude`). No vague names (`helper`, `utils`, `tools`). Use one naming pattern across the collection.
+Name: lowercase, digits and hyphens, at most 64 characters, the same as the folder ([specification](https://agentskills.io/specification)). No reserved words (`anthropic`, `claude`), no vague names (`helper`, `utils`, `tools`) and no overly generic ones (`documents`, `data`, `files`).
+
+Use a gerund phrase that names the activity: `processing-pdfs`, `reviewing-code`, `managing-jira-issues` ([Anthropic naming conventions](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices#naming-conventions)). A family of skills that share code through a `<family>-core` library keeps the family prefix first: `harness-running-pipelines`, `harness-core`. Skills stay flat, one folder each. Existing names change gradually, when a skill is next changed substantially ([ADR 0008](../../../docs/adr/0008-skill-naming-gerund-with-family-prefix.md)).
 
 *Test* **[checked]**: frontmatter rules, name matches folder, `Use when` (or `Triggers on`) present, `Not for` advised. Trigger quality: run should-trigger and should-not-trigger queries ([optimizing descriptions](https://agentskills.io/skill-creation/optimizing-descriptions)).
 

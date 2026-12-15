@@ -255,7 +255,7 @@ Validation checks:
 ## Best Practices
 
 1. **Specific Descriptions** — Include keywords and trigger conditions. Avoid vague language.
-2. **Consistent Naming** — Use kebab-case, keep names short (2–4 words).
+2. **Consistent Naming** — Use kebab-case, keep names short (2–4 words), and use a gerund phrase (`processing-pdfs`); a family of skills keeps its prefix first (`harness-running-pipelines`). See [ADR 0008](../adr/0008-skill-naming-gerund-with-family-prefix.md).
 3. **Clear Scope** — Skills should cover one coherent unit of work.
 4. **Moderate Content** — Focus on what agents *wouldn't* know without the skill.
 5. **Progressive Disclosure** — Keep `SKILL.md` body concise; reference files for detailed content.
