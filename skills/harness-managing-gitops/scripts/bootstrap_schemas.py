@@ -1,44 +1,28 @@
 #!/usr/bin/env python3
 """
 Bootstrap / cache Harness GitOps official OpenAPI specs for harness-managing-gitops.
-Downloads specs idempotently on first use or on demand.
+Thin wrapper: the download logic lives in harness-core/scripts/schema_bootstrap.py.
 """
 
 import sys
-import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "harness-core" / "scripts"))
+import schema_bootstrap  # noqa: E402
+
+SPEC_BASE = "https://raw.githubusercontent.com/api-evangelist/harness/main/openapi"
 SKILL_DIR = Path(__file__).resolve().parent.parent
 SCHEMAS_DIR = SKILL_DIR / "schemas"
 
 SCHEMAS = {
-    "harness-applications-api.yaml": "https://raw.githubusercontent.com/api-evangelist/harness/main/openapi/harness-applications-api-openapi.yml",
-    "harness-agents-api.yaml": "https://raw.githubusercontent.com/api-evangelist/harness/main/openapi/harness-agents-api-openapi.yml",
+    "harness-applications-api.yaml": f"{SPEC_BASE}/harness-applications-api-openapi.yml",
+    "harness-agents-api.yaml": f"{SPEC_BASE}/harness-agents-api-openapi.yml",
 }
 
 
-def ensure_schemas(force: bool = False) -> None:
-    SCHEMAS_DIR.mkdir(parents=True, exist_ok=True)
-    for filename, url in SCHEMAS.items():
-        dest = SCHEMAS_DIR / filename
-        if not force and dest.exists() and dest.stat().st_size > 0:
-            continue
-        print(f"↓ Fetching {filename} from {url}...")
-        try:
-            req = urllib.request.Request(
-                url,
-                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
-            )
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                data = resp.read()
-                with open(dest, "wb") as f:
-                    f.write(data)
-            print(f"  ✓ {filename} cached successfully ({len(data)} bytes)")
-        except Exception as e:
-            print(f"  ⚠️ Warning: Failed to download {filename}: {e}", file=sys.stderr)
+def ensure_schemas(force: bool = False) -> list[str]:
+    return schema_bootstrap.ensure_schemas(SCHEMAS_DIR, SCHEMAS, force=force)
 
 
 if __name__ == "__main__":
-    force_download = "--force" in sys.argv
-    ensure_schemas(force=force_download)
-    print("✨ GitOps schemas bootstrap complete.")
+    sys.exit(schema_bootstrap.run_cli(SCHEMAS_DIR, SCHEMAS, "✨ GitOps schemas bootstrap complete."))

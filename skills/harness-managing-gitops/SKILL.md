@@ -7,6 +7,10 @@ description: Use when authoring, configuring, reviewing, or managing Harness Git
 
 Configure, author, and manage declarative Harness GitOps (Argo CD-based) applications, clusters, repositories, and sync workflows.
 
+## Dependency: harness-core
+
+Scripts import `harness_config` (and the schema downloader) from the sibling `../harness-core/scripts/` directory, which they add to `sys.path` from `__file__`. Keep `harness-core` installed next to this skill.
+
 ## Prerequisites
 - For API operations: credentials configured via 12-factor hierarchy (CLI flags > ENV > `~/.config/harness/<profile>`).
 - For offline YAML authoring: no credentials needed.
@@ -20,7 +24,7 @@ Configure, author, and manage declarative Harness GitOps (Argo CD-based) applica
    - Identifiers must be alphanumeric/underscore (`^[a-zA-Z_][0-9a-zA-Z_]{0,127}$`).
    - Sync policies must specify automated prune, self-heal, and sync options explicitly to avoid unexpected mutations.
 3. **12-Factor Configuration**:
-   - Uses `scripts/harness_config.py` for API interaction with `/gitops/api/v1/agents/...` and `/gitops/api/v1/applications/...`.
+   - Uses `harness-core/scripts/harness_config.py` (see Dependency below) for API interaction with `/gitops/api/v1/agents/...` and `/gitops/api/v1/applications/...`.
 
 ## Reference Materials
 - `references/gitops-application-schema.md`: Application, destination, source (Helm/Kustomize), and syncPolicy structure.
