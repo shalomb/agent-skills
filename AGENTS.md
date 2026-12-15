@@ -257,5 +257,4 @@ This repository aligns with:
 
 ## Branching
 
-Feature and fix branches target `develop`, not `main`. `main` only receives
-reviewed merges of `develop`. Keep `develop` current by merging `main` into it.
+Feature and fix branches target `main`. Merge them fast-forward only, after review.
