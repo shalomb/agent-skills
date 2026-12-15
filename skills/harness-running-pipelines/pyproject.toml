@@ -6,6 +6,7 @@ requires-python = ">=3.11"
 dependencies = [
   "pyyaml>=6",
   "jsonschema>=4",
+  "requests>=2.31",
 ]
 
 [dependency-groups]

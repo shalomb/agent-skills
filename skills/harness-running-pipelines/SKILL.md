@@ -7,6 +7,10 @@ description: Use when authoring, modifying, reviewing, validating, reverse-engin
 
 Author, reverse-engineer live pipelines, validate offline against official Harness JSON schemas, and trigger Harness NextGen CI/CD pipelines via REST API.
 
+## Dependency: harness-core
+
+Scripts import `harness_config` (and the schema downloader) from the sibling `../harness-core/scripts/` directory, which they add to `sys.path` from `__file__`. Keep `harness-core` installed next to this skill.
+
 ## Core Rules & Invariants
 
 1. **Deterministic Verification First**:
