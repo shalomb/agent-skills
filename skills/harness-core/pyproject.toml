@@ -1,0 +1,17 @@
+[project]
+name = "harness-core"
+version = "0.1.0"
+description = "Shared configuration loader and schema bootstrap for the Harness skills"
+requires-python = ">=3.11"
+dependencies = [
+  "pyyaml>=6",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8,<9.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["scripts"]
