@@ -108,11 +108,23 @@ def step_parameters(execution: dict, step_identifier: str) -> dict:
     return {}
 
 
+def plan_execution_id(trigger_response: dict) -> str:
+    """Execution id from an execute_pipeline response (data.planExecution.uuid).
+
+    Prefer this over latest_execution_id right after a trigger: the execution
+    summary list lags a few seconds behind a new run.
+    """
+    uuid = (((trigger_response or {}).get("data") or {}).get("planExecution") or {}).get("uuid")
+    if not uuid:
+        raise RuntimeError("trigger response has no data.planExecution.uuid")
+    return uuid
+
+
 def connected_delegates(org_id=None, project_id=None, cfg=None) -> list[dict]:
     """Delegates currently connected. Raises RuntimeError on a non-2xx response.
 
-    Tries GET listDelegates, then POST with an empty JSON body when GET is not
-    allowed (405). Tolerates several response shapes: a list under data /
+    Tries GET listDelegates, then POST with a {"filterType": "Delegate"} body (the API
+    rejects an empty one) when GET is not allowed (405). Tolerates several response shapes: a list under data /
     resource / resource.delegates, or a bare list. A delegate counts as connected
     when its `connected` flag is true, or when the flag is absent and it is not
     reported disconnected.
@@ -123,7 +135,7 @@ def connected_delegates(org_id=None, project_id=None, cfg=None) -> list[dict]:
     url = f"{cfg.base_url}/ng/api/delegate-setup/listDelegates?{query}"
     resp = requests.get(url, headers=cfg.headers(), timeout=30)
     if resp.status_code in (404, 405):
-        resp = requests.post(url, json={}, headers=cfg.headers(), timeout=30)
+        resp = requests.post(url, json={"filterType": "Delegate"}, headers=cfg.headers(), timeout=30)
     if not resp.ok:
         raise RuntimeError(f"Failed to list delegates ({resp.status_code}): {resp.text}")
 

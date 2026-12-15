@@ -4,7 +4,9 @@ Run with:
     HARNESS_PROFILE=<profile> HARNESS_PROJECT_ID=<project> \
         uv run --project skills/harness-pipeline pytest -m live
 Assumes nothing about the account: org/project come from config, the test skips
-when credentials, a project, or a connected delegate are missing.
+when credentials or a project are missing. Delegates are not listed up front:
+an account-level delegate is invisible to a project-scoped token, so the test
+runs the pipeline and skips only if the run fails for want of a delegate.
 """
 
 import os
@@ -44,12 +46,6 @@ def cfg():
 
 @pytest.fixture
 def pipeline(cfg):
-    try:
-        if not get_execution.connected_delegates(cfg=cfg):
-            pytest.skip("no connected delegate in this project")
-    except RuntimeError as e:
-        pytest.skip(f"delegate preflight failed: {e}")
-
     ident = f"hello_world_{uuid.uuid4().hex[:8]}"
     doc = yaml.safe_load(FIXTURE.read_text())
     doc["pipeline"].update(
@@ -77,11 +73,15 @@ def test_create_run_inspect_delete(cfg, pipeline):
         {"name": "greeting", "type": "String", "value": greeting},
         {"name": "target", "type": "String", "value": target},
     ]}}
-    execute_pipeline.trigger_pipeline(ident, cfg.org_id, cfg.project_id, inputs=inputs, cfg=cfg)
+    triggered = execute_pipeline.trigger_pipeline(ident, cfg.org_id, cfg.project_id, inputs=inputs, cfg=cfg)
 
-    plan_id = get_execution.latest_execution_id(ident, cfg=cfg)
+    plan_id = get_execution.plan_execution_id(triggered)
     result = get_execution.wait_for_execution(plan_id, cfg=cfg, timeout=180, interval=5)
 
-    assert get_execution.execution_status(result) == "Success", get_execution.step_results(result)
+    status = get_execution.execution_status(result)
+    steps = get_execution.step_results(result)
+    if status != "Success" and "delegate" in str(steps).lower():
+        pytest.skip(f"no delegate could run the step: {steps}")
+    assert status == "Success", steps
     script = get_execution.step_parameters(result, "say")["spec"]["source"]["spec"]["script"]
     assert greeting in script and target in script

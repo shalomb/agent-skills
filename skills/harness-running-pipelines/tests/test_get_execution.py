@@ -170,10 +170,19 @@ def test_connected_delegates_falls_back_to_post(wired, cfg):
     wired.add("GET", "listDelegates", FakeResponse(status=405))
     wired.add("POST", "listDelegates", FakeResponse({"resource": [{"connected": True}]}))
     assert len(ge.connected_delegates(cfg=cfg)) == 1
-    assert wired.calls[1]["json"] == {}
+    assert wired.calls[1]["json"] == {"filterType": "Delegate"}
 
 
 def test_connected_delegates_error_raises(wired, cfg):
     wired.add("GET", "listDelegates", FakeResponse(status=403, text="no"))
     with pytest.raises(RuntimeError, match="403"):
         ge.connected_delegates(cfg=cfg)
+
+
+def test_plan_execution_id_reads_trigger_response():
+    assert ge.plan_execution_id({"data": {"planExecution": {"uuid": "abc"}}}) == "abc"
+
+
+def test_plan_execution_id_missing_raises():
+    with pytest.raises(RuntimeError, match="planExecution"):
+        ge.plan_execution_id({"data": {}})
