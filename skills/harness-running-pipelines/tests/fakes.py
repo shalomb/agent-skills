@@ -34,3 +34,9 @@ class FakeHttp:
 
     def post(self, url, **kw):
         return self._handle("POST", url, **kw)
+
+    def put(self, url, **kw):
+        return self._handle("PUT", url, **kw)
+
+    def delete(self, url, **kw):
+        return self._handle("DELETE", url, **kw)

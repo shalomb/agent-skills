@@ -56,6 +56,21 @@ Trigger pipeline execution using 12-factor configuration:
 uv run --project <skill-dir> <skill-dir>/scripts/execute_pipeline.py --pipeline <pipeline-id> --project <project-id> [--org <org-id>] [--inputs <inputs.yaml>]
 ```
 
+### 4. Creating, Running and Following Pipelines
+```bash
+uv run --project <skill-dir> <skill-dir>/scripts/create_pipeline.py --file pipeline.yaml [--update] [--org <org-id>] [--project <project-id>]
+uv run --project <skill-dir> <skill-dir>/scripts/get_execution.py (--execution <planExecutionId> | --pipeline <pipeline-id>) [--wait --timeout 600 --interval 5]
+uv run --project <skill-dir> <skill-dir>/scripts/delete_pipeline.py --pipeline <pipeline-id>
+```
+`create_pipeline.py` prints the identifier (`--update` does a PUT to the identifier in the YAML). `get_execution.py` prints status, runSequence and each step's status and failure message; it exits 0 on Success, 1 on any other status, 2 on `--wait` timeout. `delete_pipeline.py` treats a missing pipeline as already deleted.
+
+### Live smoke test
+Opt-in, excluded from `make test`. It needs a connected delegate and creates then deletes a throwaway pipeline:
+```bash
+HARNESS_PROFILE=<profile> HARNESS_PROJECT_ID=<project> uv run --project skills/harness-pipeline pytest -m live
+```
+It skips with a reason when credentials, a project, or a delegate are missing.
+
 ## Gotchas
 
 - The validator fails closed. If `schemas/pipeline.json` is missing and cannot be downloaded, every document fails with "Pipeline schema unavailable". Run `uv run --project <skill-dir> <skill-dir>/scripts/bootstrap_schemas.py --force` with network access, then validate again.

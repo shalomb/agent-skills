@@ -1,0 +1,34 @@
+pipeline:
+  name: hello_world
+  identifier: hello_world
+  orgIdentifier: ORG_PLACEHOLDER
+  projectIdentifier: PROJECT_PLACEHOLDER
+  variables:
+    - name: greeting
+      type: String
+      value: <+input>.default(hello)
+    - name: target
+      type: String
+      value: <+input>.default(world)
+  stages:
+    - stage:
+        name: greet
+        identifier: greet
+        type: Custom
+        spec:
+          execution:
+            steps:
+              - step:
+                  type: ShellScript
+                  name: say
+                  identifier: say
+                  timeout: 2m
+                  spec:
+                    shell: Bash
+                    onDelegate: true
+                    source:
+                      type: Inline
+                      spec:
+                        script: echo "<+pipeline.variables.greeting>, <+pipeline.variables.target>!"
+                    environmentVariables: []
+                    outputVariables: []

@@ -16,4 +16,6 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m \"not live\""
+markers = ["live: opt-in smoke test against a real Harness account (needs credentials)"]
 pythonpath = ["scripts"]
