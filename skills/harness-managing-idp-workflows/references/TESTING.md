@@ -19,7 +19,7 @@ tests/
 
 ```bash
 # Run all unit tests
-cd skills/harness-idp
+cd skills/harness-managing-idp-workflows
 python3 -m pytest tests/ -v
 
 # Run specific test class

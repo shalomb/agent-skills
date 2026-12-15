@@ -70,7 +70,7 @@ After copying skills, restart your agent and try triggering one:
 
 ### Infrastructure & Cloud
 - **tfc-api** - Query Terraform Cloud workspaces, runs, plans, logs
-- **harness-idp** - Execute Harness IDP templates and discover 1685+ APIs
+- **harness-managing-idp-workflows** - Execute Harness IDP templates and discover 1685+ APIs
 - **c4-architecture** - Generate C4 model architecture diagrams
 
 ### Project Management

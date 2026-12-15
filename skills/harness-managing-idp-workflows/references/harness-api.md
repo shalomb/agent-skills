@@ -1,5 +1,5 @@
 ---
-name: harness-idp
+name: harness-managing-idp-workflows
 description: Launch and monitor Harness.io IDP Scaffolder workflows. Execute any registered IDP template, manage task execution, and track provisioning status via API.
 ---
 
@@ -59,7 +59,7 @@ The skill is backed by **27 comprehensive unit tests** covering:
 
 **Run tests**:
 ```bash
-cd skills/harness-idp
+cd skills/harness-managing-idp-workflows
 python3 -m pytest tests/ -v
 ```
 
@@ -125,7 +125,7 @@ Discover and audit API keys by user, service account, or type.
 import requests
 import time
 
-api_key = "{HARNESS_API_KEY}"
+api_key = "<api-key>"
 account_id = "{HARNESS_ACCOUNT_ID}"
 user_id = "{USER_ID}"  # e.g., user-uuid-randomized
 
@@ -176,7 +176,7 @@ from typing import Dict, Any
 
 client = HarnessScaffolderClient(
     account_id="{HARNESS_ACCOUNT_ID}",
-    api_key="{HARNESS_API_KEY}",
+    api_key="<api-key>",
     base_url="https://idp.harness.io"  # or your custom Harness instance
 )
 
@@ -225,7 +225,7 @@ Query project-level access control and team structure.
 ```python
 import requests
 
-api_key = "{HARNESS_API_KEY}"
+api_key = "<api-key>"
 account_id = "{HARNESS_ACCOUNT_ID}"
 org_id = "{ORG_ID}"
 project_id = "{PROJECT_ID}"
@@ -370,7 +370,7 @@ import time
 
 client = HarnessScaffolderClient(
     account_id="{HARNESS_ACCOUNT_ID}",
-    api_key="{HARNESS_API_KEY}"
+    api_key="<api-key>"
 )
 
 # Poll task with callback
@@ -424,7 +424,7 @@ from harness_idp_client import HarnessScaffolderClient
 
 client = HarnessScaffolderClient(
     account_id="{HARNESS_ACCOUNT_ID}",
-    api_key="{HARNESS_API_KEY}"
+    api_key="<api-key>"
 )
 
 task = client.get_task("{TASK_ID}")
@@ -454,7 +454,7 @@ Query the available entity kinds to understand the Harness service catalog struc
 ```python
 import requests
 
-api_key = "{HARNESS_API_KEY}"
+api_key = "<api-key>"
 account_id = "{HARNESS_ACCOUNT_ID}"
 
 # Get all entity kinds
@@ -508,7 +508,7 @@ Query the Harness service catalog to discover components, APIs, and resources.
 ```python
 import requests
 
-api_key = "{HARNESS_API_KEY}"
+api_key = "<api-key>"
 account_id = "{HARNESS_ACCOUNT_ID}"
 
 # Query service catalog entities
@@ -567,7 +567,7 @@ Discover Harness workflows organized by entity groups (Solutions Factory, DevOps
 import requests
 import json
 
-api_key = "{HARNESS_API_KEY}"
+api_key = "<api-key>"
 account_id = "{HARNESS_ACCOUNT_ID}"
 
 url = 'https://app.harness.io/gateway/v1/entities/groups'
@@ -1221,7 +1221,7 @@ from harness_idp_client import HarnessScaffolderClient
 
 client = HarnessScaffolderClient(
     account_id="{HARNESS_ACCOUNT_ID}",
-    api_key="{HARNESS_API_KEY}"
+    api_key="<api-key>"
 )
 
 # Stream events in real-time
@@ -1288,7 +1288,7 @@ from harness_idp_client import HarnessScaffolderClient
 # Initialize client
 client = HarnessScaffolderClient(
     account_id="${HARNESS_ACCOUNT_ID}",
-    api_key="${HARNESS_API_KEY}",
+    api_key=os.environ["HARNESS_API_KEY"],
     base_url="${HARNESS_BASE_URL}"
 )
 
@@ -1369,7 +1369,7 @@ PYTHON_EOF
 
 ```bash
 export HARNESS_ACCOUNT_ID="your-account-id"
-export HARNESS_API_KEY="your-api-key"  # Treat as secret
+export HARNESS_API_KEY="<api-key>"  # Treat as secret
 ```
 
 ### Programmatic (Alternative)
@@ -1951,7 +1951,7 @@ except Exception as e:
 ### Running Tests
 
 ```bash
-cd skills/harness-idp
+cd skills/harness-managing-idp-workflows
 
 # Run all tests
 python3 -m pytest tests/ -v
@@ -2005,7 +2005,7 @@ client = HarnessScaffolderClient()
 echo "https://app.harness.io/ng/account/{HARNESS_ACCOUNT_ID}/module/idp/create/tasks/{TASK_ID}"
 
 # Query task API directly
-curl -H "x-api-key: {HARNESS_API_KEY}" \
+curl -H "x-api-key: <api-key>" \
   https://idp.harness.io/{HARNESS_ACCOUNT_ID}/idp/api/scaffolder/v2/tasks/{TASK_ID}
 ```
 

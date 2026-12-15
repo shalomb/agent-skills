@@ -24,7 +24,7 @@ Complete list of external URLs, APIs, and references used throughout this docume
 | **OpenAPI Browser UI** | https://apidocs.harness.io | Interactive API explorer (read-only, no auth) |
 
 ### Harness API Modules (in official spec)
-Documented in: `skills/harness-idp/references/OPENAPI-XREF.md`
+Documented in: `skills/harness-managing-idp-workflows/references/OPENAPI-XREF.md`
 
 | Module | Endpoints | Key APIs |
 |--------|-----------|----------|
@@ -91,7 +91,7 @@ Documented in: `skills/harness-idp/references/OPENAPI-XREF.md`
 |------|---------|---------|
 | `./skills/` | Main skills repository | All documentation and skills |
 | `./docs/` | Documentation system | Diataxis-organized guides |
-| `./skills/harness-idp/` | Harness IDP skill | Production-ready skill with OpenAPI discovery |
+| `./skills/harness-managing-idp-workflows/` | Harness IDP skill | Production-ready skill with OpenAPI discovery |
 | `~/.agents/skills/` | User-level skills (convention) | Cross-client interoperability |
 | `<project>/.agents/skills/` | Project-level skills (convention) | Repository-specific skills |
 
@@ -146,8 +146,8 @@ Documented in: `skills/harness-idp/references/OPENAPI-XREF.md`
 ### Skill Documentation
 
 #### Harness IDP Skill
-- Location: `skills/harness-idp/`
-- Main: `skills/harness-idp/SKILL.md`
+- Location: `skills/harness-managing-idp-workflows/`
+- Main: `skills/harness-managing-idp-workflows/SKILL.md`
 - Docs:
   - `SKILL.md` - Skill instructions
   - `OPENAPI-FALLBACK.md` - Discovery system guide
@@ -198,7 +198,7 @@ Documented in: `skills/harness-idp/references/OPENAPI-XREF.md`
 - `POST /pipeline/api/inputSets/merge` - Merge input sets
 - `POST /pipeline/api/pipeline/execute/{identifier}` - Execute pipeline
 
-See: `skills/harness-idp/references/OPENAPI-XREF.md` for complete reference with parameters and schemas.
+See: `skills/harness-managing-idp-workflows/references/OPENAPI-XREF.md` for complete reference with parameters and schemas.
 
 ## Development Tools & CLI Commands
 
@@ -214,10 +214,10 @@ See: `skills/harness-idp/references/OPENAPI-XREF.md` for complete reference with
 ### Agent Skills Discovery
 | Command | Purpose | Location |
 |---------|---------|----------|
-| `python3 openapi-discovery.py --search "keyword"` | Search APIs | `skills/harness-idp/` |
-| `python3 openapi-discovery.py --endpoint PATH --method POST` | Get endpoint docs | `skills/harness-idp/` |
-| `python3 openapi-discovery.py --list-modules` | List all modules | `skills/harness-idp/` |
-| `python3 openapi-discovery.py --find-related TERM` | Find related endpoints | `skills/harness-idp/` |
+| `python3 openapi-discovery.py --search "keyword"` | Search APIs | `skills/harness-managing-idp-workflows/` |
+| `python3 openapi-discovery.py --endpoint PATH --method POST` | Get endpoint docs | `skills/harness-managing-idp-workflows/` |
+| `python3 openapi-discovery.py --list-modules` | List all modules | `skills/harness-managing-idp-workflows/` |
+| `python3 openapi-discovery.py --find-related TERM` | Find related endpoints | `skills/harness-managing-idp-workflows/` |
 
 ## Testing & Quality Tools
 

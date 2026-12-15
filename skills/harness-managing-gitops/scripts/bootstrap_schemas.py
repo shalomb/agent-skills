@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Bootstrap / cache Harness GitOps official OpenAPI specs for harness-gitops.
+Bootstrap / cache Harness GitOps official OpenAPI specs for harness-managing-gitops.
 Downloads specs idempotently on first use or on demand.
 """
 

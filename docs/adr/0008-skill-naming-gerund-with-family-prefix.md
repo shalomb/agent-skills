@@ -20,9 +20,11 @@
 - A new skill MUST follow this convention. An existing skill is renamed when it is next changed substantially, not in a bulk rename.
 - A family is two or more skills that share code through a `<family>-core` skill. Only families get a prefix; a single skill about a product puts the product after the gerund (`managing-jira-issues`).
 - `<family>-core` is a library, not an activity, so it keeps the noun `core`.
+- The harness family is the one deliberate bulk rename, done on request; all other skills keep their names until next changed substantially.
 - A rename updates every reference in the same commit: imports by sibling path, `skills/README.md`, links in other skills and docs.
 
 ## Consequences
 
-- The harness family is renamed first, on its own branch: `harness-pipeline` to `harness-running-pipelines`, `harness-idp` to `harness-managing-idp-workflows`, `harness-gitops` to `harness-managing-gitops`; `harness-core` keeps its name.
+- The per-skill config file is named after the skill, so `harness-idp.env` becomes `harness-managing-idp-workflows.env`; users rename it by hand. `skill-config.sh` still accepts the old `harness-idp` name.
+- The harness family is renamed first, on its own branch: `harness-pipeline` to `harness-running-pipelines`, `harness-idp` to `harness-managing-idp-workflows`, `harness-gitops` to `harness-managing-gitops`; `harness-core` does not exist yet; extract it when two of the three share code.
 - `skills/skill-creator/references/principles.md` states the rule; a validator warning for non-gerund names is future work.

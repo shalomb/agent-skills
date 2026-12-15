@@ -31,7 +31,7 @@ If not in a git repo, `$PWD` relative to `$HOME` is used.
 $XDG_CONFIG_HOME/agent-skills/          # default: ~/.config/agent-skills/
 ├── github-cli.env                       # global github-cli defaults
 ├── tfc-api.env                          # global tfc-api defaults
-├── harness-idp.env                      # global harness-idp defaults
+├── harness-managing-idp-workflows.env                      # global harness-managing-idp-workflows defaults
 └── projects/
     └── acme-corp/
         └── my-repo/
@@ -140,7 +140,7 @@ See `skills/github-cli/config.env.template` for the full list.
 
 See `skills/tfc-api/config.env.template` for the full list.
 
-### `harness-idp.env`
+### `harness-managing-idp-workflows.env`
 
 | Key | Description |
 |-----|-------------|

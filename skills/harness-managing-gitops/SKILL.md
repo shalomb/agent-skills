@@ -1,5 +1,5 @@
 ---
-name: harness-gitops
+name: harness-managing-gitops
 description: Use when authoring, configuring, reviewing, or managing Harness GitOps and Argo CD applications, ApplicationSets, repositories, clusters, sync policies, or GitOps agent mappings.
 ---
 

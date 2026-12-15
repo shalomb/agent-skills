@@ -10,7 +10,7 @@ Usage:
 
     client = HarnessScaffolderClient(
         account_id="your-account-id",
-        api_key="your-api-key"
+        api_key="<api-key>"
     )
 
     # Create task

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Bootstrap / cache Harness official JSON schemas for harness-pipeline.
+Bootstrap / cache Harness official JSON schemas for harness-running-pipelines.
 Downloads schemas idempotently on first use or on demand.
 """
 

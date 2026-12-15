@@ -1,5 +1,5 @@
 ---
-name: harness-pipeline
+name: harness-running-pipelines
 description: Use when authoring, modifying, reviewing, validating, reverse-engineering, or executing Harness NextGen CD/CI pipelines in YAML, configuring deployment/custom stages and step groups, inspecting live pipelines, or triggering runs via API.
 ---
 

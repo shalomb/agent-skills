@@ -25,7 +25,7 @@
 #   $XDG_CONFIG_HOME/agent-skills/
 #   ├── github-cli.env            # global defaults for github-cli skill
 #   ├── tfc-api.env               # global defaults for tfc-api skill
-#   ├── harness-idp.env           # global defaults for harness-idp skill
+#   ├── harness-managing-idp-workflows.env           # global defaults for harness-managing-idp-workflows skill
 #   └── projects/
 #       └── acme-corp/
 #           └── my-repo/
@@ -304,7 +304,7 @@ EOF
 #TFC_WORKSPACE=
 EOF
       ;;
-    harness-idp)
+    harness-managing-idp-workflows|harness-idp)
       cat << 'EOF'
 # Harness account ID
 #HARNESS_ACCOUNT_ID=

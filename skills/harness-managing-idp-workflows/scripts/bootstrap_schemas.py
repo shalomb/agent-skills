@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Bootstrap / cache Harness IDP & Backstage official schemas for harness-idp.
+Bootstrap / cache Harness IDP & Backstage official schemas for harness-managing-idp-workflows.
 Downloads schemas idempotently on first use or on demand.
 """
 

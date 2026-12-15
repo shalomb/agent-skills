@@ -7,7 +7,7 @@ Handles credential validation, task creation, monitoring, and error reporting.
 
 Usage:
     export HARNESS_ACCOUNT_ID="your-account-id"
-    export HARNESS_API_KEY="your-api-key"
+    export HARNESS_API_KEY="<api-key>"
 
     python execute_workflow.py \\
         --template MyTemplate \\
