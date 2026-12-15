@@ -10,3 +10,5 @@
 - [x] Layer wizard over cached upstream with local CLI patterns <!-- [id: layer-wizard-over-cached-upstream] [prio: P2] [created: 2026-11-12T17:40:21Z] [done: 2026-11-12T17:42Z] [commit: e6c9118] -->
 - [x] Layer teach over cached upstream with local pedagogical biases <!-- [id: layer-teach-over-cached-upstream] [prio: P2] [created: 2026-11-12T17:40:21Z] [done: 2026-11-12T17:43Z] [commit: e7fa9fa] -->
 - [x] Update documentation and Makefile install hooks for upstream cache sync <!-- [id: update-documentation-and-makefile-instal] [prio: P2] [created: 2026-11-12T17:40:21Z] [done: 2026-11-12T17:44Z] [commit: cf9bf6c] -->
+- [x] Migrate harness-gitops to harness-core and add tests <!-- [id: migrate-harness-gitops-to-harness-core-a] [prio: P2] [created: 2026-12-15T13:04:11Z] [scope: skills/harness-gitops/] [done: 2026-12-15T13:25Z] [commit: 290af28] -->
+- [ ] harness-gitops SKILL.md links missing references/gitops-agent-guide.md <!-- [id: harness-gitops-skillmd-links-missing-ref] [prio: P2] [created: 2026-12-15T13:19:13Z] [scope: skills/harness-gitops/] -->
