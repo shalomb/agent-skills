@@ -27,6 +27,10 @@ LIFECYCLE_MATRIX = {
         "systematic-debugging",
         "bart-adversarial-reviewer",
     ],
+    "clarity-over-brevity.md": [
+        "test-driven-development",
+        "bart-adversarial-reviewer",
+    ],
     "never-cut-floor.md": [
         "design-thinking",
         "adzic-bdd",
