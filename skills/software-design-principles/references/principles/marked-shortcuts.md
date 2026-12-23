@@ -2,6 +2,7 @@
 
 **Tags:** `Technical Debt`, `Simplicity`, `Traceability`
 **Related Principles:** [Smallest Complete Change](smallest-complete-change.md) — shortcuts are how small changes stay honest about their limits; [Declared Load](declared-load.md) — the limit is usually a load; [Evidence-First](evidence-first.md) — a marked shortcut is a decision, not a review finding.
+**Related Augmented Coding Patterns:** [Decision Guards](https://ai-coding-patterns.dev/patterns/decision-guards/) — inline markers pointing to concise rationales that stop agents and reviewers from "fixing" intentional tradeoffs; [Obedient Contractor](https://ai-coding-patterns.dev/obstacles/obedient-contractor/) *(obstacle)* — short-term mindset leaves behind unmarked quick fixes that silently become technical debt.
 
 ## Context/Problem
 A simple solution with a known limit is often the right call: an in-memory list instead of a database, a linear scan instead of an index. Unmarked, the limit is forgotten. "Later" becomes "never", until the limit is crossed in production and nobody remembers it was deliberate. Unmarked shortcuts are also re-flagged in every review.

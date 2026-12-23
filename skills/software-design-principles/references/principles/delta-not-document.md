@@ -2,6 +2,7 @@
 
 **Tags:** `Efficiency`, `Architecture`, `Human-in-the-Loop`, `Token Economy`
 **Related Principles:** [Commensurate Scaling](commensurate-scaling.md) — cost grows with the change, not with the size of the artefact; [Least-Resistance Defaults](least-resistance-defaults.md) — unchanged parts mean consent, so only changes need attention.
+**Related Augmented Coding Patterns:** [Offload Deterministic](https://ai-coding-patterns.dev/patterns/offload-deterministic/) — let deterministic code compute the diff rather than asking the model to re-read and compare; [Noise Cancellation](https://ai-coding-patterns.dev/patterns/noise-cancellation/) — collapse unchanged material so only signal enters context; [External Context](https://ai-coding-patterns.dev/patterns/external-context/) — keep raw artefacts out of the main thread and pass back only the distilled result.
 
 ## Context/Problem
 A producer sends a document to a reviewer and gets it back with edits. If the producer reads the full document again to find the changes, the cost is proportional to the document size on every round, and the changes are easy to miss among unchanged content.

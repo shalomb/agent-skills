@@ -20,7 +20,7 @@ When the user asks to capture or remember a newly discovered design principle:
 4. Identify **Tags** (e.g. UX, Architecture, Refactoring, Security) and any
    **Related Principles** already in the catalogue, for cross-referencing.
 5. Create a new markdown file in `references/principles/<kebab-case-name>.md` with:
-   - **Tags** and **Related Principles** (immediately under the title)
+   - **Tags**, **Related Principles**, and (when applicable) **Related Augmented Coding Patterns** (immediately under the title)
    - **Context/Problem**
    - **Solution/Pattern**
    - **Example** (Use the exact coding context where it was discovered)

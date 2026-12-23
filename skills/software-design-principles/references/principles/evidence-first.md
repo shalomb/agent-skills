@@ -2,6 +2,7 @@
 
 **Tags:** `TDD`, `Debugging`, `Code Review`, `Falsifiability`
 **Related Principles:** [Scope Before Code](scope-before-code.md) — evidence is gathered over the declared scope; [Declared Load](declared-load.md) — a scale finding's evidence is a case at the declared load; [Marked Shortcuts](marked-shortcuts.md) — a marked shortcut is a decision, not a finding.
+**Related Augmented Coding Patterns:** [Unvalidated Leaps](https://ai-coding-patterns.dev/anti-patterns/unvalidated-leaps/) *(anti-pattern)* — building fixes on unverified assumptions instead of checking each step against concrete evidence; [Feedback Loop](https://ai-coding-patterns.dev/patterns/feedback-loop/) — ground iteration in an observable success signal (failing tests, logs, linters) rather than guesswork; [Approved Logs](https://ai-coding-patterns.dev/patterns/approved-logs/) — turn concrete production log evidence directly into a failing regression test before fixing; [Approved Scenarios](https://ai-coding-patterns.dev/patterns/approved-scenarios/) — anchor behaviour in concrete input/output fixtures that are easy to verify.
 
 ## Context/Problem
 Code is written for behaviour nobody demonstrated was missing, fixes are applied to bugs nobody reproduced, and reviews fill up with "consider" and "might" findings nobody can act on. Each one costs effort and attention, and the plausible-sounding ones are the hardest to reject.

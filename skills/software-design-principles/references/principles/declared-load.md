@@ -2,6 +2,7 @@
 
 **Tags:** `Scalability`, `Performance`, `Concurrency`, `Shift-Left`
 **Related Principles:** [Commensurate Scaling](commensurate-scaling.md) — how to grow once the load is known; [Scope Before Code](scope-before-code.md) — load is part of what a change must be designed for; [Smallest Complete Change](smallest-complete-change.md) — no scale machinery beyond the declared load.
+**Related Augmented Coding Patterns:** [Check Alignment](https://ai-coding-patterns.dev/patterns/check-alignment/) — make assumptions explicit before implementation so load constraints are agreed upfront; [Decision Guards](https://ai-coding-patterns.dev/patterns/decision-guards/) — record the load rationale inline so later refactors do not undo or over-engineer past the declared limit.
 
 ## Context/Problem
 Whether code is correct at scale depends on a load nobody wrote down. A script one person runs is judged against an imaginary million users and gets over-built: caches, queues and sharding nobody needs. A shared service is judged as if one person used it and ships check-then-write races, a query per item, or lists that only grow. Reviewers argue about scale because each assumes a different load.

@@ -2,6 +2,7 @@
 
 **Tags:** `UX`, `Developer Experience`, `Architecture`, `Automation`, `Boilerplate-Reduction`
 **Related Principles:** [Principle of Least Surprise](least-surprise.md) — both aim to match the consumer's expectations rather than force them to learn internals.
+**Related Augmented Coding Patterns:** [Coerce to Interface](https://ai-coding-patterns.dev/patterns/coerce-to-interface/) — encode required structure and invariants in the interface itself rather than relying on callers to remember boilerplate.
 
 ## Context/Problem
 When a user consumes a module or building block, they often have to provide boilerplate configuration or wire up disconnected components (like attaching a specific security group to an instance just to allow health checks to pass). If they forget, the deployment fails or times out.

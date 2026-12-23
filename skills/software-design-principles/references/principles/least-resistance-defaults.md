@@ -2,6 +2,7 @@
 
 **Tags:** `UX`, `Interaction Design`, `Defaults`, `Human-in-the-Loop`
 **Related Principles:** [DWIM](dwim.md) — both act on the user's likely intent; [Principle of Least Surprise](least-surprise.md) — the default must be the expected choice, not a convenient one.
+**Related Augmented Coding Patterns:** [Active Partner](https://ai-coding-patterns.dev/patterns/active-partner/) — turn passive compliance into two-way dialogue where recommendations are stated and pushback is invited; [Check Alignment](https://ai-coding-patterns.dev/patterns/check-alignment/) — surface concrete proposals early so the human spends effort only where they disagree.
 
 ## Context/Problem
 A system asks a person to confirm a set of choices. If every choice needs an explicit answer, the person does work even where they agree, so they skim, abandon, or answer at random. If the system silently assumes answers, the person loses control and errors go unnoticed.

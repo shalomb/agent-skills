@@ -16,3 +16,6 @@ This index acts as a quick reference registry for all software design principles
 - **[Evidence-First](principles/evidence-first.md)**: No failing test, no code; no reproduction, no fix; no concrete case, no review finding.
 - **[Marked Shortcuts](principles/marked-shortcuts.md)**: Mark each deliberate shortcut in the code with its limit and upgrade trigger, so deferrals form a greppable ledger instead of forgotten debt.
 - **[Declare the Unchecked](principles/declare-the-unchecked.md)**: End every report of work with what was skipped, what was not checked, and any risk, so gaps are visible at a glance.
+
+## External Cross-References
+Individual principle files include **Related Augmented Coding Patterns** links to corresponding patterns, anti-patterns, and obstacles in [Augmented Coding Patterns](https://ai-coding-patterns.dev/) (Lada Kesseler, Ivett Ördög, and contributors, CC BY 4.0; source: [lexler/augmented-coding-patterns](https://github.com/lexler/augmented-coding-patterns)).
