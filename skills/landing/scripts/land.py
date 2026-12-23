@@ -135,11 +135,30 @@ def gh_json(*args: str) -> Any:
         return None
 
 
-def repo_facts(default: str, branch: str | None, use_gh: bool) -> dict[str, Any]:
+def origin_host() -> str:
     url = git("remote", "get-url", "origin", check=False)
-    f: dict[str, Any] = {"host": "github" if "github.com" in url else ("none" if not url else "other"),
+    return "github" if "github.com" in url else ("none" if not url else "other")
+
+
+def merged_by(sha: str, prs: list[dict[str, Any]]) -> int | None:
+    """The merged PR that contained this commit. A PR merged earlier under the same branch name proves nothing."""
+    for p in prs:
+        oid = p.get("headRefOid")
+        if not oid:
+            continue
+        if sha == oid:
+            return p["number"]
+        if not ok("git", "cat-file", "-e", oid):  # e.g. "Update branch" on GitHub, never fetched here
+            git("fetch", "-q", "origin", f"refs/pull/{p['number']}/head", check=False)
+        if ok("git", "merge-base", "--is-ancestor", sha, oid):
+            return p["number"]
+    return None
+
+
+def repo_facts(default: str, branch: str | None, use_gh: bool) -> dict[str, Any]:
+    f: dict[str, Any] = {"host": origin_host(),
                          "private": None, "owner": None, "me": None, "protected": False, "open_pr": None,
-                         "pr_merged": False, "pr_template": pr_template()}
+                         "pr_merged": False, "merged_prs": [], "pr_template": pr_template()}
     if not use_gh or f["host"] != "github":
         return f
     r = gh_json("repo", "view", "--json", "visibility,owner,nameWithOwner")
@@ -155,13 +174,12 @@ def repo_facts(default: str, branch: str | None, use_gh: bool) -> dict[str, Any]
     me = gh_json("api", "user")
     f["me"] = me.get("login") if me else None
     if branch:
-        prs = gh_json("pr", "list", "--head", branch, "--state", "all", "--json", "number,state") or []
+        prs = gh_json("pr", "list", "--head", branch, "--state", "all", "--json", "number,state,headRefOid") or []
         for p in prs:
             if p["state"] == "OPEN":
                 f["open_pr"] = p["number"]
             if p["state"] == "MERGED":
-                f["pr_merged"] = True
-                f["merged_pr"] = p["number"]
+                f["merged_prs"].append({"number": p["number"], "headRefOid": p.get("headRefOid")})
     return f
 
 
@@ -210,7 +228,7 @@ def resolve_target(name: str, use_gh: bool) -> dict[str, Any]:
     if not use_gh:
         raise RuntimeError(f"{name}: a PR target needs gh")
     pr = gh_json("pr", "view", number[1] if number else name,
-                 "--json", "number,state,headRefName,isCrossRepository,url")
+                 "--json", "number,state,headRefName,headRefOid,isCrossRepository,url")
     if not pr:
         raise RuntimeError(f"gh could not read PR {name}")
     if url:
@@ -220,7 +238,8 @@ def resolve_target(name: str, use_gh: bool) -> dict[str, Any]:
     if pr["isCrossRepository"]:
         # its branch lives in the fork; a branch of the same name here is other work
         raise RuntimeError(f"PR #{pr['number']} comes from a fork: merge it with gh, there is nothing here to clean up")
-    return on_branch("pr", pr["headRefName"], pr=pr["number"], merged=pr["state"] == "MERGED")
+    return on_branch("pr", pr["headRefName"], pr=pr["number"], merged=pr["state"] == "MERGED",
+                     headRefOid=pr.get("headRefOid"))
 
 
 FOLD = re.compile(r"^(fixup!|squash!|amend!)|\bwip\b", re.IGNORECASE)
@@ -257,24 +276,35 @@ def plan(base: str | None, use_gh: bool, name: str | None = None) -> dict[str, A
     ahead = int(git("rev-list", "--count", f"{base}..{head}")) if head else 0
     behind = int(git("rev-list", "--count", f"{head}..{base}")) if head else 0
     facts = repo_facts(default, None if on_default else branch, use_gh)
-    if target and target.get("merged"):
-        facts["pr_merged"] = True
+    if target and target.get("merged") and target["pr"] not in [p["number"] for p in facts["merged_prs"]]:
+        facts["merged_prs"].append({"number": target["pr"], "headRefOid": target["headRefOid"]})
+    if head:
+        facts["merged_pr"] = merged_by(head, facts["merged_prs"])
+        facts["pr_merged"] = facts["merged_pr"] is not None
+    else:  # the merged PR's branch is already gone
+        facts["pr_merged"] = bool(target and target.get("merged"))
     ancestor = bool(head) and ok("git", "merge-base", "--is-ancestor", head, base)
     landed = ancestor or facts["pr_merged"]
-    remote_branch = bool(branch and not on_default and git("ls-remote", "--heads", "origin", branch, check=False))
-    blocked = []
+    tip = (git("ls-remote", "origin", f"refs/heads/{branch}", check=False).split() or [None])[0] \
+        if branch and not on_default else None
+    remote_landed = bool(tip) and (ok("git", "merge-base", "--is-ancestor", tip, base)
+                                   or merged_by(tip, facts["merged_prs"]) is not None)
+    blocked, warnings = [], []
+    if landed and tip and not remote_landed:
+        warnings.append(f"origin/{branch} has commits that have not landed: it is kept")
     if dirty:
         blocked.append(f"dirty working tree in {here}: commit or ask; never stash silently")
     cleanup = [] if on_default else cleanup_actions(
         branch=branch, worktree=here, main_checkout=main_checkout, ancestor=ancestor,
-        pr_merged=facts["pr_merged"], dirty=dirty, remote_branch=remote_branch, landed=landed,
+        pr_merged=facts["pr_merged"], dirty=dirty, remote_branch=remote_landed, landed=landed,
         local_branch=bool(branch) and ok("git", "rev-parse", "--verify", "-q", f"refs/heads/{branch}"))
     status = ("nothing to land" if on_default and not ahead and not dirty
               else "landed" if landed and not on_default else "to land")
     return {"target": target, "branch": branch, "default": default, "base": base, "head": head, "on_default": on_default,
             "status": status, "fold": fold_candidates(base, head) if head else [],
             "worktree": here, "main_checkout": main_checkout, "dirty": dirty, "ahead": ahead, "behind": behind,
-            "landed": landed, "repo": facts, **choose_route(facts), "cleanup": cleanup, "blocked": blocked}
+            "landed": landed, "repo": facts, **choose_route(facts), "cleanup": cleanup, "blocked": blocked,
+            "warnings": warnings}
 
 
 def overlap(base: str | None, use_gh: bool) -> dict[str, Any]:
@@ -312,9 +342,13 @@ def cleanup(apply: bool, use_gh: bool, name: str | None = None) -> tuple[dict[st
     blocked = list(p["blocked"])
     if p["on_default"]:
         blocked.append("on the default branch: nothing to clean up")
+    elif not p["landed"] and p["repo"]["merged_prs"]:
+        n = p["repo"]["merged_prs"][0]["number"]
+        blocked.append(f"{p['branch']} has commits made after PR #{n} was merged: land them first")
     elif not p["landed"]:
         blocked.append(f"{p['branch']} not landed: {p['base']} does not contain {(p['head'] or 'it')[:12]} and no merged PR")
-    res = {"applied": False, "actions": p["cleanup"], "blocked": blocked, "done": []}
+    res = {"applied": False, "actions": p["cleanup"], "blocked": blocked, "warnings": p["warnings"],
+           "done": []}
     if not apply or blocked:
         return res, (1 if apply and blocked else 0)
     os.chdir(p["main_checkout"])
