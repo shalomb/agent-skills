@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 from typing import List, Optional
@@ -47,12 +48,16 @@ def cmd_list(args: argparse.Namespace) -> int:
     shadow_dir = get_shadow_dir(repo_root)
     todo_file = get_active_todo_path(repo_root, force_shadow=getattr(args, "shadow", False))
 
+    as_json = getattr(args, "json", False)
     if not todo_file.exists():
+        if as_json:
+            print("[]")
+            return 0
         print(f"❌ No active TODO.md found at {todo_file}. Run 'todo add' or '/replan' to start.")
         return 1
 
     _, tasks, _ = parse_todo_file(todo_file)
-    if not tasks:
+    if not tasks and not as_json:
         print("Backlog is empty.")
         return 0
 
@@ -71,12 +76,24 @@ def cmd_list(args: argparse.Namespace) -> int:
             or (t.section and query_str.lower() in t.section.lower())
         ]
         if not filtered:
+            if as_json:
+                print("[]")
+                return 1
             print(f"❌ No tasks matching '{query_str}' found.")
             print(f"   Available tasks: {', '.join(t.id for t in tasks)}")
             return 1
         tasks_to_display = filtered
     else:
         tasks_to_display = tasks
+
+    if as_json:
+        cards = [
+            {"id": t.id, "title": t.title, "goal": t.goal, "claimed_by": t.wip}
+            for t in tasks_to_display
+            if not t.completed
+        ]
+        print(json.dumps(cards))
+        return 0
 
     print(render_section_grouped_list(tasks_to_display, show_id=show_id))
     return 0
@@ -498,8 +515,6 @@ def cmd_release(args: argparse.Namespace) -> int:
 
 def cmd_batch(args: argparse.Namespace) -> int:
     """Pick the next wave: ready tasks with disjoint scopes, capped by --max and machine resources."""
-    import json
-
     _, todo_file = _todo_or_fail(args)
     if not todo_file:
         return 1
@@ -542,8 +557,6 @@ def cmd_batch(args: argparse.Namespace) -> int:
 
 def cmd_brief(args: argparse.Namespace) -> int:
     """Backlog summary for agent context injection. Silent (exit 0, no output) when no backlog."""
-    import json
-
     repo_root = get_repo_root()
     todo_file = get_active_todo_path(repo_root, force_shadow=getattr(args, "shadow", False))
     if not todo_file.exists():
@@ -577,6 +590,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_list = subparsers.add_parser("list", help="List task item headings only")
     p_list.add_argument("query", nargs="?", default="", help="Optional search query filter")
     p_list.add_argument("--id", dest="show_id", action="store_true", help="Display task ID slugs")
+    p_list.add_argument("--json", action="store_true", help="All open cards as a JSON array")
     p_list.set_defaults(func=cmd_list)
 
     # add

@@ -15,12 +15,13 @@ The `todo` CLI provides task backlog navigation, dependency management, and inte
 Prints concise task heading lines grouped by markdown section without dumping full markdown bodies.
 
 ```bash
-todo list [query] [--id]
+todo list [query] [--id] [--json]
 ```
 
 - **Without arguments:** Lists all tasks in active backlog, grouped under their markdown section headers.
 - **With `query`:** Filters tasks matching by task ID, title substring, or markdown section name (e.g. `todo list critical`).
 - **`--id`**: Include the generated task ID slug in the output (e.g. `[fix-crash]`).
+- **`--json`**: Prints only a JSON array of all open cards (claimed and blocked included) as `{id, title, goal, claimed_by}`; `goal` and `claimed_by` are `""` when unset. No backlog prints `[]`; a query with no match prints `[]` and exits 1.
 
 **Output format:**
 ```text
