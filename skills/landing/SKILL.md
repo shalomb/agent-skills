@@ -21,10 +21,13 @@ Facts and deletions come from code, never from memory:
 ```bash
 L="uv run -q {SKILLS_DIR}/landing/scripts/land.py"
 $L overlap            # other unmerged branches/worktrees/open PRs touching this branch's files
-$L plan               # branch, worktree, main checkout, ahead/behind, landed?, route + why, safe cleanup, blocked
-$L cleanup            # dry run: the exact deletions
+$L plan [target]      # branch, worktree, main checkout, ahead/behind, landed?, route + why, safe cleanup, blocked
+$L cleanup [target]   # dry run: the exact deletions
 $L cleanup --apply    # only when landed and clean; runs from the main checkout; -D only for a merged PR
 ```
+
+`target` is tried as a worktree directory name, a branch, a PR number (`7` or `#7`), then a PR URL; without it, the
+current branch. An ambiguous name, a PR from a fork or a PR of another repo is an error: show it and ask, do not guess.
 
 Read `git-safety-guardrails` first. Never bypass hooks, never force-push a shared branch, never stash silently.
 Calling the command is the user's authority to push and delete for this run only; never run them because work "looks
@@ -44,8 +47,11 @@ done". Phrases like "ship it" suggest the command; they do not run it.
    blocking. A stale vision approval: warn with the hash.
 6. Say `ready for /land` or list what blocks it.
 
-## /land [wait=5m | wait=<duration> | wait=<HH:MM> | wait=forever]
+## /land [target] [wait=5m | wait=<duration> | wait=<HH:MM> | wait=forever]
 
+0. With a `target`, pass it to every `plan` and `cleanup` call, and do the rebase, gate and push in the `worktree` that
+   `plan` prints, not in the current directory. If `worktree` is null and the work is not `landed`, create one first
+   (`using-git-worktrees`); cleanup removes it with the branch.
 1. `$L plan`; print the plan (road and why, what will be pushed, what will be deleted). `status: nothing to land`
    (on the default branch, nothing ahead, clean): print "nothing to land" and the last landed commit
    (`git log -1 --oneline`), then stop. Do not ask what to do. If `landed`, skip to cleanup.

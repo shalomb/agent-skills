@@ -7,8 +7,10 @@
 
 Usage:
   land.py overlap [--base REF] [--no-gh]     other unmerged work touching this branch's files
-  land.py plan    [--base REF] [--no-gh]     where am I, route, landed?, what cleanup is safe
-  land.py cleanup [--apply] [--no-gh]        dry-run by default; --apply runs from the main checkout
+  land.py plan    [TARGET] [--base REF] [--no-gh]   route, landed?, what cleanup is safe
+  land.py cleanup [TARGET] [--apply] [--no-gh]      dry-run by default; --apply runs from the main checkout
+
+TARGET defaults to HEAD. A name is tried as a worktree directory, a branch, a PR number, then a PR URL.
 
 All output is one JSON object on stdout.
 Exit codes: 0 ok, 1 blocked (cleanup --apply refused), 2 usage or git error.
@@ -67,21 +69,24 @@ def choose_route(f: dict[str, Any]) -> dict[str, str]:
     return {"route": "direct", "why": "private repo you own, unprotected default branch"}
 
 
-def cleanup_actions(*, branch: str | None, worktree: str, main_checkout: str, ancestor: bool,
-                    pr_merged: bool, dirty: bool, remote_branch: bool, landed: bool) -> list[dict[str, Any]]:
+def cleanup_actions(*, branch: str | None, worktree: str | None, main_checkout: str, ancestor: bool,
+                    pr_merged: bool, dirty: bool, remote_branch: bool, landed: bool,
+                    local_branch: bool = True) -> list[dict[str, Any]]:
     """Deletions that are safe for this work only. Never the main checkout, never a dirty tree."""
     if not landed or dirty or not branch:
         return []
     acts: list[dict[str, Any]] = []
-    if worktree != main_checkout:
+    if worktree and worktree != main_checkout:
         acts.append({"kind": "worktree", "target": worktree, "cmd": ["git", "worktree", "remove", worktree]})
-    if ancestor:
+    if local_branch and ancestor:
         acts.append({"kind": "branch", "target": branch, "cmd": ["git", "branch", "-d", branch]})
-    elif pr_merged:
+    elif local_branch and pr_merged:
         acts.append({"kind": "branch", "target": branch, "cmd": ["git", "branch", "-D", branch],
                      "why": "PR merged (squash/rebase): commits are not ancestors"})
     if remote_branch:
         acts.append({"kind": "remote-branch", "target": branch, "cmd": ["git", "push", "origin", "--delete", branch]})
+    if not acts:
+        return []
     acts.append({"kind": "prune", "target": "", "cmd": ["git", "worktree", "prune"]})
     acts.append({"kind": "prune", "target": "", "cmd": ["git", "fetch", "--prune", "-q"]})
     return acts
@@ -110,6 +115,8 @@ def worktrees() -> list[dict[str, str]]:
             cur["path"] = line[9:]
         elif line.startswith("branch "):
             cur["branch"] = line[7:].removeprefix("refs/heads/")
+        elif line == "bare":
+            cur["bare"] = "yes"
     return out
 
 
@@ -168,31 +175,91 @@ def pr_template() -> bool:
     return bool(contrib and "pull request" in contrib.read_text(errors="ignore").lower())
 
 
+PR_URL = re.compile(r"^https?://[^/]+/([^/]+/[^/]+)/pull/\d+")
+
+
+def branch_ref(branch: str) -> str | None:
+    """The local branch, else origin's copy of it."""
+    for ref in (f"refs/heads/{branch}", f"refs/remotes/origin/{branch}"):
+        if ok("git", "rev-parse", "--verify", "-q", ref):
+            return ref
+    return None
+
+
+def resolve_target(name: str, use_gh: bool) -> dict[str, Any]:
+    """Name -> worktree and/or branch. Cleanup deletes what this returns, so anything unclear is an error."""
+    wts = [w for w in worktrees() if "bare" not in w]
+
+    def on_branch(kind: str, branch: str, **extra: Any) -> dict[str, Any]:
+        path = next((w["path"] for w in wts if w.get("branch") == branch), None)
+        return {"name": name, "kind": kind, "branch": branch, "worktree": path, **extra}
+
+    named = [w for w in wts if name == w["path"] or name == Path(w["path"]).name]
+    is_branch = branch_ref(name) is not None
+    if len(named) > 1 or (named and is_branch and named[0].get("branch") != name):
+        found = [f"worktree {w['path']} ({w.get('branch', 'detached')})" for w in named]
+        raise RuntimeError(f"{name} is ambiguous: {', '.join(found + ([f'branch {name}'] if is_branch else []))}")
+    if named:
+        return {"name": name, "kind": "worktree", "branch": named[0].get("branch"), "worktree": named[0]["path"]}
+    if is_branch:
+        return on_branch("branch", name)
+
+    number, url = re.fullmatch(r"#?(\d+)", name), PR_URL.match(name)
+    if not number and not url:
+        raise RuntimeError(f"no worktree, branch or PR named {name}")
+    if not use_gh:
+        raise RuntimeError(f"{name}: a PR target needs gh")
+    pr = gh_json("pr", "view", number[1] if number else name,
+                 "--json", "number,state,headRefName,isCrossRepository,url")
+    if not pr:
+        raise RuntimeError(f"gh could not read PR {name}")
+    if url:
+        here = (gh_json("repo", "view", "--json", "nameWithOwner") or {}).get("nameWithOwner", "")
+        if url[1].lower() != here.lower():
+            raise RuntimeError(f"PR {name} belongs to {url[1]}, not {here or 'this repo'}")
+    if pr["isCrossRepository"]:
+        # its branch lives in the fork; a branch of the same name here is other work
+        raise RuntimeError(f"PR #{pr['number']} comes from a fork: merge it with gh, there is nothing here to clean up")
+    return on_branch("pr", pr["headRefName"], pr=pr["number"], merged=pr["state"] == "MERGED")
+
+
 FOLD = re.compile(r"^(fixup!|squash!|amend!)|\bwip\b", re.IGNORECASE)
 
 
-def fold_candidates(base: str) -> list[dict[str, str]]:
+def fold_candidates(base: str, head: str = "HEAD") -> list[dict[str, str]]:
     """Commits /polish must fold into the change they fix: fixup!/squash!/amend! and WIP subjects."""
-    log = git("log", "--reverse", "--format=%H %s", f"{base}..HEAD", check=False)
+    log = git("log", "--reverse", "--format=%H %s", f"{base}..{head}", check=False)
     rows = (line.split(" ", 1) for line in log.splitlines() if " " in line)
     return [{"sha": sha, "subject": subj} for sha, subj in rows if FOLD.search(subj)]
 
 
-def plan(base: str | None, use_gh: bool) -> dict[str, Any]:
+def plan(base: str | None, use_gh: bool, name: str | None = None) -> dict[str, Any]:
     git("fetch", "-q", "origin", check=False)
     default = default_branch()
     base = base or f"origin/{default}"
-    here = git("rev-parse", "--show-toplevel")
-    wts = worktrees()
-    main_checkout = wts[0]["path"]
-    branch = git("branch", "--show-current") or None
-    head = git("rev-parse", "HEAD")
+    main_checkout = worktrees()[0]["path"]
+    target = resolve_target(name, use_gh) if name else None
+    if target and target["worktree"]:
+        if not Path(target["worktree"]).is_dir():
+            raise RuntimeError(f"worktree {target['worktree']} is registered but missing: run git worktree prune")
+        os.chdir(target["worktree"])
+    if target and not target["worktree"]:
+        # no checkout: read the branch by ref, and never report the caller's own tree as the target's
+        here, branch, dirty = None, target["branch"], False
+        ref = branch_ref(branch)
+        head = git("rev-parse", ref) if ref else None
+    else:
+        here = git("rev-parse", "--show-toplevel")
+        branch = git("branch", "--show-current") or None
+        head = git("rev-parse", "HEAD")
+        dirty = bool(git("status", "--porcelain"))
     on_default = branch == default
-    dirty = bool(git("status", "--porcelain"))
-    ahead = int(git("rev-list", "--count", f"{base}..HEAD"))
-    behind = int(git("rev-list", "--count", f"HEAD..{base}"))
+    ahead = int(git("rev-list", "--count", f"{base}..{head}")) if head else 0
+    behind = int(git("rev-list", "--count", f"{head}..{base}")) if head else 0
     facts = repo_facts(default, None if on_default else branch, use_gh)
-    ancestor = ok("git", "merge-base", "--is-ancestor", head, base)
+    if target and target.get("merged"):
+        facts["pr_merged"] = True
+    ancestor = bool(head) and ok("git", "merge-base", "--is-ancestor", head, base)
     landed = ancestor or facts["pr_merged"]
     remote_branch = bool(branch and not on_default and git("ls-remote", "--heads", "origin", branch, check=False))
     blocked = []
@@ -200,11 +267,12 @@ def plan(base: str | None, use_gh: bool) -> dict[str, Any]:
         blocked.append(f"dirty working tree in {here}: commit or ask; never stash silently")
     cleanup = [] if on_default else cleanup_actions(
         branch=branch, worktree=here, main_checkout=main_checkout, ancestor=ancestor,
-        pr_merged=facts["pr_merged"], dirty=dirty, remote_branch=remote_branch, landed=landed)
+        pr_merged=facts["pr_merged"], dirty=dirty, remote_branch=remote_branch, landed=landed,
+        local_branch=bool(branch) and ok("git", "rev-parse", "--verify", "-q", f"refs/heads/{branch}"))
     status = ("nothing to land" if on_default and not ahead and not dirty
               else "landed" if landed and not on_default else "to land")
-    return {"branch": branch, "default": default, "base": base, "head": head, "on_default": on_default,
-            "status": status, "fold": fold_candidates(base),
+    return {"target": target, "branch": branch, "default": default, "base": base, "head": head, "on_default": on_default,
+            "status": status, "fold": fold_candidates(base, head) if head else [],
             "worktree": here, "main_checkout": main_checkout, "dirty": dirty, "ahead": ahead, "behind": behind,
             "landed": landed, "repo": facts, **choose_route(facts), "cleanup": cleanup, "blocked": blocked}
 
@@ -239,13 +307,13 @@ def overlap(base: str | None, use_gh: bool) -> dict[str, Any]:
     return {"branch": me, "base": base, "files": sorted(mine), "overlaps": hits, "prs": prs}
 
 
-def cleanup(apply: bool, use_gh: bool) -> tuple[dict[str, Any], int]:
-    p = plan(None, use_gh)
+def cleanup(apply: bool, use_gh: bool, name: str | None = None) -> tuple[dict[str, Any], int]:
+    p = plan(None, use_gh, name)
     blocked = list(p["blocked"])
     if p["on_default"]:
         blocked.append("on the default branch: nothing to clean up")
     elif not p["landed"]:
-        blocked.append(f"{p['branch']} not landed: {p['base']} does not contain {p['head'][:12]} and no merged PR")
+        blocked.append(f"{p['branch']} not landed: {p['base']} does not contain {(p['head'] or 'it')[:12]} and no merged PR")
     res = {"applied": False, "actions": p["cleanup"], "blocked": blocked, "done": []}
     if not apply or blocked:
         return res, (1 if apply and blocked else 0)
@@ -264,6 +332,8 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("overlap", "plan", "cleanup"):
         s = sub.add_parser(name)
         s.add_argument("--no-gh", action="store_true", help="skip GitHub lookups")
+        if name != "overlap":
+            s.add_argument("target", nargs="?", help="worktree, branch, PR number or PR URL (default HEAD)")
         if name != "cleanup":
             s.add_argument("--base", help="compare against REF (default origin/<default branch>)")
         else:
@@ -274,9 +344,9 @@ def main(argv: list[str] | None = None) -> int:
             emit(overlap(a.base, not a.no_gh))
             return 0
         if a.cmd == "plan":
-            emit(plan(a.base, not a.no_gh))
+            emit(plan(a.base, not a.no_gh, a.target))
             return 0
-        res, code = cleanup(a.apply, not a.no_gh)
+        res, code = cleanup(a.apply, not a.no_gh, a.target)
         emit(res)
         return code
     except RuntimeError as e:
