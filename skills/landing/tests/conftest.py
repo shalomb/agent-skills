@@ -52,6 +52,12 @@ class Repo:
         return wt
 
 
+@pytest.fixture(autouse=True)
+def no_preflight(tmp_path, monkeypatch):
+    """The user's installed checks never run in tests."""
+    monkeypatch.setenv("LANDING_PREFLIGHT_DIR", str(tmp_path / "no-preflight.d"))
+
+
 @pytest.fixture
 def repo(tmp_path):
     return Repo(tmp_path)
