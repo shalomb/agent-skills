@@ -23,7 +23,7 @@ L="uv run -q {SKILLS_DIR}/landing/scripts/land.py"
 $L overlap            # other unmerged branches/worktrees/open PRs touching this branch's files
 $L plan [target]      # branch, worktree, main checkout, ahead/behind, landed?, route + why, safe cleanup, blocked
 $L cleanup [target]   # dry run: the exact deletions
-$L cleanup --apply    # only when landed and clean; runs from the main checkout; -D only for a merged PR
+$L cleanup --apply    # only when landed and clean; runs from the main checkout; -D only if a merged PR had every commit
 ```
 
 `target` is tried as a worktree directory name, a branch, a PR number (`7` or `#7`), then a PR URL; without it, the
