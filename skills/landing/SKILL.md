@@ -58,7 +58,8 @@ done". Phrases like "ship it" suggest the command; they do not run it.
    If `blocked` (dirty tree), stop. Run /polish's step 5 checks; a red goal check blocks.
 2. Road by `route`:
    - `direct`: rebase onto `origin/<default>` if behind, re-run the gate, then from the main checkout
-     `git merge --ff-only <branch>` and `git push origin <default>`. On the default branch already: gate, push.
+     `git merge --ff-only <branch>` and `git push origin <default>`. If `main_checkout` is null (a bare repo without a
+     worktree for the default branch), `git push origin <branch>:<default>` instead; never force it. On the default branch already: gate, push.
    - `pr`: push the branch, `gh pr create --fill` or update the open PR; wait for CI with
      `timeout <wait> gh pr checks --watch` (default 5m; a clock time becomes the seconds until it; `forever` runs the
      wait with `bg_run` and resumes on its notification). Green: `gh pr merge` with the repo's allowed method

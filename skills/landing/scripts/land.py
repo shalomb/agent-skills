@@ -69,7 +69,7 @@ def choose_route(f: dict[str, Any]) -> dict[str, str]:
     return {"route": "direct", "why": "private repo you own, unprotected default branch"}
 
 
-def cleanup_actions(*, branch: str | None, worktree: str | None, main_checkout: str, ancestor: bool,
+def cleanup_actions(*, branch: str | None, worktree: str | None, main_checkout: str | None, ancestor: bool,
                     pr_merged: bool, dirty: bool, remote_branch: bool, landed: bool,
                     local_branch: bool = True) -> list[dict[str, Any]]:
     """Deletions that are safe for this work only. Never the main checkout, never a dirty tree."""
@@ -252,11 +252,19 @@ def fold_candidates(base: str, head: str = "HEAD") -> list[dict[str, str]]:
     return [{"sha": sha, "subject": subj} for sha, subj in rows if FOLD.search(subj)]
 
 
+def main_worktree(default: str) -> str | None:
+    """The primary checkout. A bare repo has none, so use the worktree of the default branch, if there is one."""
+    first, *rest = worktrees()
+    if "bare" not in first:
+        return first["path"]
+    return next((w["path"] for w in rest if w.get("branch") == default), None)
+
+
 def plan(base: str | None, use_gh: bool, name: str | None = None) -> dict[str, Any]:
     git("fetch", "-q", "origin", check=False)
     default = default_branch()
     base = base or f"origin/{default}"
-    main_checkout = worktrees()[0]["path"]
+    main_checkout = main_worktree(default)
     target = resolve_target(name, use_gh) if name else None
     if target and target["worktree"]:
         if not Path(target["worktree"]).is_dir():
@@ -351,12 +359,13 @@ def cleanup(apply: bool, use_gh: bool, name: str | None = None) -> tuple[dict[st
            "done": []}
     if not apply or blocked:
         return res, (1 if apply and blocked else 0)
-    os.chdir(p["main_checkout"])
+    stay = p["main_checkout"] or worktrees()[0]["path"]  # never inside the worktree being removed
+    os.chdir(stay)
     for a in p["cleanup"]:
         r = subprocess.run(a["cmd"], capture_output=True, text=True)
         res["done"].append({**a, "ok": r.returncode == 0, "err": r.stderr.strip()})
     res["applied"] = True
-    res["cd"] = p["main_checkout"]
+    res["cd"] = stay
     return res, (0 if all(d["ok"] for d in res["done"]) else 1)
 
 
