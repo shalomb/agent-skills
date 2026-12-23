@@ -2,7 +2,7 @@
 
 Run with:
     HARNESS_PROFILE=<profile> HARNESS_PROJECT_ID=<project> \
-        uv run --project skills/harness-pipeline pytest -m live
+        uv run --project skills/harness-running-pipelines pytest -m live
 Assumes nothing about the account: org/project come from config, the test skips
 when credentials or a project are missing. Delegates are not listed up front:
 an account-level delegate is invisible to a project-scoped token, so the test

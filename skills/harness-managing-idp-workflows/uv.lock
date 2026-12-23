@@ -180,7 +180,7 @@ wheels = [
 ]
 
 [[package]]
-name = "harness-idp"
+name = "harness-managing-idp-workflows"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

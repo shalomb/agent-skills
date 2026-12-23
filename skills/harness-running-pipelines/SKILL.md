@@ -67,7 +67,7 @@ uv run --project <skill-dir> <skill-dir>/scripts/delete_pipeline.py --pipeline <
 ### Live smoke test
 Opt-in, excluded from `make test`. It needs a connected delegate and creates then deletes a throwaway pipeline:
 ```bash
-HARNESS_PROFILE=<profile> HARNESS_PROJECT_ID=<project> uv run --project skills/harness-pipeline pytest -m live
+HARNESS_PROFILE=<profile> HARNESS_PROJECT_ID=<project> uv run --project skills/harness-running-pipelines pytest -m live
 ```
 It skips with a reason when credentials, a project, or a delegate are missing.
 

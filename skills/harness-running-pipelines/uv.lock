@@ -177,7 +177,7 @@ wheels = [
 ]
 
 [[package]]
-name = "harness-pipeline"
+name = "harness-running-pipelines"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

@@ -1,6 +1,6 @@
 ---
 name: harness-core
-description: Shared Python library for the Harness skills, covering the 12-factor credential loader (harness_config.py) and the cached schema downloader (schema_bootstrap.py). Use when a harness-pipeline, harness-idp or harness-gitops script needs Harness credentials, profiles or cached OpenAPI/JSON schemas, or when changing that shared code. Not for running pipelines, IDP workflows or GitOps, which the harness-pipeline, harness-idp and harness-gitops skills do.
+description: Shared Python library for the Harness skills, covering the 12-factor credential loader (harness_config.py) and the cached schema downloader (schema_bootstrap.py). Use when a harness-running-pipelines, harness-managing-idp-workflows or harness-managing-gitops script needs Harness credentials, profiles or cached OpenAPI/JSON schemas, or when changing that shared code. Not for running pipelines, IDP workflows or GitOps, which those skills do.
 ---
 
 # Harness Core

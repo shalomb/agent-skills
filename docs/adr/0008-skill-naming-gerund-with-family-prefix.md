@@ -26,5 +26,5 @@
 ## Consequences
 
 - The per-skill config file is named after the skill, so `harness-idp.env` becomes `harness-managing-idp-workflows.env`; users rename it by hand. `skill-config.sh` still accepts the old `harness-idp` name.
-- The harness family is renamed first, on its own branch: `harness-pipeline` to `harness-running-pipelines`, `harness-idp` to `harness-managing-idp-workflows`, `harness-gitops` to `harness-managing-gitops`; `harness-core` does not exist yet; extract it when two of the three share code.
+- The harness family is renamed first, on its own branch: `harness-pipeline` to `harness-running-pipelines`, `harness-idp` to `harness-managing-idp-workflows`, `harness-gitops` to `harness-managing-gitops`; `harness-core` holds the shared config loader and schema bootstrap used by all three.
 - `skills/skill-creator/references/principles.md` states the rule; a validator warning for non-gerund names is future work.

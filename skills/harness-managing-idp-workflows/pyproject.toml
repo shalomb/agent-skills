@@ -1,5 +1,5 @@
 [project]
-name = "harness-idp"
+name = "harness-managing-idp-workflows"
 version = "0.1.0"
 description = "Run Harness IDP Scaffolder workflows and query the catalog"
 requires-python = ">=3.11"
