@@ -461,6 +461,7 @@
         "Follow the /land section of the `landing` skill.",
         "If the user names a worktree, branch or PR, pass it as the target of every `land.py plan` and `cleanup` call.",
         "Take facts from `land.py plan` and deletions from `land.py cleanup --apply`; never from memory.",
+        "If `plan` reports `preflight.status: blocked`, print each reason and stop: no push, merge or PR, and no working around the check.",
         "End with the receipt: merged sha, road, CI result, what was deleted, what was left and why."
       ]
     }
