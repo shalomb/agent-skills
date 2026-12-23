@@ -148,6 +148,11 @@ def origin_host() -> str:
     return "github" if "github.com" in url else ("none" if not url else "other")
 
 
+def merged_into(pr: dict[str, Any], default: str) -> bool:
+    """A PR merged into another branch (stacked, backport) has not landed on the default branch."""
+    return pr["state"] == "MERGED" and pr.get("baseRefName") == default
+
+
 def merged_by(sha: str, prs: list[dict[str, Any]]) -> int | None:
     """The merged PR that contained this commit. A PR merged earlier under the same branch name proves nothing."""
     for p in prs:
@@ -182,11 +187,12 @@ def repo_facts(default: str, branch: str | None, use_gh: bool) -> dict[str, Any]
     me = gh_json("api", "user")
     f["me"] = me.get("login") if me else None
     if branch:
-        prs = gh_json("pr", "list", "--head", branch, "--state", "all", "--json", "number,state,headRefOid") or []
+        prs = gh_json("pr", "list", "--head", branch, "--state", "all",
+                      "--json", "number,state,headRefOid,baseRefName") or []
         for p in prs:
             if p["state"] == "OPEN":
                 f["open_pr"] = p["number"]
-            if p["state"] == "MERGED":
+            if merged_into(p, default):
                 f["merged_prs"].append({"number": p["number"], "headRefOid": p.get("headRefOid")})
     return f
 
@@ -212,7 +218,7 @@ def branch_ref(branch: str) -> str | None:
     return None
 
 
-def resolve_target(name: str, use_gh: bool) -> dict[str, Any]:
+def resolve_target(name: str, use_gh: bool, default: str) -> dict[str, Any]:
     """Name -> worktree and/or branch. Cleanup deletes what this returns, so anything unclear is an error."""
     wts = [w for w in worktrees() if "bare" not in w]
 
@@ -236,7 +242,7 @@ def resolve_target(name: str, use_gh: bool) -> dict[str, Any]:
     if not use_gh:
         raise RuntimeError(f"{name}: a PR target needs gh")
     pr = gh_json("pr", "view", number[1] if number else name,
-                 "--json", "number,state,headRefName,headRefOid,isCrossRepository,url")
+                 "--json", "number,state,headRefName,headRefOid,baseRefName,isCrossRepository,url")
     if not pr:
         raise RuntimeError(f"gh could not read PR {name}")
     if url:
@@ -246,7 +252,7 @@ def resolve_target(name: str, use_gh: bool) -> dict[str, Any]:
     if pr["isCrossRepository"]:
         # its branch lives in the fork; a branch of the same name here is other work
         raise RuntimeError(f"PR #{pr['number']} comes from a fork: merge it with gh, there is nothing here to clean up")
-    return on_branch("pr", pr["headRefName"], pr=pr["number"], merged=pr["state"] == "MERGED",
+    return on_branch("pr", pr["headRefName"], pr=pr["number"], merged=merged_into(pr, default),
                      headRefOid=pr.get("headRefOid"))
 
 
@@ -273,7 +279,7 @@ def plan(base: str | None, use_gh: bool, name: str | None = None) -> dict[str, A
     default = default_branch()
     base = base or f"origin/{default}"
     main_checkout = main_worktree(default)
-    target = resolve_target(name, use_gh) if name else None
+    target = resolve_target(name, use_gh, default) if name else None
     if target and target["worktree"]:
         if not Path(target["worktree"]).is_dir():
             raise RuntimeError(f"worktree {target['worktree']} is registered but missing: run git worktree prune")
