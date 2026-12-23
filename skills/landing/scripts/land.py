@@ -7,10 +7,13 @@
 
 Usage:
   land.py overlap [--base REF] [--no-gh]     other unmerged work touching this branch's files
-  land.py plan    [TARGET] [--base REF] [--no-gh]   route, landed?, what cleanup is safe
+  land.py plan    [TARGET] [--base REF] [--no-gh]   route, landed?, what cleanup is safe, preflight checks
   land.py cleanup [TARGET] [--apply] [--no-gh]      dry-run by default; --apply runs from the main checkout
 
 TARGET defaults to HEAD. A name is tried as a worktree directory, a branch, a PR number, then a PR URL.
+
+plan runs every executable in $LANDING_PREFLIGHT_DIR (default ${XDG_CONFIG_HOME:-~/.config}/landing/preflight.d)
+and reports their verdict as `preflight`. A check that cannot run or answer properly blocks.
 
 All output is one JSON object on stdout.
 Exit codes: 0 ok, 1 blocked (cleanup --apply refused), 2 usage or git error.
@@ -23,10 +26,15 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
+
+
+PREFLIGHT_TIMEOUT = 30  # seconds per check
 
 
 def emit(obj: Any) -> None:
@@ -315,6 +323,113 @@ def plan(base: str | None, use_gh: bool, name: str | None = None) -> dict[str, A
             "warnings": warnings}
 
 
+# ---------- preflight: user-installed checks ----------
+
+def preflight_dir() -> Path:
+    if env := os.environ.get("LANDING_PREFLIGHT_DIR"):
+        return Path(env)
+    config = os.environ.get("XDG_CONFIG_HOME", "")
+    base = Path(config) if os.path.isabs(config) else Path.home() / ".config"
+    return base / "landing" / "preflight.d"
+
+
+def run_check(path: Path, payload: dict[str, Any], cwd: str) -> dict[str, list[str]]:
+    """One check's verdict. Raises RuntimeError with the reason when there is none to trust."""
+    # files, not pipes: a grandchild that keeps stdout open cannot keep us waiting
+    with tempfile.TemporaryFile() as stdin, tempfile.TemporaryFile() as stdout, tempfile.TemporaryFile() as stderr:
+        stdin.write(json.dumps(payload).encode())
+        stdin.seek(0)
+        try:
+            proc = subprocess.Popen([str(path.absolute())], cwd=cwd, stdin=stdin, stdout=stdout, stderr=stderr,
+                                    start_new_session=True)
+        except OSError as e:
+            raise RuntimeError(f"could not run: {e.strerror}") from e
+        try:
+            code = proc.wait(PREFLIGHT_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            code = None
+        finally:
+            if proc.returncode is None:  # timed out or interrupted: take the whole process group down
+                os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait()
+        stdout.seek(0)
+        stderr.seek(0)
+        out, err = stdout.read(), stderr.read().decode(errors="replace").strip()
+
+    def failed(reason: str) -> RuntimeError:
+        return RuntimeError(f"{reason}: {err.splitlines()[-1]}" if err else reason)
+
+    if code is None:
+        raise failed(f"timed out after {PREFLIGHT_TIMEOUT}s")
+    if code:
+        raise failed(f"exit {code}")
+    if not out.strip():
+        raise failed("no output")
+    try:
+        verdict = json.loads(out)
+    except ValueError as e:
+        raise failed("invalid JSON") from e
+    keys = ("blocked", "warnings")
+    if not (isinstance(verdict, dict) and all(
+            isinstance(verdict.get(k), list) and all(isinstance(m, str) for m in verdict[k]) for k in keys)):
+        raise failed("wrong types, expected blocked and warnings as lists of strings")
+    return {k: verdict[k] for k in keys}
+
+
+def preflight(p: dict[str, Any]) -> dict[str, Any]:
+    """Run the installed checks against the target of plan `p`. Fails closed."""
+    folder = preflight_dir()
+    res: dict[str, Any] = {"status": "none", "dir": str(folder), "checks": [], "blocked": [], "warnings": []}
+
+    def block(reason: str) -> dict[str, Any]:
+        res["status"] = "blocked"
+        res["blocked"].append(reason)
+        return res
+
+    if not os.path.lexists(folder):
+        return res
+    paths = [w["path"] for w in worktrees()]
+    if any(folder.resolve().is_relative_to(Path(x).resolve()) for x in paths):
+        return block(f"{folder} is inside the repository: its checks are not run")
+    try:
+        entries = sorted(folder.iterdir())
+    except OSError as e:
+        return block(f"cannot read {folder}: {e.strerror}")
+
+    checks, dangling = [], []
+    for e in entries:
+        if e.name.startswith(".") or e.is_dir():
+            continue
+        if not e.exists():
+            dangling.append(e.name)
+        elif e.is_file() and not os.access(e, os.X_OK):
+            res["warnings"].append(f"{e.name}: not executable, skipped")
+        else:
+            checks.append(e)
+    if not checks and not dangling:
+        return res
+    if p["status"] != "to land":
+        res["status"] = "skipped"
+        return res
+
+    res["status"] = "passed"
+    for name in dangling:
+        block(f"{name}: dangling symlink, the check cannot run")
+    repo = next(x for x in (p["main_checkout"], p["worktree"], *paths) if x and os.path.isdir(x))
+    payload = {"branch": p["branch"], "base": p["base"], "worktree": p["worktree"], "repo": repo}
+    for check in checks:
+        res["checks"].append(check.name)
+        try:
+            verdict = run_check(check, payload, p["worktree"] or repo)
+        except RuntimeError as e:
+            block(f"{check.name}: {e}")
+            continue
+        res["warnings"] += [f"{check.name}: {m}" for m in verdict["warnings"]]
+        for m in verdict["blocked"]:
+            block(f"{check.name}: {m}")
+    return res
+
+
 def overlap(base: str | None, use_gh: bool) -> dict[str, Any]:
     git("fetch", "-q", "origin", check=False)
     base = base or f"origin/{default_branch()}"
@@ -387,7 +502,8 @@ def main(argv: list[str] | None = None) -> int:
             emit(overlap(a.base, not a.no_gh))
             return 0
         if a.cmd == "plan":
-            emit(plan(a.base, not a.no_gh, a.target))
+            p = plan(a.base, not a.no_gh, a.target)
+            emit({**p, "preflight": preflight(p)})  # here, not in plan(): cleanup must not run the checks
             return 0
         res, code = cleanup(a.apply, not a.no_gh, a.target)
         emit(res)
