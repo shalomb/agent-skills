@@ -394,6 +394,9 @@ def preflight(p: dict[str, Any]) -> dict[str, Any]:
 
     if not os.path.lexists(folder):
         return res
+    if p["status"] != "to land":  # before anything can block: a landed branch must stay free to clean up
+        res["status"] = "skipped"
+        return res
     paths = [w["path"] for w in worktrees()]
     if any(folder.resolve().is_relative_to(Path(x).resolve()) for x in paths):
         return block(f"{folder} is inside the repository: its checks are not run")
@@ -413,9 +416,6 @@ def preflight(p: dict[str, Any]) -> dict[str, Any]:
         else:
             checks.append(e)
     if not checks and not dangling:
-        return res
-    if p["status"] != "to land":
-        res["status"] = "skipped"
         return res
 
     res["status"] = "passed"

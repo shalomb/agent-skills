@@ -203,3 +203,15 @@ def test_cleanup_never_runs_the_checks(repo, run, checks, tmp_path, landed):
     r = run(repo.path, "cleanup", "feat/a", "--apply", "--no-gh")
     assert r["applied"] is landed and wt.exists() is not landed
     assert not (tmp_path / "ran").exists()
+
+
+@pytest.mark.parametrize("folder", ["{wt}/checks", "{wt}/a.txt"])
+def test_an_unusable_folder_does_not_block_a_landed_branch(repo, run, monkeypatch, folder):
+    wt = feature(repo)
+    git(repo.path, "merge", "-q", "--ff-only", "feat/a")
+    git(repo.path, "push", "-q", "origin", "main")
+    (wt / "checks").mkdir()
+    monkeypatch.setenv("LANDING_PREFLIGHT_DIR", folder.format(wt=wt))
+    p = plan(run, wt)
+    assert p["landed"] is True
+    assert (p["preflight"]["status"], p["preflight"]["blocked"]) == ("skipped", [])
