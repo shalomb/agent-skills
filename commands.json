@@ -455,10 +455,11 @@
       "name": "land",
       "skill": "landing",
       "title": "Land",
-      "description": "Land the current work on main (direct fast-forward for private repos you own, PR once CI is green otherwise), push, then delete only its branches and worktrees. Argument: wait=5m|<duration>|<HH:MM>|forever",
+      "description": "Land the current work on main (direct fast-forward for private repos you own, PR once CI is green otherwise), push, then delete only its branches and worktrees. Arguments: [worktree|branch|PR number|PR URL] [wait=5m|<duration>|<HH:MM>|forever]",
       "default_action": "landing the current branch with the default 5 minute CI wait",
       "instructions": [
         "Follow the /land section of the `landing` skill.",
+        "If the user names a worktree, branch or PR, pass it as the target of every `land.py plan` and `cleanup` call.",
         "Take facts from `land.py plan` and deletions from `land.py cleanup --apply`; never from memory.",
         "End with the receipt: merged sha, road, CI result, what was deleted, what was left and why."
       ]
