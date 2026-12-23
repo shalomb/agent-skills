@@ -72,6 +72,21 @@ LIFECYCLE_MATRIX = {
         "bart-adversarial-reviewer",
         "verification-before-completion",
     ],
+    "split-before-appending.md": [
+        "to-tickets",
+        "test-driven-development",
+        "bart-adversarial-reviewer",
+    ],
+    "consolidate-on-third-copy.md": [
+        "to-tickets",
+        "test-driven-development",
+        "bart-adversarial-reviewer",
+    ],
+    "ratchet-dont-lecture.md": [
+        "design-thinking",
+        "bart-adversarial-reviewer",
+        "verification-before-completion",
+    ],
 }
 
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
