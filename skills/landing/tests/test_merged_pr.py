@@ -9,9 +9,10 @@ def pushed(repo, branch="feat/a"):
     return wt, head
 
 
-def merged(land, monkeypatch, oid):
-    """gh reports PR #7 for this branch as squash-merged at `oid`."""
-    monkeypatch.setattr(land, "gh_json", lambda *a: [{"number": 7, "state": "MERGED", "headRefOid": oid}]
+def merged(land, monkeypatch, oid, into="main"):
+    """gh reports PR #7 for this branch as squash-merged into `into` at `oid`."""
+    monkeypatch.setattr(land, "gh_json", lambda *a: [{"number": 7, "state": "MERGED", "headRefOid": oid,
+                                                          "baseRefName": into}]
                         if a[:2] == ("pr", "list") else None)
     monkeypatch.setattr(land, "origin_host", lambda: "github")
 
@@ -53,3 +54,13 @@ def test_remote_branch_with_unlanded_commits_is_kept(repo, run, land, monkeypatc
     assert p["landed"] is True
     assert "remote-branch" not in [a["kind"] for a in p["cleanup"]]
     assert any("origin/feat/a" in w for w in p["warnings"])
+
+
+def test_pr_merged_into_another_branch_is_not_landed(repo, run, land, monkeypatch):
+    wt, head = pushed(repo)
+    merged(land, monkeypatch, head, into="feat/parent")
+    p = run(wt, "plan")
+    assert (p["landed"], p["status"], p["cleanup"]) == (False, "to land", [])
+    r = run(wt, "cleanup", "--apply")
+    assert r["applied"] is False and wt.exists()
+    assert git(repo.path, "rev-parse", "feat/a") == head

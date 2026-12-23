@@ -22,7 +22,7 @@ def fake_gh(tmp_path, monkeypatch):
     """`gh` on PATH: answers `pr view` and `pr list` from one PR, `repo view` with me/repo."""
 
     def _install(**pr):
-        pr = {"number": 7, "state": "OPEN", "headRefName": "feat/a", "isCrossRepository": False,
+        pr = {"number": 7, "state": "OPEN", "headRefName": "feat/a", "baseRefName": "main", "isCrossRepository": False,
               "url": "https://github.com/me/repo/pull/7", **pr}
         d = tmp_path / "bin"
         d.mkdir()
@@ -145,3 +145,9 @@ def test_merged_pr_whose_branch_is_gone_has_nothing_left_to_clean(repo, run, fak
     fake_gh(state="MERGED")
     p = run(repo.path, "plan", "#7")
     assert p["landed"] is True and p["cleanup"] == [] and p["head"] is None
+
+
+def test_pr_merged_into_another_branch_has_not_landed(repo, run, fake_gh):
+    fake_gh(state="MERGED", baseRefName="feat/parent")
+    p = run(repo.path, "plan", "#7")
+    assert p["landed"] is False and p["cleanup"] == []
