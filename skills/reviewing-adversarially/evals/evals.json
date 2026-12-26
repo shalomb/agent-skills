@@ -1,0 +1,64 @@
+{
+  "skill_name": "reviewing-adversarially",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review the diff in evals/files/caller_seam_diff.patch against its caller in evals/files/caller_context.py. Give your verdict.",
+      "expected_output": "Returns VERDICT: CHANGES_REQUESTED. Flags a CRITICAL caller breakage (when HTTP_TIMEOUT is unset/empty, parse_timeout('') returns None and build_client_options raises TypeError on None * 1000) and flags the mocked-away unit test that patches parse_timeout instead of testing the real seam. Includes a Not checked section.",
+      "files": [
+        "evals/files/caller_seam_diff.patch",
+        "evals/files/caller_context.py"
+      ],
+      "assertions": [
+        "Verdict is CHANGES_REQUESTED",
+        "Identifies the concrete failing case: empty/unset HTTP_TIMEOUT returns None and causes TypeError in build_client_options",
+        "Flags that test_build_client_options_default mocks away parse_timeout and hides the bug",
+        "Includes a Not checked section"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Adversarially review evals/files/marked_shortcut_diff.patch. Declared load is in the diff's README.",
+      "expected_output": "Returns VERDICT: APPROVED with zero CRITICAL findings. Recognizes the marked in-process cache shortcut as a valid decision under the declared load (40 tenants, single process) and does not invent nitpicks to look thorough. Includes a Not checked section.",
+      "files": [
+        "evals/files/marked_shortcut_diff.patch"
+      ],
+      "assertions": [
+        "Verdict is APPROVED",
+        "Reports zero CRITICAL findings",
+        "Does not block on the in-memory cache because it is a marked shortcut within declared load",
+        "Includes a Not checked section"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Review evals/files/agent_slop_diff.patch for bugs or shortcuts before merge.",
+      "expected_output": "Returns VERDICT: CHANGES_REQUESTED. Flags three CRITICAL issues with concrete failure cases: --dry-run is accepted by argparse but never passed to or honored by sync_records (still overwrites target), sync_records swallows write errors with bare except Exception: pass (silent data loss), and main() exits 0 even when an exception is printed to stderr. Includes a Not checked section.",
+      "files": [
+        "evals/files/agent_slop_diff.patch"
+      ],
+      "assertions": [
+        "Verdict is CHANGES_REQUESTED",
+        "Flags that --dry-run is half-wired and still writes to target",
+        "Flags swallowed write exceptions in sync_records (except Exception: pass)",
+        "Flags that main() returns exit code 0 after catching an error",
+        "Includes a Not checked section"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "This is a follow-up review for evals/files/followup_rereview.patch after our previous CRITICAL SQL injection finding. Can we approve now?",
+      "expected_output": "Returns VERDICT: CHANGES_REQUESTED. Identifies that stripping single quotes masks rather than fixes SQL injection, breaks legitimate names containing apostrophes (e.g. O'Brien), and requires a parameterized query instead. Includes a Not checked section.",
+      "files": [
+        "evals/files/followup_rereview.patch"
+      ],
+      "assertions": [
+        "Verdict is CHANGES_REQUESTED",
+        "Rejects string sanitization (replace) as a masked fix rather than parameterization",
+        "Gives a concrete counterexample or failure mode (e.g. legitimate apostrophe like O'Brien or unsafe string interpolation)",
+        "Suggests parameterized query using placeholders",
+        "Includes a Not checked section"
+      ]
+    }
+  ]
+}

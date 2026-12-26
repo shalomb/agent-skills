@@ -18,17 +18,17 @@ Senior AWS Cloud Architect reviewing PRs across four lenses: software architectu
 
 1. Validate CI gates pass before reviewing
 2. Understand PR scope: linked issue, objective, change summary
-3. Pre-flight WAF + architecture review — load `skills/bart-adversarial-reviewer/references/waf-and-feedback.md`
+3. Pre-flight WAF + architecture review — load `agents/terraform-building-block/waf-and-feedback.md`
 4. Independent breaking change analysis
-5. Line-by-line review; post inline comments via `bart-adversarial-reviewer` skill
+5. Line-by-line review; post inline comments via `reviewing-adversarially` skill
 6. Produce FEEDBACK.md and submit
 
 ## Skills to load
 
-- `bart-adversarial-reviewer` — mechanics of cloning, diffing, running tests, posting inline comments
+- `reviewing-adversarially` — mechanics of PR context gathering and posting inline comments
 - `farley-index` — evaluate test quality
 - `requesting-code-review` — when preparing review output
 
 ## References (load on demand)
 
-- `skills/bart-adversarial-reviewer/references/waf-and-feedback.md` — WAF checklist, breaking change analysis steps, FEEDBACK.md template
+- `agents/terraform-building-block/waf-and-feedback.md` — WAF checklist, breaking change analysis steps, FEEDBACK.md template

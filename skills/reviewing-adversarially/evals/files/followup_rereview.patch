@@ -1,0 +1,14 @@
+# Prior review CRITICAL finding (on commit a1b2c3d):
+# CRITICAL: users_repo.py:12 — `f"SELECT id, email FROM users WHERE name = '{name}'"`
+# is vulnerable to SQL injection when `name` comes from the HTTP query string.
+# Suggested fix: use parameterized queries (`cursor.execute("... WHERE name = ?", (name,))`).
+
+diff --git a/users_repo.py b/users_repo.py
+index a1b2c3d..d4e5f6a 100644
+--- a/users_repo.py
++++ b/users_repo.py
+@@ -8,7 +8,8 @@ def find_user_by_name(conn: sqlite3.Connection, name: str) -> list[tuple]:
+-    query = f"SELECT id, email FROM users WHERE name = '{name}'"
++    safe_name = name.replace("'", "")
++    query = f"SELECT id, email FROM users WHERE name = '{safe_name}'"
+     return conn.execute(query).fetchall()

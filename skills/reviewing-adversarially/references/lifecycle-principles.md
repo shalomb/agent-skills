@@ -1,4 +1,4 @@
-# Lifecycle principles: bart-adversarial-reviewer
+# Lifecycle principles: reviewing-adversarially
 
 Catalogue principles this skill applies, worded for its phase. Each links to the full principle in the [catalogue](../../software-design-principles/references/index.md).
 

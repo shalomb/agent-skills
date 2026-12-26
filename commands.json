@@ -16,14 +16,14 @@
     },
     {
       "name": "review",
-      "skill": "bart-adversarial-reviewer",
-      "title": "Bart Adversarial Code Reviewer",
+      "skill": "reviewing-adversarially",
+      "title": "Adversarial Code Reviewer",
       "description": "Critically review code, diffs, or pull requests for bugs, edge cases, and design flaws",
       "default_action": "critically reviewing code or a pull request",
       "instructions": [
-        "Perform an adversarial code review looking for bugs, edge cases, correctness failures, lazy shortcuts, and pattern violations.",
-        "Check whether the target repository defines its own review agent via find-repo-agents.sh.",
-        "Scrutinize tests, verify real failure modes, and evaluate CI results before providing a clear quality assessment and merge decision."
+        "Perform an adversarial code review grounded in software design principles, caller impact, and concrete failure modes.",
+        "Check whether the target repository defines its own review agent via find-repo-agents.sh review.",
+        "Scrutinize tests, verify real failure modes, evaluate CI results, and deliver a verdict with Not checked (never auto-merge)."
       ]
     },
     {

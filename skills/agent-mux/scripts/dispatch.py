@@ -61,7 +61,7 @@ AGENT_CONFIG = {
     "bart": {
         "claude": {
             "model": "sonnet",
-            "persona": str(pathlib.Path(__file__).resolve().parent.parent.parent / "bart-adversarial-reviewer" / "references" / "bart.md"),
+            "persona": str(pathlib.Path(__file__).resolve().parent.parent / "references" / "bart.md"),
             "jsonl": "/tmp/claude-bart-{id}.jsonl",
             "monitor": str(pathlib.Path(__file__).resolve().parent.parent.parent / "claude-sub-agent" / "scripts" / "monitor.py"),
         },
