@@ -154,7 +154,7 @@ if it doesn't already exist:
 ```bash
 cd /path/to/repo
 [ -e GEMINI.md ] && { echo "GEMINI.md exists; not overwriting"; exit 1; }
-cp {SKILLS_DIR}/bart-adversarial-reviewer/references/bart.md GEMINI.md
+cp {SKILLS_DIR}/agent-mux/references/bart.md GEMINI.md
 agy -p="$(cat /tmp/task.md)" --output-format stream-json --dangerously-skip-permissions > /tmp/agy-output.jsonl 2>&1
 rm GEMINI.md
 ```

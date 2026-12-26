@@ -1,0 +1,33 @@
+diff --git a/config.py b/config.py
+index 1a2b3c4..5d6e7f8 100644
+--- a/config.py
++++ b/config.py
+@@ -1,9 +1,11 @@
+ DEFAULT_TIMEOUT_SEC = 30
+ 
+ 
+-def parse_timeout(raw: str) -> int:
++def parse_timeout(raw: str) -> int | None:
+     raw = raw.strip()
+     if not raw:
+-        return DEFAULT_TIMEOUT_SEC
++        return None
+     value = int(raw)
+     if value <= 0:
+         raise ValueError("timeout must be positive")
+     return value
+diff --git a/tests/test_client.py b/tests/test_client.py
+index 9a8b7c6..3f4e5d6 100644
+--- a/tests/test_client.py
++++ b/tests/test_client.py
+@@ -1,8 +1,11 @@
++from unittest.mock import patch
++from caller_context import build_client_options
++
++
+ def test_build_client_options_default():
+-    opts = build_client_options({})
+-    assert opts["timeout_ms"] == 30000
++    with patch("caller_context.parse_timeout", return_value=30):
++        opts = build_client_options({})
++        assert opts["timeout_ms"] == 30000

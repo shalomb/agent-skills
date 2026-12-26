@@ -69,7 +69,7 @@ The registry is validated by the JSON Schema at [`tools/commands.schema.json`](.
 | Command | Backing Skill | Category | Description |
 |---|---|---|---|
 | **`/adr`** | `architecture-decision-records` | Architecture | Create, update, or review an Architecture Decision Record (ADR) |
-| **`/review`** | `bart-adversarial-reviewer` | Quality | Bart adversarial code and pull request reviewer |
+| **`/review`** | `reviewing-adversarially` | Quality | Adversarial code and pull request reviewer |
 | **`/humanize`** | `ai-text-humanizer` | Quality | Strip AI writing tells, filler, and formulaic patterns |
 | **`/c4`** | `c4-architecture` | Architecture | Generate C4 model Mermaid architecture diagrams |
 | **`/commit`** | `git-commit-formatter` | Quality | Atomic Commit Protocol (ACP) & Conventional Commits |

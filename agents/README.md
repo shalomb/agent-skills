@@ -43,14 +43,14 @@ Agent reference content is stored in `skills/*/references/` so it's reusable acr
 
 | Content | Where |
 |---|---|
-| Bart's review checklist + Refactor Judge | `skills/bart-adversarial-reviewer/references/review-checklist.md` |
+| Bart's review checklist + Refactor Judge | `agents/springfield/bart-checklist.md` |
 | Semver rules, changelog format, release notes | `skills/lovejoy-release-agent/references/release-standards.md` |
 | Adzic scenario quality scoring | `skills/adzic-index/` |
 | Farley per-test quality checklist | `skills/farley-index/` |
 | TDD red-green-refactor discipline | `skills/test-driven-development/` |
 | TODO.md template (feature work) | `skills/ralph-build-agent/references/todo-template.md` |
 | ADR format + Y-Statement + design rules | `skills/architecture-decision-records/adr-template.md` |
-| WAF review checklist + FEEDBACK.md template | `skills/bart-adversarial-reviewer/references/waf-and-feedback.md` |
+| WAF review checklist + FEEDBACK.md template | `agents/terraform-building-block/waf-and-feedback.md` |
 | Issue triage: DoR, labels, priority matrix | `skills/github-cli/references/issue-triage-standards.md` |
 
 ## Agent format by harness

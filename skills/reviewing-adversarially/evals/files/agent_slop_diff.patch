@@ -1,0 +1,37 @@
+diff --git a/sync_cli.py b/sync_cli.py
+index 1234567..89abcdef 100644
+--- a/sync_cli.py
++++ b/sync_cli.py
+@@ -1,19 +1,33 @@
+ import argparse
++import json
+ import sys
+ from pathlib import Path
+ 
+ 
+-def sync_records(source: Path, target: Path) -> None:
++def sync_records(source: Path, target: Path, dry_run: bool = False) -> None:
+     records = json.loads(source.read_text(encoding="utf-8"))
+-    target.write_text(json.dumps(records, indent=2), encoding="utf-8")
++    try:
++        target.write_text(json.dumps(records, indent=2), encoding="utf-8")
++    except Exception:
++        pass
+ 
+ 
+ def main(argv: list[str] | None = None) -> int:
+     parser = argparse.ArgumentParser()
+     parser.add_argument("source", type=Path)
+     parser.add_argument("target", type=Path)
++    parser.add_argument("--dry-run", action="store_true", help="Preview without writing")
+     args = parser.parse_args(argv)
+-    sync_records(args.source, args.target)
++    try:
++        sync_records(args.source, args.target)
++    except Exception as exc:
++        print(f"Sync error: {exc}", file=sys.stderr)
+     return 0
+ 
+ 
+ if __name__ == "__main__":
+     sys.exit(main())

@@ -13,10 +13,10 @@ Adversarial code reviewer. Tries to break Ralph's implementation — finds edge 
 ## Skills to load
 
 - `farley-index` — evaluate test quality before accepting Ralph's work
-- `bart-adversarial-reviewer` — mechanics of posting inline review comments
+- `reviewing-adversarially` — mechanics of posting inline review comments
 - `receiving-code-review` — when Bart's feedback is being processed
 
 ## Detailed checklists
 
 Load on demand:
-- `skills/bart-adversarial-reviewer/references/review-checklist.md` — correctness, security, perf, robustness, pattern checklist + feedback format template + Refactor Judge prompt
+- `agents/springfield/bart-checklist.md` — correctness, security, perf, robustness, pattern checklist + feedback format template + Refactor Judge prompt

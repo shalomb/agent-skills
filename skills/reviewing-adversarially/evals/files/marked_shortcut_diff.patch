@@ -1,0 +1,74 @@
+diff --git a/README.md b/README.md
+index 1111111..2222222 100644
+--- a/README.md
++++ b/README.md
+@@ -10,3 +10,6 @@
+ ## Deployment
+ Single-process internal tool serving 40 enterprise tenants.
++
++## Caching
++Tenant metadata is cached in-memory per process for 5 minutes.
+diff --git a/tenant_cache.py b/tenant_cache.py
+new file mode 100644
+index 0000000..3333333
+--- /dev/null
++++ b/tenant_cache.py
+@@ -0,0 +1,28 @@
++from __future__ import annotations
++
++import time
++from typing import Callable
++
++# SHORTCUT: in-process dict cache with TTL; limit <= 500 tenants in a single
++# process (declared load: 40 tenants). Upgrade to Redis when tenant count
++# exceeds 500 or when moving to multi-worker deployment.
++TTL_SECONDS = 300
++
++
++class TenantCache:
++    def __init__(self, loader: Callable[[str], dict], clock: Callable[[], float] = time.monotonic) -> None:
++        self._loader = loader
++        self._clock = clock
++        self._entries: dict[str, tuple[float, dict]] = {}
++
++    def get(self, tenant_id: str) -> dict:
++        if not tenant_id or not tenant_id.strip():
++            raise ValueError("tenant_id must be a non-empty string")
++        now = self._clock()
++        cached = self._entries.get(tenant_id)
++        if cached is not None and (now - cached[0]) < TTL_SECONDS:
++            return cached[1]
++        value = self._loader(tenant_id)
++        self._entries[tenant_id] = (now, value)
++        return value
+diff --git a/tests/test_tenant_cache.py b/tests/test_tenant_cache.py
+new file mode 100644
+index 0000000..4444444
+--- /dev/null
++++ b/tests/test_tenant_cache.py
+@@ -0,0 +1,26 @@
++import pytest
++from tenant_cache import TTL_SECONDS, TenantCache
++
++
++def test_caches_within_ttl_and_reloads_after_expiry():
++    now = 100.0
++    calls = 0
++
++    def loader(tid: str) -> dict:
++        nonlocal calls
++        calls += 1
++        return {"id": tid, "version": calls}
++
++    cache = TenantCache(loader, clock=lambda: now)
++    assert cache.get("t1") == {"id": "t1", "version": 1}
++    now += TTL_SECONDS - 1
++    assert cache.get("t1") == {"id": "t1", "version": 1}
++    now += 1
++    assert cache.get("t1") == {"id": "t1", "version": 2}
++
++
++def test_rejects_blank_tenant_id():
++    cache = TenantCache(lambda tid: {"id": tid})
++    with pytest.raises(ValueError):
++        cache.get("   ")

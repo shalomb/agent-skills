@@ -7,7 +7,7 @@
 # Usage:
 #   find-repo-agents.sh <persona> [repo_root]
 #
-#   persona:   bart | lisa | ralph | marge | lovejoy
+#   persona:   review | bart | lisa | ralph | marge | lovejoy
 #   repo_root: defaults to the current git repo root, else $PWD
 #
 # Searches both agent definitions and repo-local skills:
@@ -20,7 +20,7 @@ set -uo pipefail
 
 PERSONA="${1:-}"
 if [[ -z "$PERSONA" ]]; then
-  echo "usage: $(basename "$0") <bart|lisa|ralph|marge|lovejoy> [repo_root]" >&2
+  echo "usage: $(basename "$0") <review|bart|lisa|ralph|marge|lovejoy> [repo_root]" >&2
   exit 2
 fi
 
@@ -32,7 +32,7 @@ CANONICAL_SKILLS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 # Role synonyms per persona. Matched case-insensitively against the filename.
 case "${PERSONA,,}" in
-  bart)    NAMES='bart|review|reviewer|quality|qa|qtest|test|testing|adversarial|audit|compliance|security' ;;
+  bart|review|reviewer) NAMES='bart|review|reviewer|quality|qa|qtest|test|testing|adversarial|audit|compliance|security' ;;
   lisa)    NAMES='lisa|plan|planning|architect|architecture|design|solutions?-architect|platform' ;;
   ralph)   NAMES='ralph|develop|developer|build|builder|implement|refactor|creation|coding|import|migration' ;;
   marge)   NAMES='marge|product|triage|discovery|requirements|feature-research|intake' ;;
