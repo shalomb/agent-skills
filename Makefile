@@ -72,6 +72,7 @@ test:
 	@uv run --quiet --with pytest --with pytest-bdd --with pyyaml pytest -q -p no:cacheprovider skills/skill-creator/tests
 	@uv run --quiet --with pytest --with pytest-bdd pytest -q -p no:cacheprovider --rootdir skills/reviewing-adversarially skills/reviewing-adversarially/tests
 	@uv run --quiet --with pytest pytest -q -p no:cacheprovider --rootdir skills/landing skills/landing/tests
+	@uv run --quiet --with pytest pytest -q -p no:cacheprovider --rootdir skills/using-git-worktrees skills/using-git-worktrees/tests
 	@uv run tools/generate_commands.py --check
 
 sync-upstream:
