@@ -14,10 +14,10 @@ export default function (pi: ExtensionAPI) {
         : "/skill:codemap Please assist with mapping codebase dependencies and architecture.";
 
       if (!ctx.isIdle()) {
-        pi.sendUserMessage(message, { deliverAs: "followUp" });
+        pi.sendUserMessage(message, { deliverAs: "followUp", expandPromptTemplates: true });
         ctx.ui.notify("Codemap Architecture Explorer task queued as follow-up", "info");
       } else {
-        pi.sendUserMessage(message);
+        pi.sendUserMessage(message, { expandPromptTemplates: true });
       }
     },
   });

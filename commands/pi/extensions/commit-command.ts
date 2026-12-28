@@ -14,10 +14,10 @@ export default function (pi: ExtensionAPI) {
         : "/skill:git-commit-formatter Please assist with formatting and staging an atomic commit.";
 
       if (!ctx.isIdle()) {
-        pi.sendUserMessage(message, { deliverAs: "followUp" });
+        pi.sendUserMessage(message, { deliverAs: "followUp", expandPromptTemplates: true });
         ctx.ui.notify("Atomic Commit Protocol task queued as follow-up", "info");
       } else {
-        pi.sendUserMessage(message);
+        pi.sendUserMessage(message, { expandPromptTemplates: true });
       }
     },
   });

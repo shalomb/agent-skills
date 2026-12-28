@@ -14,10 +14,10 @@ export default function (pi: ExtensionAPI) {
         : "/skill:wizard Please assist with scoping and authoring an interactive bash wizard.";
 
       if (!ctx.isIdle()) {
-        pi.sendUserMessage(message, { deliverAs: "followUp" });
+        pi.sendUserMessage(message, { deliverAs: "followUp", expandPromptTemplates: true });
         ctx.ui.notify("Interactive Bash Wizard Generator task queued as follow-up", "info");
       } else {
-        pi.sendUserMessage(message);
+        pi.sendUserMessage(message, { expandPromptTemplates: true });
       }
     },
   });

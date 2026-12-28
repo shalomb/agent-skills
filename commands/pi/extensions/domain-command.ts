@@ -14,10 +14,10 @@ export default function (pi: ExtensionAPI) {
         : "/skill:domain-modeling Please assist with sharpening domain terminology and updating GLOSSARY.md.";
 
       if (!ctx.isIdle()) {
-        pi.sendUserMessage(message, { deliverAs: "followUp" });
+        pi.sendUserMessage(message, { deliverAs: "followUp", expandPromptTemplates: true });
         ctx.ui.notify("Domain Modeling & Ubiquitous Language task queued as follow-up", "info");
       } else {
-        pi.sendUserMessage(message);
+        pi.sendUserMessage(message, { expandPromptTemplates: true });
       }
     },
   });

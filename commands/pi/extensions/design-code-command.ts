@@ -14,10 +14,10 @@ export default function (pi: ExtensionAPI) {
         : "/skill:codebase-design Please assist with designing or deepening module interfaces and locating seams.";
 
       if (!ctx.isIdle()) {
-        pi.sendUserMessage(message, { deliverAs: "followUp" });
+        pi.sendUserMessage(message, { deliverAs: "followUp", expandPromptTemplates: true });
         ctx.ui.notify("Deep Module Codebase Design task queued as follow-up", "info");
       } else {
-        pi.sendUserMessage(message);
+        pi.sendUserMessage(message, { expandPromptTemplates: true });
       }
     },
   });

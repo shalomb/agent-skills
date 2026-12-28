@@ -136,6 +136,14 @@ class TestGenerateCommands(unittest.TestCase):
         self.assertIn("/skill:test-skill", content)
         self.assertIn("Test Command task queued as follow-up", content)
 
+    def test_pi_extension_expands_the_skill_on_every_send(self) -> None:
+        # pi.sendUserMessage() leaves "/skill:name" as literal text by default.
+        content = render_pi_extension(self.valid_cmd)
+        sends = [line for line in content.splitlines() if "pi.sendUserMessage(" in line]
+        self.assertEqual(len(sends), 2)
+        for line in sends:
+            self.assertIn("expandPromptTemplates: true", line)
+
     def test_render_pi_prompt(self) -> None:
         content = render_pi_prompt(self.valid_cmd)
         self.assertIn("description: Run test workflows", content)

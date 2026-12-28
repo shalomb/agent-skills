@@ -14,10 +14,10 @@ export default function (pi: ExtensionAPI) {
         : "/skill:adzic-bdd Please assist with refining BDD specifications and feature files.";
 
       if (!ctx.isIdle()) {
-        pi.sendUserMessage(message, { deliverAs: "followUp" });
+        pi.sendUserMessage(message, { deliverAs: "followUp", expandPromptTemplates: true });
         ctx.ui.notify("Adzic BDD Specification task queued as follow-up", "info");
       } else {
-        pi.sendUserMessage(message);
+        pi.sendUserMessage(message, { expandPromptTemplates: true });
       }
     },
   });

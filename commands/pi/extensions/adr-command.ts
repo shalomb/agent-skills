@@ -14,10 +14,10 @@ export default function (pi: ExtensionAPI) {
         : "/skill:architecture-decision-records Please assist with creating or reviewing an Architecture Decision Record.";
 
       if (!ctx.isIdle()) {
-        pi.sendUserMessage(message, { deliverAs: "followUp" });
+        pi.sendUserMessage(message, { deliverAs: "followUp", expandPromptTemplates: true });
         ctx.ui.notify("Architecture Decision Records task queued as follow-up", "info");
       } else {
-        pi.sendUserMessage(message);
+        pi.sendUserMessage(message, { expandPromptTemplates: true });
       }
     },
   });

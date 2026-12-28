@@ -14,10 +14,10 @@ export default function (pi: ExtensionAPI) {
         : "/skill:to-tickets Please assist with breaking down work into tracer-bullet tickets with dependency edges.";
 
       if (!ctx.isIdle()) {
-        pi.sendUserMessage(message, { deliverAs: "followUp" });
+        pi.sendUserMessage(message, { deliverAs: "followUp", expandPromptTemplates: true });
         ctx.ui.notify("Tracer-Bullet Tickets Generator task queued as follow-up", "info");
       } else {
-        pi.sendUserMessage(message);
+        pi.sendUserMessage(message, { expandPromptTemplates: true });
       }
     },
   });

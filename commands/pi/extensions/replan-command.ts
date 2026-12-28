@@ -14,10 +14,10 @@ export default function (pi: ExtensionAPI) {
         : "/skill:todo-navigator Please assist with bootstrapping or replanning the project task backlog.";
 
       if (!ctx.isIdle()) {
-        pi.sendUserMessage(message, { deliverAs: "followUp" });
+        pi.sendUserMessage(message, { deliverAs: "followUp", expandPromptTemplates: true });
         ctx.ui.notify("Todo Replanner & Bootstrapper task queued as follow-up", "info");
       } else {
-        pi.sendUserMessage(message);
+        pi.sendUserMessage(message, { expandPromptTemplates: true });
       }
     },
   });

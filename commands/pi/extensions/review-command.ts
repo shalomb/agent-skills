@@ -14,10 +14,10 @@ export default function (pi: ExtensionAPI) {
         : "/skill:reviewing-adversarially Please assist with critically reviewing code or a pull request.";
 
       if (!ctx.isIdle()) {
-        pi.sendUserMessage(message, { deliverAs: "followUp" });
+        pi.sendUserMessage(message, { deliverAs: "followUp", expandPromptTemplates: true });
         ctx.ui.notify("Adversarial Code Reviewer task queued as follow-up", "info");
       } else {
-        pi.sendUserMessage(message);
+        pi.sendUserMessage(message, { expandPromptTemplates: true });
       }
     },
   });
