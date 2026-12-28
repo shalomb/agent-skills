@@ -81,7 +81,7 @@ See `references/dependency-analysis.md` for a worked example.
 ## Step 2 — Create Worktrees
 
 ```bash
-git worktree add .worktrees/<name> -b <branch> origin/main
+git worktree add --no-track .worktrees/<name> -b <branch> origin/main
 cd .worktrees/<name> && <setup-command>  # uv sync, npm install, etc.
 ```
 

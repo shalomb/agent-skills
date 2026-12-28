@@ -70,7 +70,7 @@ worktree shows as untracked files and can be committed by accident.
 ```bash
 BRANCH=feat/central-mode                     # the branch for this work
 DIR="$ROOT/.worktrees/${BRANCH//\//-}"
-git worktree add "$DIR" -b "$BRANCH" <base-branch>     # new branch
+git worktree add --no-track "$DIR" -b "$BRANCH" <base-branch>     # new branch; --no-track keeps .git/config unwritten (read-only in the pi sandbox)
 # or, for a branch that already exists:
 git worktree add "$DIR" "$BRANCH"
 ```
@@ -145,7 +145,7 @@ another branch, unless the user says to drop them.
 |---|---|
 | Already in a linked worktree | Do not create another (Step 0) |
 | `.worktrees/` not ignored | `info/exclude` now, `.gitignore` commit too (Step 1) |
-| New work | `git worktree add .worktrees/<dir> -b <branch> <base>` |
+| New work | `git worktree add --no-track .worktrees/<dir> -b <branch> <base>` |
 | Existing worktree elsewhere | `git worktree move` it into `.worktrees/` |
 | Sub-agent writer | Create the worktree yourself; launch with `cwd`, not `worktree: true` |
 | Baseline fails | Report and ask |
