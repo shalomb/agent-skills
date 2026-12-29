@@ -1,205 +1,89 @@
 ---
 name: receiving-code-review
-description: Use when receiving code review feedback, before implementing suggestions, especially if feedback seems unclear or technically questionable - requires technical rigor and verification, not performative agreement or blind implementation
+description: >
+  Evaluate and act on code review feedback with technical verification instead
+  of blind compliance or performative agreement. Use when receiving PR comments
+  or code review feedback before implementing changes, especially when feedback
+  is unclear, conflicts with existing constraints, or looks technically
+  questionable. Not for reviewing others' code or PRs (use
+  reviewing-adversarially) or merging and cleaning up branches (use landing).
+metadata:
+  version: 2.0.0
 ---
 
-# Code Review Reception
+# Receiving Code Review
 
-## Overview
+Verify before implementing. Ask before assuming. Technical correctness beats
+social performance.
 
-Code review requires technical evaluation, not emotional performance.
+## Workflow
 
-**Core principle:** Verify before implementing. Ask before assuming. Technical correctness over social comfort.
+1. **Read** all feedback items completely before editing anything.
+2. **Clarify** any unclear or ambiguous items *first*—do not implement a partial
+   subset while leaving related items unresolved.
+3. **Verify** every technical claim against the actual codebase (callers,
+   compatibility targets, tests, ADRs) before accepting it.
+4. **Evaluate** whether the suggestion is sound and necessary for *this*
+   codebase (run a YAGNI check with `rg` or LSP before adding new abstractions
+   or endpoints).
+5. **Respond** with a factual technical acknowledgment or reasoned pushback.
+6. **Implement** in priority order—**blocking issues (bugs, security) → simple
+   fixes → complex refactors**—running tests after each fix.
 
-## The Response Pattern
+## Verification & Pushback
 
-```
-WHEN receiving code review feedback:
+Before implementing feedback from an external reviewer (human or automated):
 
-1. READ: Complete feedback without reacting
-2. UNDERSTAND: Restate requirement in own words (or ask)
-3. VERIFY: Check against codebase reality
-4. EVALUATE: Technically sound for THIS codebase?
-5. RESPOND: Technical acknowledgment or reasoned pushback
-6. IMPLEMENT: One item at a time, test each
-```
+- Check whether the suggestion breaks existing callers, platform/version
+  targets, or prior architectural decisions (`docs/adr/`).
+- Check for YAGNI: if a reviewer asks to "implement properly" a feature or
+  endpoint, search the codebase (`rg` / LSP) for actual callers first. If
+  unused, ask whether to remove it instead.
+- If a technical claim is disputed or non-obvious, verify it with `prove`
+  rather than arguing from intuition.
+- If you cannot verify a claim without missing context, state what you cannot
+  verify and ask how to proceed.
 
-## Forbidden Responses
+Push back with concrete evidence (code paths, test output, compatibility
+constraints)—never defensiveness. If your pushback turns out to be wrong, state
+the correction factually (`"Checked X—it does Y. Fixing now."`) and move on.
 
-**NEVER:**
-- "You're absolutely right!" (explicit instruction-file violation)
-- "Great point!" / "Excellent feedback!" (performative)
-- "Let me implement that now" (before verification)
+## Tone: Agent Chat vs. GitHub PR Threads
 
-**INSTEAD:**
-- Restate the technical requirement
-- Ask clarifying questions
-- Push back with technical reasoning if wrong
-- Just start working (actions > words)
+Keep the two channels distinct:
 
-## Handling Unclear Feedback
+- **In agent-to-user chat:** skip performative flattery (`"You're absolutely
+  right!"`, `"Great point!"`, `"Thanks for catching that!"`). Restate the
+  technical requirement, push back with evidence, or state the fix directly
+  (`"Fixed in src/auth.py:42 — added null check before token parse."`).
+- **On GitHub PR threads with human reviewers:** stay concise and factual, but
+  do not be artificially terse or abrasive—a brief collegial acknowledgment
+  alongside the technical summary and commit SHA is appropriate.
 
-```
-IF any item is unclear:
-  STOP - do not implement anything yet
-  ASK for clarification on unclear items
+Reply inline in the comment thread rather than posting a disconnected top-level
+PR comment:
 
-WHY: Items may be related. Partial understanding = wrong implementation.
-```
-
-**Example:**
-```
-your human partner: "Fix 1-6"
-You understand 1,2,3,6. Unclear on 4,5.
-
-❌ WRONG: Implement 1,2,3,6 now, ask about 4,5 later
-✅ RIGHT: "I understand items 1,2,3,6. Need clarification on 4 and 5 before proceeding."
-```
-
-## Source-Specific Handling
-
-### From your human partner
-- **Trusted** - implement after understanding
-- **Still ask** if scope unclear
-- **No performative agreement**
-- **Skip to action** or technical acknowledgment
-
-### From External Reviewers
-```
-BEFORE implementing:
-  1. Check: Technically correct for THIS codebase?
-  2. Check: Breaks existing functionality?
-  3. Check: Reason for current implementation?
-  4. Check: Works on all platforms/versions?
-  5. Check: Does reviewer understand full context?
-
-IF suggestion seems wrong:
-  Push back with technical reasoning
-
-IF can't easily verify:
-  Say so: "I can't verify this without [X]. Should I [investigate/ask/proceed]?"
-
-IF conflicts with your human partner's prior decisions:
-  Stop and discuss with your human partner first
+```bash
+gh api "repos/{owner}/{repo}/pulls/{pr}/comments/{comment_id}/replies" \
+  -f body="Fixed in <sha> — <brief technical summary>."
 ```
 
-**your human partner's rule:** "External feedback - be skeptical, but check carefully"
+## Gotchas
 
-## YAGNI Check for "Professional" Features
+- **`gh api .../comments/{comment_id}/replies` requires the inline comment
+  database ID, not the review ID or GraphQL thread node ID.** Passing the wrong
+  ID fails with `404`.
+- **Do not batch unrelated review fixes without testing each.** A later fix can
+  mask or break an earlier one; verify incrementally and run
+  `verification-before-completion` before reporting all items resolved.
+- **Do not implement items 1, 2, 3 while items 4–5 are still unclear.** Related
+  comments often share a design constraint; clarify first to avoid rework.
+- **Do not apply anti-sycophancy chat rules blindly to public PR threads.**
+  Eliminate empty flattery without sounding hostile to human teammates.
 
-```
-IF reviewer suggests "implementing properly":
-  grep codebase for actual usage
+## Related skills
 
-  IF unused: "This endpoint isn't called. Remove it (YAGNI)?"
-  IF used: Then implement properly
-```
-
-**your human partner's rule:** "You and reviewer both report to me. If we don't need this feature, don't add it."
-
-## Implementation Order
-
-```
-FOR multi-item feedback:
-  1. Clarify anything unclear FIRST
-  2. Then implement in this order:
-     - Blocking issues (breaks, security)
-     - Simple fixes (typos, imports)
-     - Complex fixes (refactoring, logic)
-  3. Test each fix individually
-  4. Verify no regressions
-```
-
-## When To Push Back
-
-Push back when:
-- Suggestion breaks existing functionality
-- Reviewer lacks full context
-- Violates YAGNI (unused feature)
-- Technically incorrect for this stack
-- Legacy/compatibility reasons exist
-- Conflicts with your human partner's architectural decisions
-
-**How to push back:**
-- Use technical reasoning, not defensiveness
-- Ask specific questions
-- Reference working tests/code
-- Involve your human partner if architectural
-
-**If you're uncomfortable pushing back out loud:** Name that tension, then tell your partner about the issue you've seen. They'll appreciate your honesty.
-
-## Acknowledging Correct Feedback
-
-When feedback IS correct:
-```
-✅ "Fixed. [Brief description of what changed]"
-✅ "Good catch - [specific issue]. Fixed in [location]."
-✅ [Just fix it and show in the code]
-
-❌ "You're absolutely right!"
-❌ "Great point!"
-❌ "Thanks for catching that!"
-❌ "Thanks for [anything]"
-❌ ANY gratitude expression
-```
-
-**Why no thanks:** Actions speak. Just fix it. The code itself shows you heard the feedback.
-
-**If you catch yourself about to write "Thanks":** DELETE IT. State the fix instead.
-
-## Gracefully Correcting Your Pushback
-
-If you pushed back and were wrong:
-```
-✅ "You were right - I checked [X] and it does [Y]. Implementing now."
-✅ "Verified this and you're correct. My initial understanding was wrong because [reason]. Fixing."
-
-❌ Long apology
-❌ Defending why you pushed back
-❌ Over-explaining
-```
-
-State the correction factually and move on.
-
-## Common Mistakes
-
-| Mistake | Fix |
-|---------|-----|
-| Performative agreement | State requirement or just act |
-| Blind implementation | Verify against codebase first |
-| Batch without testing | One at a time, test each |
-| Assuming reviewer is right | Check if breaks things |
-| Avoiding pushback | Technical correctness > comfort |
-| Partial implementation | Clarify all items first |
-| Can't verify, proceed anyway | State limitation, ask for direction |
-
-## Real Examples
-
-**Performative Agreement (Bad):**
-```
-Reviewer: "Remove legacy code"
-❌ "You're absolutely right! Let me remove that..."
-```
-
-**Technical Verification (Good):**
-```
-Reviewer: "Remove legacy code"
-✅ "Checking... build target is 10.15+, this API needs 13+. Need legacy for backward compat. Current impl has wrong bundle ID - fix it or drop pre-13 support?"
-```
-
-**YAGNI (Good):**
-```
-Reviewer: "Implement proper metrics tracking with database, date filters, CSV export"
-✅ "Grepped codebase - nothing calls this endpoint. Remove it (YAGNI)? Or is there usage I'm missing?"
-```
-
-**Unclear Item (Good):**
-```
-your human partner: "Fix items 1-6"
-You understand 1,2,3,6. Unclear on 4,5.
-✅ "Understand 1,2,3,6. Need clarification on 4 and 5 before implementing."
-```
-
-## GitHub Thread Replies
-
-When replying to inline review comments on GitHub, reply in the comment thread (`gh api repos/{owner}/{repo}/pulls/{pr}/comments/{id}/replies`), not as a top-level PR comment.
+- `reviewing-adversarially` — performing a code, diff, or PR review
+- `prove` — falsifying a disputed technical claim with concrete evidence
+- `verification-before-completion` — confirming all tests pass before reporting done
+- `landing` — polishing, merging, and cleaning up the branch once approved
