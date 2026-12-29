@@ -21,7 +21,7 @@ When authoring new `.feature` files or acceptance criteria, always adhere to the
 **Crucial Pitfall (via Kent Beck's Canon TDD):** 
 Do not mix implementation design decisions into your scenario list. The Test List is *behavioral analysis*. There will be plenty of time to decide how the internals look later.
 
-> **Note**: For tactical guidance on keeping test abstractions clean and avoiding brittle dependencies, use the **`test-design-review`** skill.
+> **Note**: For sharpening unit/integration tests inside a diff or PR alongside production code, use **`reviewing-adversarially`**; for whole-suite unit-test audits, use **`farley-tdd`**.
 
 ## Lifecycle principles
 
@@ -55,7 +55,7 @@ It shifts the question from **"Do our scenarios pass?"** to
    - **Marge** → focus on Business-Readable + Intention-Revealing (she writes the scenarios).
    - **Lisa** → focus on Living + Focused (Epic readiness gate).
    - **Ralph** → focus on Declarative + Living (step definition quality self-audit).
-   - **Bart** → full audit; use as adversarial evidence base for merge decisions.
+   - **Code reviewer (`reviewing-adversarially`)** → full audit; use as adversarial evidence base for merge decisions.
    - **Lovejoy** → focus on Living as a release go/no-go signal.
 
 ## Relationship to the Farley Index

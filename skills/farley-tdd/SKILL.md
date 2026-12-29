@@ -5,9 +5,10 @@ description: >
   Good Tests using the Farley Index. Use when tests already exist and the
   question is whether they can be trusted — flaky runs, slow CI, brittle tests,
   or validating that TDD was actually practised. For writing new code test-first
-  use `test-driven-development`; for reviewing specific tests or a diff use
-  `test-design-review`. Triggers on: 'farley', 'farley index', 'test quality',
-  'test suite audit', 'flaky tests', 'am I really doing TDD'.
+  use `test-driven-development`; for reviewing and sharpening tests inside a
+  code diff or PR use `reviewing-adversarially`. Triggers on: 'farley',
+  'farley index', 'test quality', 'test suite audit', 'flaky tests',
+  'am I really doing TDD'.
 metadata:
   version: 2.0.0
 ---
@@ -39,7 +40,7 @@ suite means the cycle was not followed:
 
 All tests written must embody Farley's properties: **Fast, Maintainable, Repeatable, Atomic, Necessary, Understandable**.
 
-> **Note**: For tactical guidance on writing good assertions and avoiding brittle setup patterns, use the **`test-design-review`** skill.
+> **Note**: For sharpening tests inside a specific diff or PR alongside production code, use **`reviewing-adversarially`** (`references/test-review-lens.md`).
 
 ## The Farley Index Evaluator
 
@@ -63,7 +64,7 @@ A quantitative diagnostic tool that scores an automated test suite against these
 3. Execute the evaluation protocol defined in the reference spec.
 4. Output the `farley_index_score`, per-dimension `metrics`, `red_flags`, and `recommendations`.
 5. Tailor the depth of analysis to the requesting agent's role:
-   - **Bart** → focus on red flags and blockers (Refactor Judge mode).
+   - **Code reviewer (`reviewing-adversarially`)** → focus on red flags and blockers (Refactor Judge mode).
    - **Ralph** → focus on Necessary + Fast to validate TDD hygiene.
    - **Lisa** → focus on Maintainable + Atomic to inform architecture decisions.
    - **Lovejoy** → focus on Repeatable as a release-gate signal.
@@ -90,6 +91,6 @@ A quantitative diagnostic tool that scores an automated test suite against these
 | If the user wants to… | Use |
 | :-------------------- | :-- |
 | Write new code test-first | `test-driven-development` |
-| Review specific tests or a diff | `test-design-review` |
+| Review or sharpen tests in a diff or PR | `reviewing-adversarially` |
 | Burn down a TODO.md backlog | `ralph-build-agent` |
 | Evaluate Gherkin/BDD specs | `adzic-bdd` |

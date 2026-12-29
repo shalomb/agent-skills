@@ -77,7 +77,7 @@ The registry is validated by the JSON Schema at [`tools/commands.schema.json`](.
 | **`/status`** | `daily-status` | Planning | Generate factual activity recall from git and issue trackers |
 | **`/bdd`** | `adzic-bdd` | Testing | Specification by Example & Adzic Index for Gherkin |
 | **`/debug`** | `systematic-debugging` | Diagnostics | Root cause debugging before proposing fixes |
-| **`/test-review`** | `test-design-review` | Testing | Critique tests against Farley & Adzic dual rubrics |
+| **`/test-review`** | `farley-tdd` | Testing | Audit and score an existing test suite with the Farley Index |
 | **`/doctor`** | `branch-doctor` | Diagnostics | Branch health: git history, local tests, CI, and PR well-formedness |
 | **`/forensics`** | `git-forensics` | Codebase | Churn, bug hotspots, bus factor, and pickaxe archaeology |
 | **`/codemap`** | `codemap` | Codebase | Architectural file graph, dependency flow, and hub files |
