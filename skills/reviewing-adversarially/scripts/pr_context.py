@@ -45,14 +45,21 @@ query($owner: String!, $repo: String!, $number: Int!) {
       baseRefName
       headRefName
       headRefOid
+      isCrossRepository
       author { login }
       closingIssuesReferences(first: 10) {
+        totalCount
+        pageInfo { hasNextPage }
         nodes { number title url state }
       }
       files(first: 100) {
+        totalCount
+        pageInfo { hasNextPage }
         nodes { path additions deletions }
       }
       reviewThreads(first: 50) {
+        totalCount
+        pageInfo { hasNextPage }
         nodes {
           isResolved
           path
@@ -68,6 +75,7 @@ query($owner: String!, $repo: String!, $number: Int!) {
             statusCheckRollup {
               state
               contexts(first: 50) {
+                pageInfo { hasNextPage }
                 nodes {
                   __typename
                   ... on CheckRun { name status conclusion }
@@ -174,12 +182,15 @@ def fetch_pr_context(ref: PrRef) -> dict:
 
     body = pr.get("body") or ""
     title = pr.get("title") or ""
-    closing = (pr.get("closingIssuesReferences") or {}).get("nodes") or []
+    closing_conn = pr.get("closingIssuesReferences") or {}
+    closing = closing_conn.get("nodes") or []
     jira_keys = sorted(set(JIRA_KEY_RE.findall(f"{title}\n{body}")))
-    changed_files = (pr.get("files") or {}).get("nodes") or []
+    files_conn = pr.get("files") or {}
+    changed_files = files_conn.get("nodes") or []
+    threads_conn = pr.get("reviewThreads") or {}
 
     unresolved_threads = []
-    for thread in (pr.get("reviewThreads") or {}).get("nodes") or []:
+    for thread in threads_conn.get("nodes") or []:
         if thread.get("isResolved"):
             continue
         first_comment = ((thread.get("comments") or {}).get("nodes") or [{}])[0]
@@ -192,8 +203,22 @@ def fetch_pr_context(ref: PrRef) -> dict:
             }
         )
 
-    rollup_state, failed_status_checks = extract_status_checks(pr)
-    ci_runs, ci_error = fetch_ci_runs(ref, pr.get("headRefName") or "")
+    rollup_state, failed_status_checks, checks_truncated = extract_status_checks(pr)
+    head_sha = pr.get("headRefOid")
+    is_cross_repo = bool(pr.get("isCrossRepository"))
+    ci_runs, ci_error, ci_note = fetch_ci_runs(
+        ref,
+        pr.get("headRefName") or "",
+        head_sha=head_sha,
+        is_cross_repo=is_cross_repo,
+    )
+
+    truncated = {
+        "files": bool((files_conn.get("pageInfo") or {}).get("hasNextPage")),
+        "review_threads": bool((threads_conn.get("pageInfo") or {}).get("hasNextPage")),
+        "closing_issues": bool((closing_conn.get("pageInfo") or {}).get("hasNextPage")),
+        "status_checks": checks_truncated,
+    }
 
     return {
         "owner": ref.owner,
@@ -205,28 +230,35 @@ def fetch_pr_context(ref: PrRef) -> dict:
         "author": (pr.get("author") or {}).get("login"),
         "base_ref": pr.get("baseRefName"),
         "head_ref": pr.get("headRefName"),
-        "head_sha": pr.get("headRefOid"),
+        "head_sha": head_sha,
+        "is_cross_repository": is_cross_repo,
         "linked_issues": closing,
         "jira_keys": jira_keys,
         "changed_files": changed_files,
+        "total_changed_files": files_conn.get("totalCount", len(changed_files)),
         "unresolved_threads": unresolved_threads,
+        "total_review_threads": threads_conn.get("totalCount", len(threads_conn.get("nodes") or [])),
+        "truncated": truncated,
         "status_rollup_state": rollup_state,
         "failed_status_checks": failed_status_checks,
         "ci_runs": ci_runs,
         "ci_error": ci_error,
+        "ci_note": ci_note,
         "failed_ci_runs": sum(1 for r in ci_runs if r.get("conclusion") == "failure"),
     }
 
 
-def extract_status_checks(pr: dict) -> tuple[str | None, list[dict]]:
-    """Extract combined status rollup state and failing CheckRuns/StatusContexts."""
+def extract_status_checks(pr: dict) -> tuple[str | None, list[dict], bool]:
+    """Extract combined status rollup state, failing checks, and truncation flag."""
     commit_nodes = (pr.get("commits") or {}).get("nodes") or []
     if not commit_nodes:
-        return None, []
+        return None, [], False
     rollup = ((commit_nodes[0] or {}).get("commit") or {}).get("statusCheckRollup") or {}
     rollup_state = rollup.get("state")
+    contexts_conn = rollup.get("contexts") or {}
+    checks_truncated = bool((contexts_conn.get("pageInfo") or {}).get("hasNextPage"))
     failed: list[dict] = []
-    for ctx in (rollup.get("contexts") or {}).get("nodes") or []:
+    for ctx in contexts_conn.get("nodes") or []:
         typename = ctx.get("__typename")
         if typename == "CheckRun":
             conclusion = (ctx.get("conclusion") or "").upper()
@@ -236,13 +268,24 @@ def extract_status_checks(pr: dict) -> tuple[str | None, list[dict]]:
             state = (ctx.get("state") or "").upper()
             if state in ("FAILURE", "ERROR"):
                 failed.append({"name": ctx.get("context"), "kind": "StatusContext", "state": state})
-    return rollup_state, failed
+    return rollup_state, failed, checks_truncated
 
 
-def fetch_ci_runs(ref: PrRef, branch: str) -> tuple[list[dict], str | None]:
-    """Fetch recent GitHub Actions runs and failed jobs using databaseId."""
+def fetch_ci_runs(
+    ref: PrRef,
+    branch: str,
+    head_sha: str | None = None,
+    is_cross_repo: bool = False,
+) -> tuple[list[dict], str | None, str | None]:
+    """Fetch recent GitHub Actions runs for the PR head commit and failed jobs."""
     if not branch:
-        return [], None
+        return [], None, None
+    if is_cross_repo:
+        return (
+            [],
+            None,
+            "skipped gh run list for cross-repository fork PR; inspect failed_status_checks",
+        )
 
     repo_arg = f"{ref.host}/{ref.owner}/{ref.repo}" if ref.host else f"{ref.owner}/{ref.repo}"
     stdout, stderr, rc = run_gh(
@@ -256,22 +299,26 @@ def fetch_ci_runs(ref: PrRef, branch: str) -> tuple[list[dict], str | None]:
             "--limit",
             str(MAX_WORKFLOW_RUNS),
             "--json",
-            "databaseId,name,workflowName,status,conclusion,createdAt",
+            "databaseId,headSha,name,workflowName,status,conclusion,createdAt",
         ]
     )
     if rc != 0:
-        return [], f"gh run list failed: {stderr or stdout}"
+        return [], f"gh run list failed: {stderr or stdout}", None
 
     try:
         raw_runs = json.loads(stdout) if stdout else []
     except json.JSONDecodeError as exc:
-        return [], f"Invalid JSON from gh run list: {exc}"
+        return [], f"Invalid JSON from gh run list: {exc}", None
 
     runs: list[dict] = []
     for run in raw_runs:
+        run_sha = run.get("headSha")
+        if head_sha and run_sha and run_sha != head_sha:
+            continue
         run_id = run.get("databaseId")
         entry = {
             "database_id": run_id,
+            "head_sha": run_sha,
             "name": run.get("name"),
             "workflow_name": run.get("workflowName"),
             "status": run.get("status"),
@@ -309,7 +356,7 @@ def fetch_ci_runs(ref: PrRef, branch: str) -> tuple[list[dict], str | None]:
                 except json.JSONDecodeError:
                     entry["failed_jobs_error"] = "Could not parse gh run view JSON"
         runs.append(entry)
-    return runs, None
+    return runs, None, None
 
 
 def main(argv: list[str] | None = None) -> int:

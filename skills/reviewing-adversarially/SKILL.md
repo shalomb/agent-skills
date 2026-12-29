@@ -4,9 +4,10 @@ description: >
   Adversarially review code, diffs, branches, or GitHub pull requests by trying
   to break the change against software design principles, caller impact, and
   real failure modes. Use when reviewing code, a diff, a PR, or checking for
-  bugs, edge cases, security holes, structural decay, or scope drift. Not for
-  deep test-suite audits (use test-design-review or farley-tdd), falsifying a
-  single disputed claim (use prove), proposing broad codebase refactors (use
+  bugs, edge cases, security holes, structural decay, weak tests, or scope
+  drift. Not for whole-suite quantitative test audits (use farley-tdd),
+  authoring or auditing Gherkin BDD specs (use adzic-bdd), falsifying a single
+  disputed claim (use prove), proposing broad codebase refactors (use
   improve-codebase-architecture), checking branch or CI hygiene (use
   branch-doctor), or merging and landing work (use landing).
 compatibility: Requires git; GitHub PR reviews require authenticated gh CLI.
@@ -58,12 +59,14 @@ Copy this checklist for non-trivial reviews:
 uv run {SKILLS_DIR}/reviewing-adversarially/scripts/pr_context.py <pr-url-or-owner/repo#N>
 ```
 
-Inspect the file list first (`git diff --stat origin/main...HEAD` or
-`changed_files` from `pr_context.py`) before reading raw diffs. Skip generated
-files and lockfiles, and read in risk order: **trust/public boundaries → state
-transitions & migrations → callers → tests → mechanical renames**. Then read
-the targeted hunks with `git diff origin/main...HEAD -- <paths>` or
-`gh pr diff <N>`.
+Inspect the file list first (`git diff --stat <base-ref>...HEAD`, using
+`base_ref` from `pr_context.py` or the repo's default branch, or `changed_files`
+from `pr_context.py`) before reading raw diffs. Check `truncated` in
+`pr_context.py` output—if any list was truncated, fetch the remainder or record
+it under `## Not checked`. Skip generated files and lockfiles, and read in risk
+order: **trust/public boundaries → state transitions & migrations → callers →
+tests → mechanical renames**. Then read the targeted hunks with
+`git diff <base-ref>...HEAD -- <paths>` or `gh pr diff <N>`.
 
 ### 2. Read beyond the diff
 
@@ -71,8 +74,8 @@ Do not review a diff in isolation:
 
 - **Callers and callees:** read every caller of a changed function or interface
   to verify contract compatibility and blast radius.
-- **Structural context:** if a touched file looks oversized or heavily imported,
-  check fan-in and churn (`codemap --importers <file>` or
+- **Structural context (when installed):** if a touched file looks oversized or
+  heavily imported, check fan-in and churn (`codemap --importers <file>` or
   `uv run {SKILLS_DIR}/git-forensics/scripts/forensics.py report`) to see if the
   diff is appending to a hotspot.
 - **Verification:** run the repository's real test command (`Makefile`,
@@ -88,9 +91,13 @@ Apply the catalogue principles in
 review.
 
 Read [references/design-lenses.md](references/design-lenses.md) when evaluating
-module boundaries, seams, trust/error boundaries, domain terminology, test
-honesty, or common AI-authored failure modes (mocked-away tests, silent error
-suppression, half-wired options, speculative indirection).
+module boundaries, seams, trust/error/resource boundaries, domain terminology,
+compatibility, or common AI-authored failure modes.
+
+Read [references/test-review-lens.md](references/test-review-lens.md) whenever
+the diff adds or modifies tests, or changes production behaviour that requires
+tests—sharpen weak, mocked-away, flaky, or implementation-coupled tests with
+concrete fixes.
 
 Generate concrete candidate failure hypotheses rather than ticking a flat
 checklist—focus your energy on the diff's real risk surface.
@@ -140,8 +147,8 @@ What mattered but could not be read or run, or "none".
 **Severity bar:**
 - `CRITICAL` — breaches the *Never-Cut Floor* (correctness bug, security or
   least-privilege hole, swallowed write error, data loss, dropped requirement,
-  scale failure at declared load, or a test that would still pass if the fix
-  were reverted). Blocks merge.
+  scale failure at declared load, a test that would still pass if the fix were
+  reverted, or a test that introduces non-determinism/flakiness). Blocks merge.
 - `MINOR` — lean finding (dead code, speculative indirection, unmarked
   duplication), clarity/legibility issue, shallow-module seam smell, or missing
   non-critical edge-case test. Does not block merge.
@@ -154,11 +161,14 @@ summary and inline comments in a single native GitHub API call (no third-party
 uv run {SKILLS_DIR}/reviewing-adversarially/scripts/post_pr_review.py \
   <pr-url-or-owner/repo#N> \
   --event COMMENT \
+  --commit-id <head_sha> \
   --body-file /path/to/verdict.md \
   --comments-file /path/to/inline-comments.json
 ```
 
-Use `--event REQUEST_CHANGES` for `CHANGES_REQUESTED`, `--event APPROVE` for
+Passing `--commit-id <head_sha>` (from `pr_context.py`) anchors inline comments
+to the exact commit reviewed if new commits land mid-review. Use
+`--event REQUEST_CHANGES` for `CHANGES_REQUESTED`, `--event APPROVE` for
 `APPROVED` (only when you are not the PR author—GitHub rejects self-approval;
 use `COMMENT` instead).
 
@@ -205,7 +215,8 @@ Tests: `uv run --with pytest --with pytest-bdd pytest -q skills/reviewing-advers
 
 - `software-design-principles` — full catalogue behind `references/lifecycle-principles.md`
 - `codebase-design` — deep-module and seam vocabulary
-- `test-design-review` / `farley-tdd` — deep test-suite audits
+- `farley-tdd` — whole-suite quantitative test health audit (Farley Index)
+- `adzic-bdd` — authoring and auditing Gherkin `.feature` specifications
 - `prove` — Popperian falsification for high-stakes or disputed claims
 - `improve-codebase-architecture` — broad structural refactor proposals
 - `branch-doctor` — branch hygiene, commit format, and CI diagnostics

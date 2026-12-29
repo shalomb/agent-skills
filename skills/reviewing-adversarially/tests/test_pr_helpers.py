@@ -55,14 +55,21 @@ if args[:2] == ["api", "graphql"]:
                     "baseRefName": "main",
                     "headRefName": "fix/timeout",
                     "headRefOid": "abc123",
+                    "isCrossRepository": False,
                     "author": {"login": "alice"},
                     "closingIssuesReferences": {
+                        "totalCount": 1,
+                        "pageInfo": {"hasNextPage": False},
                         "nodes": [{"number": 17, "title": "Timeout bug", "url": "https://github.com/acme/widget/issues/17", "state": "OPEN"}]
                     },
                     "files": {
+                        "totalCount": 125,
+                        "pageInfo": {"hasNextPage": True},
                         "nodes": [{"path": "src/timeout.py", "additions": 12, "deletions": 3}]
                     },
                     "reviewThreads": {
+                        "totalCount": 2,
+                        "pageInfo": {"hasNextPage": False},
                         "nodes": [
                             {
                                 "isResolved": False,
@@ -103,12 +110,22 @@ elif args[:2] == ["run", "list"]:
     print(json.dumps([
         {
             "databaseId": 987654321,
+            "headSha": "abc123",
             "name": "CI",
             "workflowName": "CI",
             "status": "completed",
             "conclusion": "failure",
             "createdAt": "2026-12-20T10:00:00Z",
-        }
+        },
+        {
+            "databaseId": 111111111,
+            "headSha": "oldsha999",
+            "name": "CI",
+            "workflowName": "CI",
+            "status": "completed",
+            "conclusion": "failure",
+            "createdAt": "2026-12-19T10:00:00Z",
+        },
     ]))
 elif args[:3] == ["run", "view", "987654321"]:
     print(json.dumps({
@@ -125,6 +142,44 @@ elif args[:3] == ["run", "view", "987654321"]:
     }))
 else:
     print(f"unexpected gh invocation: {args}", file=sys.stderr)
+    sys.exit(9)
+""",
+    )
+
+
+@given("a fake gh CLI returning a cross-repository fork PR")
+def fake_gh_fork_pr(ctx: dict) -> None:
+    install_fake_gh(
+        ctx,
+        """
+import json, sys
+
+args = sys.argv[1:]
+if args[:2] == ["api", "graphql"]:
+    print(json.dumps({
+        "data": {
+            "repository": {
+                "pullRequest": {
+                    "number": 77,
+                    "title": "External fork fix",
+                    "url": "https://github.com/acme/widget/pull/77",
+                    "state": "OPEN",
+                    "body": "",
+                    "baseRefName": "main",
+                    "headRefName": "main",
+                    "headRefOid": "forksha1",
+                    "isCrossRepository": True,
+                    "author": {"login": "contributor"},
+                    "closingIssuesReferences": {"totalCount": 0, "pageInfo": {"hasNextPage": False}, "nodes": []},
+                    "files": {"totalCount": 1, "pageInfo": {"hasNextPage": False}, "nodes": [{"path": "README.md", "additions": 2, "deletions": 1}]},
+                    "reviewThreads": {"totalCount": 0, "pageInfo": {"hasNextPage": False}, "nodes": []},
+                    "commits": {"nodes": []},
+                }
+            }
+        }
+    }))
+else:
+    print(f"should not call gh for fork run list: {args}", file=sys.stderr)
     sys.exit(9)
 """,
     )
@@ -166,6 +221,78 @@ def verdict_and_valid_comments(ctx: dict) -> None:
     comments = ctx["tmp"] / "comments.json"
     comments.write_text(
         json.dumps([{"path": "src/app.py", "line": 42, "body": "CRITICAL: unchecked None"}]),
+        encoding="utf-8",
+    )
+    ctx["verdict"] = verdict
+    ctx["comments"] = comments
+
+
+@given("a verdict file and valid multi-line inline comments JSON")
+def verdict_and_multiline_comments(ctx: dict) -> None:
+    verdict = ctx["tmp"] / "verdict.md"
+    verdict.write_text("VERDICT: CHANGES_REQUESTED\n", encoding="utf-8")
+    comments = ctx["tmp"] / "multiline_comments.json"
+    comments.write_text(
+        json.dumps(
+            [
+                {
+                    "path": "src/app.py",
+                    "start_line": 38,
+                    "start_side": "RIGHT",
+                    "line": 42,
+                    "body": "CRITICAL: block swallows error",
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+    ctx["verdict"] = verdict
+    ctx["comments"] = comments
+
+
+@given("a verdict file and inline comments with start_line equal to line")
+def verdict_and_equal_start_line(ctx: dict) -> None:
+    verdict = ctx["tmp"] / "verdict.md"
+    verdict.write_text("VERDICT: COMMENT\n", encoding="utf-8")
+    comments = ctx["tmp"] / "equal_start_line.json"
+    comments.write_text(
+        json.dumps([{"path": "src/app.py", "start_line": 42, "line": 42, "body": "bad range"}]),
+        encoding="utf-8",
+    )
+    ctx["verdict"] = verdict
+    ctx["comments"] = comments
+
+
+@given("a verdict file and inline comments with start_side but no start_line")
+def verdict_and_orphaned_start_side(ctx: dict) -> None:
+    verdict = ctx["tmp"] / "verdict.md"
+    verdict.write_text("VERDICT: COMMENT\n", encoding="utf-8")
+    comments = ctx["tmp"] / "orphan_start_side.json"
+    comments.write_text(
+        json.dumps([{"path": "src/app.py", "line": 42, "start_side": "LEFT", "body": "bad"}]),
+        encoding="utf-8",
+    )
+    ctx["verdict"] = verdict
+    ctx["comments"] = comments
+
+
+@given("a verdict file and inline comments with an invalid start_side")
+def verdict_and_invalid_start_side(ctx: dict) -> None:
+    verdict = ctx["tmp"] / "verdict.md"
+    verdict.write_text("VERDICT: COMMENT\n", encoding="utf-8")
+    comments = ctx["tmp"] / "invalid_start_side.json"
+    comments.write_text(
+        json.dumps(
+            [
+                {
+                    "path": "src/app.py",
+                    "start_line": 38,
+                    "start_side": "CENTER",
+                    "line": 42,
+                    "body": "bad",
+                }
+            ]
+        ),
         encoding="utf-8",
     )
     ctx["verdict"] = verdict
@@ -282,6 +409,39 @@ def check_failed_ci(ctx: dict, count: int, job: str) -> None:
     assert data["failed_ci_runs"] == count
     assert data["ci_runs"][0]["database_id"] == 987654321
     assert data["ci_runs"][0]["failed_jobs"][0]["name"] == job
+
+
+@then(parsers.parse('the JSON output reports truncation flag "{key}" equal to true and ignores stale CI runs'))
+def check_truncation_and_stale_runs(ctx: dict, key: str) -> None:
+    data = json.loads(ctx["result"].stdout)
+    assert data["truncated"][key] is True
+    assert data["total_changed_files"] == 125
+    assert len(data["ci_runs"]) == 1
+    assert data["ci_runs"][0]["head_sha"] == "abc123"
+
+
+@then(parsers.parse('the JSON output field "{key}" mentions "{text}"'))
+def check_json_field_mentions(ctx: dict, key: str, text: str) -> None:
+    data = json.loads(ctx["result"].stdout)
+    assert text in (data.get(key) or "")
+
+
+@then(parsers.parse('the JSON output has "{key}" equal to null'))
+def check_json_null(ctx: dict, key: str) -> None:
+    data = json.loads(ctx["result"].stdout)
+    assert data[key] is None
+
+
+@then(
+    parsers.parse(
+        'the dry-run payload preserves start_line {start_line:d} and start_side "{start_side}" on the first inline comment'
+    )
+)
+def check_multiline_start_line(ctx: dict, start_line: int, start_side: str) -> None:
+    data = json.loads(ctx["result"].stdout)
+    first = data["payload"]["comments"][0]
+    assert first["start_line"] == start_line
+    assert first["start_side"] == start_side
 
 
 @then(parsers.parse('stderr mentions "{text}"'))

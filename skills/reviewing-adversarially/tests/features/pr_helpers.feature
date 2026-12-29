@@ -11,6 +11,16 @@ Feature: GitHub PR helper scripts for reviewing-adversarially
     And the JSON output lists linked issue 17 and Jira key "PLAT-901"
     And the JSON output includes changed file "src/timeout.py", failed status check "tfc/plan", and 1 unresolved thread
     And the JSON output reports 1 failed CI run with failed job "unit-tests" queried by databaseId
+    And the JSON output reports truncation flag "files" equal to true and ignores stale CI runs
+
+  Scenario: pr_context.py skips gh run list for cross-repository fork PRs
+    Given a fake gh CLI returning a cross-repository fork PR
+    When I run pr_context.py with "acme/widget#77"
+    Then the command exits with code 0
+    And the JSON output has "is_cross_repository" equal to true
+    And the JSON output has "failed_ci_runs" equal to 0
+    And the JSON output has "ci_error" equal to null
+    And the JSON output field "ci_note" mentions "fork PR"
 
   Scenario: pr_context.py rejects an invalid PR reference with exit code 2
     When I run pr_context.py with "not-a-pr-url"
@@ -40,6 +50,30 @@ Feature: GitHub PR helper scripts for reviewing-adversarially
     Given a verdict file and invalid inline comments JSON
     When I run post_pr_review.py in dry-run mode for "acme/widget#42" with event "COMMENT"
     Then the command exits with code 2
+
+  Scenario: post_pr_review.py preserves valid multi-line inline comments in dry-run mode
+    Given a verdict file and valid multi-line inline comments JSON
+    When I run post_pr_review.py in dry-run mode for "acme/widget#42" with event "COMMENT"
+    Then the command exits with code 0
+    And the dry-run payload preserves start_line 38 and start_side "RIGHT" on the first inline comment
+
+  Scenario: post_pr_review.py rejects start_line equal to line with exit code 2
+    Given a verdict file and inline comments with start_line equal to line
+    When I run post_pr_review.py in dry-run mode for "acme/widget#42" with event "COMMENT"
+    Then the command exits with code 2
+    And stderr mentions "start_line"
+
+  Scenario: post_pr_review.py rejects start_side without start_line with exit code 2
+    Given a verdict file and inline comments with start_side but no start_line
+    When I run post_pr_review.py in dry-run mode for "acme/widget#42" with event "COMMENT"
+    Then the command exits with code 2
+    And stderr mentions "start_side"
+
+  Scenario: post_pr_review.py rejects invalid start_side with exit code 2
+    Given a verdict file and inline comments with an invalid start_side
+    When I run post_pr_review.py in dry-run mode for "acme/widget#42" with event "COMMENT"
+    Then the command exits with code 2
+    And stderr mentions "start_side"
 
   Scenario: post_pr_review.py gives an actionable hint on GitHub 422 errors with exit code 1
     Given a fake gh CLI that fails with status 1 and stderr "gh: Unprocessable Entity (HTTP 422)"
