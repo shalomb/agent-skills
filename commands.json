@@ -113,14 +113,14 @@
     },
     {
       "name": "test-review",
-      "skill": "test-design-review",
-      "title": "Test Design Review",
-      "description": "Critique tests or diffs against Dave Farley's Properties of Good Tests and Gojko Adzic's BDD principles",
-      "default_action": "reviewing test design and executable specifications",
+      "skill": "farley-tdd",
+      "title": "Test Suite Audit (Farley Index)",
+      "description": "Audit and score an existing test suite against Dave Farley's Properties of Good Tests",
+      "default_action": "auditing test suite quality with the Farley Index",
       "instructions": [
-        "Evaluate tests against Dave Farley's 6 Properties of Good Tests: Fast, Maintainable, Repeatable, Atomic, Necessary, and Understandable.",
-        "Evaluate tests against Gojko Adzic's Specification by Example: Behavior over Implementation, high signal-to-noise ratio (Adzic Index), concrete domain examples, and living documentation.",
-        "Produce a structured review report containing the Farley Scorecard, Adzic Scorecard, and line-by-line violation findings with concrete fixes."
+        "Evaluate the test suite against Dave Farley's 6 Properties of Good Tests: Fast, Maintainable, Repeatable, Atomic, Necessary, and Understandable.",
+        "Follow the Farley Index protocol in `docs/reference/farley-index.md` to produce per-dimension scores, red flags, and concrete recommendations.",
+        "For diff-level or PR test sharpening alongside production code, use `reviewing-adversarially`; for Gherkin `.feature` files, use `adzic-bdd`."
       ]
     },
     {
