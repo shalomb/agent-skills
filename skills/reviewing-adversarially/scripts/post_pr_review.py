@@ -10,7 +10,7 @@ Usage:
         (--body TEXT | --body-file PATH) [--comments-file PATH] [--commit-id SHA] [--dry-run]
 
 Inline comments file format (JSON array):
-    [{"path": "src/app.py", "line": 42, "body": "CRITICAL: ...", "side": "RIGHT"}]
+    [{"path": "src/app.py", "line": 42, "body": "CRITICAL: ...", "side": "RIGHT", "start_line": 38, "start_side": "RIGHT"}]
 
 Exit codes:
     0  Posted successfully (or dry-run validated)
@@ -47,6 +47,8 @@ class PrRef:
 
 def parse_pr_ref(raw: str) -> PrRef:
     value = raw.strip()
+    if not value:
+        raise ValueError("PR reference is empty; pass a PR URL or owner/repo#N.")
     short = SHORTHAND_RE.match(value)
     if short:
         return PrRef(short.group(1), short.group(2), int(short.group(3)))
@@ -89,6 +91,8 @@ def load_comments(path: Path) -> list[dict]:
         line = item.get("line")
         body = item.get("body")
         side = item.get("side", "RIGHT")
+        start_line = item.get("start_line")
+        start_side = item.get("start_side")
 
         if not isinstance(file_path, str) or not file_path.strip():
             raise ValueError(f"Comment #{idx} missing non-empty string 'path'.")
@@ -101,14 +105,29 @@ def load_comments(path: Path) -> list[dict]:
                 f"Comment #{idx} 'side' must be one of {', '.join(VALID_SIDES)}; got '{side}'."
             )
 
-        validated.append(
-            {
-                "path": file_path.strip(),
-                "line": line,
-                "side": side,
-                "body": body,
-            }
-        )
+        comment: dict = {
+            "path": file_path.strip(),
+            "line": line,
+            "side": side,
+            "body": body,
+        }
+        if start_line is not None:
+            if isinstance(start_line, bool) or not isinstance(start_line, int) or start_line <= 0:
+                raise ValueError(f"Comment #{idx} 'start_line' must be a positive integer.")
+            if start_line >= line:
+                raise ValueError(
+                    f"Comment #{idx} 'start_line' ({start_line}) must be < 'line' ({line})."
+                )
+            comment["start_line"] = start_line
+            if start_side is not None:
+                if start_side not in VALID_SIDES:
+                    raise ValueError(
+                        f"Comment #{idx} 'start_side' must be one of {', '.join(VALID_SIDES)}; got '{start_side}'."
+                    )
+                comment["start_side"] = start_side
+        elif start_side is not None:
+            raise ValueError(f"Comment #{idx} 'start_side' requires 'start_line'.")
+        validated.append(comment)
     return validated
 
 
@@ -184,7 +203,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--comments-file",
         type=Path,
-        help="Optional JSON file of inline comments: [{path, line, body, side?}]",
+        help="Optional JSON file of inline comments: [{path, line, body, side?, start_line?, start_side?}]",
     )
     parser.add_argument("--commit-id", help="Optional commit SHA to anchor the review")
     parser.add_argument(
