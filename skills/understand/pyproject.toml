@@ -13,7 +13,8 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["scripts"]
+pythonpath = ["scripts", "tests/renderer"]
+addopts = "--import-mode=importlib"
 markers = [
   "wip: scenario whose step is not built yet",
   "step-1: renderer and bundle schema",
