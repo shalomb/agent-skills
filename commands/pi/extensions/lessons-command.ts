@@ -10,8 +10,8 @@ export default function (pi: ExtensionAPI) {
     handler: async (args, ctx) => {
       const query = args.trim();
       const message = query
-        ? `/skill:lessons-learned ${query}`
-        : "/skill:lessons-learned Please assist with extracting software engineering lessons from recent work.";
+        ? `/skill:software-design-principles ${query}`
+        : "/skill:software-design-principles Please assist with extracting software engineering lessons from recent work.";
 
       if (!ctx.isIdle()) {
         pi.sendUserMessage(message, { deliverAs: "followUp", expandPromptTemplates: true });

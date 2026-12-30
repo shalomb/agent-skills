@@ -10,8 +10,8 @@ export default function (pi: ExtensionAPI) {
     handler: async (args, ctx) => {
       const query = args.trim();
       const message = query
-        ? `/skill:implement-spec ${query}`
-        : "/skill:implement-spec Please assist with implementing a spec and its tickets.";
+        ? `/skill:implement ${query}`
+        : "/skill:implement Please assist with implementing a spec and its tickets.";
 
       if (!ctx.isIdle()) {
         pi.sendUserMessage(message, { deliverAs: "followUp", expandPromptTemplates: true });

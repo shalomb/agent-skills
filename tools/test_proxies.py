@@ -27,7 +27,7 @@ NEW_COMMANDS = {
     "handoff": "handoff",
     "triage": "triage",
     "implement": "implement",
-    "implement-spec": "implement-spec",
+    "implement-spec": "implement",
     "improve-arch": "improve-codebase-architecture",
     "wait-what": "wait-what",
     "to-questionnaire": "to-questionnaire",
@@ -44,13 +44,12 @@ PROXY_SKILLS = sorted(
         "research",
         "to-spec",
         "prototype",
-        "grill-with-docs",
         "writing-for-agents",
     }
 )
 BASE_RE = re.compile(
-    r"\*\*Base definition:\*\* Inherits from .*? cached in `?"
-    r"\$\{XDG_CACHE_HOME:-~/\.cache\}/agent-skills/mattpocock/(skills/[\w-]+/[\w-]+/SKILL\.md)`?"
+    r"\*\*Base definitions?:\*\* Inherits from .*? cached in `?"
+    r"\$\{XDG_CACHE_HOME:-~/\.cache\}/agent-skills/mattpocock/(skills/[\w-]+/(?:[\w-]+/SKILL\.md)?)`?"
 )
 
 
@@ -96,7 +95,9 @@ class TestProxyBaseDefinition(unittest.TestCase):
             m = BASE_RE.search(skill_md.read_text(encoding="utf-8"))
             if m:
                 checked += 1
-                self.assertTrue((CACHE / m.group(1)).is_file(), f"{skill_md}: {m.group(1)}")
+                target = CACHE / m.group(1)
+                check = target.is_dir() if m.group(1).endswith("/") else target.is_file()
+                self.assertTrue(check, f"{skill_md}: {m.group(1)}")
         self.assertGreaterEqual(checked, len(PROXY_SKILLS))
 
 

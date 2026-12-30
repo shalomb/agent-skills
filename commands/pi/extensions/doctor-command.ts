@@ -10,8 +10,8 @@ export default function (pi: ExtensionAPI) {
     handler: async (args, ctx) => {
       const query = args.trim();
       const message = query
-        ? `/skill:branch-doctor ${query}`
-        : "/skill:branch-doctor Please assist with running a comprehensive branch and PR health check.";
+        ? `/skill:landing ${query}`
+        : "/skill:landing Please assist with running a comprehensive branch and PR health check.";
 
       if (!ctx.isIdle()) {
         pi.sendUserMessage(message, { deliverAs: "followUp", expandPromptTemplates: true });
