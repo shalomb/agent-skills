@@ -1,6 +1,6 @@
 ---
 name: justfile-assistant
-description: Create well-formed justfiles with test ladder patterns, standard recipes (install, build, test, clean, lint, dev, docs), and Makefile compatibility wrappers. Detects project type and generates appropriate recipes for Node.js, Python, Rust, Go, Terraform, and generic projects. Use when creating or fixing a justfile, or adding standard recipes to a project. Triggers include 'justfile', 'just recipes', 'test ladder'.
+description: Create well-formed justfiles with test ladder patterns, standard recipes (install, build, test, clean, lint, dev, docs), and Makefile compatibility wrappers. Detects project type and generates appropriate recipes for Node.js, Python, Rust, Go, Terraform, and generic projects. Use when creating or fixing a justfile, or adding standard recipes to a project. Not for running tests directly (use test-accordion). Triggers include 'justfile', 'just recipes', 'test ladder'.
 ---
 
 # Justfile Assistant
@@ -206,9 +206,9 @@ git commit -m "Add justfile with test ladder and standard recipes"
 ## References
 
 For detailed patterns, examples, and advanced justfile techniques, see:
-- [`justfile-template.md`](justfile-template.md) - Full template reference with all patterns
-- [`test-ladder-patterns.md`](test-ladder-patterns.md) - Test ladder implementation patterns
-- [`makefile-wrapper.md`](makefile-wrapper.md) - Makefile redirect patterns
+- [`references/justfile-template.md`](references/justfile-template.md) - Full template reference with all patterns
+- [`references/test-ladder-patterns.md`](references/test-ladder-patterns.md) - Test ladder implementation patterns
+- [`references/makefile-wrapper.md`](references/makefile-wrapper.md) - Makefile redirect patterns
 
 ## Key Design Principles
 
@@ -235,7 +235,7 @@ A: Review `test-e2e` recipe and move slow tests to a separate `just test-full` r
 A: Ensure `just` is installed. The Makefile assumes `just` is available in PATH. Use `just --version` to verify.
 
 **Q: I have language-specific test setup**
-A: Customize `test-unit`, `test-integration`, and `test-e2e` recipes with your specific test commands. See [`test-ladder-patterns.md`](test-ladder-patterns.md) for examples.
+A: Customize `test-unit`, `test-integration`, and `test-e2e` recipes with your specific test commands. See [`references/test-ladder-patterns.md`](references/test-ladder-patterns.md) for examples.
 
 ## See Also
 
@@ -292,3 +292,8 @@ For Python projects using uv + ruff + pytest:
 | 0.5 | `test-lint` | `ruff check + ruff format --check` | ~2s |
 | 1 | `test-unit` | `uv run pytest tests/unit/ -q` | ~5s |
 | 2 | `test-cov` | `uv run pytest --cov --cov-fail-under=N` | ~15s |
+
+## Gotchas
+
+- `generate_justfile.py` overwrites `justfile` and `Makefile` in the target directory — inspect or back up existing files before running it.
+- Keep pre-commit hooks under 15 seconds (syntax + lint + unit only); save coverage and e2e tests for CI.
