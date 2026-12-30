@@ -21,7 +21,7 @@ When authoring new `.feature` files or acceptance criteria, always adhere to the
 **Crucial Pitfall (via Kent Beck's Canon TDD):** 
 Do not mix implementation design decisions into your scenario list. The Test List is *behavioral analysis*. There will be plenty of time to decide how the internals look later.
 
-> **Note**: For sharpening unit/integration tests inside a diff or PR alongside production code, use **`reviewing-adversarially`**; for whole-suite unit-test audits, use **`farley-tdd`**.
+> **Note**: For sharpening unit/integration tests inside a diff or PR alongside production code, use **`reviewing-adversarially`**; for whole-suite unit-test audits, use **`farley-tdd`**; for structuring the Layer 2 DSL, Layer 3 protocol drivers/stubs, and outside-in execution harness behind your `.feature` files, use **`farley-atdd`** (keep step definitions one line thick — never put HTTP, CLI, or UI selectors directly in steps).
 
 ## Lifecycle principles
 

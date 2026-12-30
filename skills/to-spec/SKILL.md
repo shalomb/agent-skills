@@ -17,7 +17,7 @@ Read that file first and follow it. If it is missing or stale, refresh the clone
 - **Labels & issue types**: reuse existing tracker labels rather than creating `ready-for-agent` unilaterally. On GitHub, run `gh label list` first and ask before creating any missing label. On Jira, confirm the issue type (e.g. Epic or Story) and reuse existing labels/components. For local Markdown specs, record status in the file header instead of labels.
 - **Seams and testing**: use `codebase-design` vocabulary when proposing seams, and align Testing Decisions with `farley-atdd` (name the black-box acceptance seam — public interface plus external dependencies to stub at the boundary), `test-driven-development`, and `farley-tdd`.
 - **Domain language and ADRs**: reference `GLOSSARY.md` (`domain-modeling`) and existing ADRs (`architecture-decision-records`) in the touched area.
-- **Next steps**: hand off to `to-tickets` to slice the spec into tracer-bullet tickets, or `implement-spec` when tickets are ready.
+- **Next steps**: hand off to `to-tickets` to slice the spec into tracer-bullet tickets, or `implement` (multi-ticket spec mode) when tickets are ready.
 
 ## Gotchas
 

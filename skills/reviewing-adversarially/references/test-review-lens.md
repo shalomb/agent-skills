@@ -47,7 +47,20 @@ production behaviour that requires tests. Every finding must still satisfy
   pinning legacy behaviour for lacking ideal domain names when the test
   honestly guards a refactor.
 
-## 4. Severity & Fixes
+## 4. Acceptance & ATDD Oracle Checks (when acceptance tests are touched)
+
+- **Leaking "how" into Layer 1–2:** flag URLs, HTTP status codes, SQL queries,
+  or DOM/CSS selectors inside acceptance specs, `.feature` files, or DSL verbs.
+- **Driver short-circuiting the SUT:** flag protocol drivers that bypass the
+  public interface, mutate internal DB tables for setup, or fake the expected
+  outcome instead of exercising the real SUT.
+- **Shared state & missing aliasing:** flag hardcoded entity IDs or global DB
+  wipes that prevent parallel/repeated runs; require per-test functional
+  aliasing (`DslContext`).
+- **Fixed `sleep()` in async tests:** flag fixed sleeps instead of bounded
+  polling with timeout inside the protocol driver.
+
+## 5. Severity & Fixes
 
 - **`CRITICAL` (blocks merge):** a test that still passes if the production fix
   is reverted, mocks away the code under test, omits coverage for a high-risk
@@ -56,6 +69,7 @@ production behaviour that requires tests. Every finding must still satisfy
   placeholder dummy values, or missing non-critical edge-case coverage.
 - **Always give a minimal concrete fix** (e.g., show the seam to call or the
   assertion to replace), not generic advice like "improve test coverage".
-- **Handoffs:** for a whole-suite quantitative audit (0–10 Farley Index), use
-  `farley-tdd`. For Gherkin `.feature` specifications, use `adzic-bdd`. For a
-  disputed correctness or refactor claim, use `prove`.
+- **Handoffs:** for 4-layer acceptance harness design (DSL, protocol drivers,
+  aliasing, stubs), use `farley-atdd`. For a whole-suite quantitative audit
+  (0–10 Farley Index), use `farley-tdd`. For Gherkin `.feature` specifications,
+  use `adzic-bdd`. For a disputed correctness or refactor claim, use `prove`.

@@ -90,7 +90,8 @@ A quantitative diagnostic tool that scores an automated test suite against these
 
 | If the user wants to… | Use |
 | :-------------------- | :-- |
-| Write new code test-first | `test-driven-development` |
+| Write new code test-first (inner unit loop) | `test-driven-development` |
+| Design or build a 4-layer acceptance harness (DSL, protocol drivers, stubs) | `farley-atdd` |
 | Review or sharpen tests in a diff or PR | `reviewing-adversarially` |
 | Burn down a TODO.md backlog | `ralph-build-agent` |
 | Evaluate Gherkin/BDD specs | `adzic-bdd` |
