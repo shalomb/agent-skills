@@ -33,6 +33,7 @@ MAX_NAME, MAX_DESC, MAX_COMPAT = 64, 1024, 500   # spec limits
 MAX_BODY_LINES = 500                              # spec: keep SKILL.md under 500 lines
 LONG_REFERENCE = 100                              # Anthropic: contents list above 100 lines
 CODE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs", ".ts", ".rb", ".go", ".pl"}
+IGNORED_DIRS = {".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
 TEST_TIMEOUT = 600                                # seconds; skill suites run in well under a minute
 
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
@@ -134,9 +135,15 @@ def check_body(skill: Path, body: str) -> list[Finding]:
     return out
 
 
+def in_ignored_dir(p: Path, root: Path) -> bool:
+    return bool(IGNORED_DIRS.intersection(p.relative_to(root).parts[:-1]))
+
+
 def check_text_files(skill: Path) -> list[Finding]:
     out = []
     for f in sorted(skill.rglob("*.md")):
+        if in_ignored_dir(f, skill):
+            continue
         rel = f.relative_to(skill).as_posix()
         if rel.startswith("tests/"):
             continue
@@ -171,7 +178,7 @@ def scripts_of(skill: Path) -> list[Path]:
         return []
     found = []
     for p in sorted(root.rglob("*")):
-        if not p.is_file() or "tests" in p.relative_to(root).parts or p.name.startswith(("_", ".")):
+        if not p.is_file() or in_ignored_dir(p, root) or "tests" in p.relative_to(root).parts or p.name.startswith(("_", ".")):
             continue
         if is_test_file(p, skill):
             continue
@@ -184,7 +191,7 @@ def check_code(skill: Path) -> list[Finding]:
     scripts = scripts_of(skill)
     if not scripts:
         return []
-    tests = [p for p in skill.rglob("*") if p.is_file() and is_test_file(p, skill)]
+    tests = [p for p in skill.rglob("*") if p.is_file() and not in_ignored_dir(p, skill) and is_test_file(p, skill)]
     if not [t for t in tests if t.name != "conftest.py"]:
         return [Finding("error", "code-without-tests",
                         f"{len(scripts)} script(s) in scripts/ and no tests; see principle 8")]
@@ -203,17 +210,19 @@ def names(script: Path, corpus: str) -> bool:
 
 def run_tests(skill: Path) -> list[Finding]:
     skill = skill.resolve()  # pytest runs with cwd=skill, so a relative path would point nowhere
-    tests = [p for p in skill.rglob("*") if p.is_file() and is_test_file(p, skill) and p.suffix == ".py"]
+    tests = [p for p in skill.rglob("*") if p.is_file() and not in_ignored_dir(p, skill) and is_test_file(p, skill) and p.suffix == ".py"]
     if not tests:
         return []
     uv = shutil.which("uv")
+    ignore_opts = ["-o", "norecursedirs=.venv venv node_modules"]
     if (skill / "pyproject.toml").exists() and uv:
-        cmd = [uv, "run", "--quiet", "--directory", str(skill), "pytest", "-q"]
+        cmd = [uv, "run", "--quiet", "--directory", str(skill), "--with", "pytest", "--with", "pytest-bdd",
+               "pytest", "-q", *ignore_opts]
     elif uv:
         cmd = [uv, "run", "--quiet", "--with", "pytest", "--with", "pytest-bdd", "--with", "pyyaml",
-               "pytest", "-q", "-p", "no:cacheprovider", str(skill)]
+               "pytest", "-q", "-p", "no:cacheprovider", *ignore_opts, str(skill)]
     else:
-        cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(skill)]
+        cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *ignore_opts, str(skill)]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=TEST_TIMEOUT, cwd=skill)
     except subprocess.TimeoutExpired:

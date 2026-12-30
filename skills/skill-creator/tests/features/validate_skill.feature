@@ -107,6 +107,14 @@ Feature: Validate a skill against the spec and the authoring principles
     When I validate the skill
     Then the output has no error "code-without-tests"
 
+  Scenario: Virtualenv directories under scripts are ignored
+    Given a script "scripts/run.py"
+    And a script "scripts/.venv/lib/site-packages/pkg.py"
+    And a test "tests/test_run.py" that names "run.py"
+    When I validate the skill
+    Then the exit code is 0
+    And the output has no error "script-untested"
+
   Scenario: --run-tests fails when the skill tests fail
     Given a script "scripts/run.py"
     And a failing test "tests/test_run.py" that names "run.py"
