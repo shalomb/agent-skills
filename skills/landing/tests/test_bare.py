@@ -8,7 +8,7 @@ def bare(repo, tmp_path):
     root = tmp_path / "bare"
     git(tmp_path, "clone", "-q", "--bare", str(repo.origin), str(root))
     git(root, "config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*")
-    for k, v in (("user.name", "T"), ("user.email", "t@x"), ("commit.gpgsign", "false")):
+    for k, v in (("user.name", "T"), ("user.email", "t@x"), ("commit.gpgsign", "false"), ("core.hooksPath", "/dev/null")):
         git(root, "config", k, v)
     git(root, "fetch", "-q", "origin")
     git(root, "worktree", "add", "-q", "-b", "feat/a", str(root / "wt-a"), "main")

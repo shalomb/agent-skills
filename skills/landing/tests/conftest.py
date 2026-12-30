@@ -32,7 +32,7 @@ class Repo:
         git(tmp, "init", "-q", "--bare", "-b", "main", str(self.origin))
         self.path = tmp / "main"
         git(tmp, "clone", "-q", str(self.origin), str(self.path))
-        for k, v in (("user.name", "T"), ("user.email", "t@x"), ("commit.gpgsign", "false")):
+        for k, v in (("user.name", "T"), ("user.email", "t@x"), ("commit.gpgsign", "false"), ("core.hooksPath", "/dev/null")):
             git(self.path, "config", k, v)
         self.commit("README", "hi\n", "chore: init")
         git(self.path, "push", "-q", "origin", "main")
