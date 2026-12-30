@@ -1,5 +1,5 @@
 # Changelog
 
-Link behaviour changes to PRD IDs and structural changes to ADR IDs.
+Link each entry to its brief ID, and structural changes also to ADR IDs.
 
 ## [Unreleased]

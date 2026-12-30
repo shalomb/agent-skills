@@ -22,7 +22,7 @@ A repo adopts the spec gradually. It declares its level in `catalog-info.yaml`, 
 | Level | Meaning | Rules |
 |---|---|---|
 | **L0 Listed** | the org can find it and knows who owns it | 1–2 |
-| **L1 Declared** | intent, language, layout, decisions and the commit gate are in place | 3–10 |
+| **L1 Declared** | intent, language, layout, decisions and the commit gate are in place | 3–10, 31 |
 | **L2 Traced** | behaviour and invariants are proven at the merge gate | 11–18 |
 | **L3 Federated** | it is a good neighbour across repos | 19–22 |
 

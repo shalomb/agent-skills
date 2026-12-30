@@ -1,8 +1,8 @@
 [← ADRs](README.md)
 
-# ADR-004: Gradual compliance levels
+# DR-ADR-004: Gradual compliance levels
 
-**Status:** Accepted · **Spec:** [ecosystem.md](../spec/ecosystem.md#compliance-levels) · **Rules:** all
+**Status:** Accepted · **Fit check (2026-12-06):** `keep` · **Claims:** C1 · **Spec:** [ecosystem.md](../spec/ecosystem.md#compliance-levels) · **Rules:** all
 
 ## Context
 

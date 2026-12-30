@@ -1,8 +1,8 @@
 [← ADRs](README.md)
 
-# ADR-002: Bias by delta
+# DR-ADR-002: Bias by delta
 
-**Status:** Accepted · **Spec:** [topology.md](../spec/topology.md#bias-by-delta) · **Rules:** 7
+**Status:** Accepted · **Fit check (2026-12-06):** `keep` · **Claims:** C6, C7 · **Spec:** [topology.md](../spec/topology.md#bias-by-delta) · **Rules:** 7
 
 ## Context
 

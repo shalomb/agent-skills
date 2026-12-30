@@ -1,8 +1,8 @@
 [← ADRs](README.md)
 
-# ADR-003: Use `catalog-info.yaml` as the repo manifest
+# DR-ADR-003: Use `catalog-info.yaml` as the repo manifest
 
-**Status:** Accepted · **Spec:** [ecosystem.md](../spec/ecosystem.md) · **Rules:** 1, 19
+**Status:** Accepted · **Fit check (2026-12-06):** `keep` · **Claims:** C6 · **Spec:** [ecosystem.md](../spec/ecosystem.md) · **Rules:** 1, 19
 
 ## Context
 

@@ -1,8 +1,8 @@
 [← ADRs](README.md)
 
-# ADR-006: Write links once, from the dependent side
+# DR-ADR-006: Write links once, from the dependent side
 
-**Status:** Accepted · **Spec:** [trace-model.md](../spec/trace-model.md#links) · **Rules:** 10–13, 21, 29
+**Status:** Accepted · **Fit check (2026-12-06):** `keep` · **Claims:** C1, C6 · **Spec:** [trace-model.md](../spec/trace-model.md#links) · **Rules:** 10–13, 21, 29
 
 ## Context
 

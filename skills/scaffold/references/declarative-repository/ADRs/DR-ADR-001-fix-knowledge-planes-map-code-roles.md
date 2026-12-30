@@ -1,8 +1,8 @@
 [← ADRs](README.md)
 
-# ADR-001: Fix knowledge planes, map code roles
+# DR-ADR-001: Fix knowledge planes, map code roles
 
-**Status:** Accepted · **Spec:** [topology.md](../spec/topology.md) · **Rules:** 6
+**Status:** Accepted · **Fit check (2026-12-06):** `keep` · **Claims:** C6, C7, amended by [DR-ADR-007](DR-ADR-007-briefs-replace-prds.md) (adds the `briefs/` plane) · **Spec:** [topology.md](../spec/topology.md) · **Rules:** 6
 
 ## Context
 

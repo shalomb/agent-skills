@@ -1,8 +1,8 @@
 [← ADRs](README.md)
 
-# ADR-005: Tool-neutral feedback ladder
+# DR-ADR-005: Tool-neutral feedback ladder
 
-**Status:** Accepted · **Spec:** [feedback-ladder.md](../spec/feedback-ladder.md) · **Rules:** 9, 15–18, 27–28
+**Status:** Accepted · **Fit check (2026-12-06):** `keep` · **Claims:** C1, C6 · **Spec:** [feedback-ladder.md](../spec/feedback-ladder.md) · **Rules:** 9, 15–18, 27–28
 
 ## Context
 

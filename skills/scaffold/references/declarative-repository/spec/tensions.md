@@ -4,7 +4,8 @@
 
 | Pair | Unchecked failure | Resolve by |
 |---|---|---|
-| product vs architecture | mud ⟷ ivory tower | ADR or `rounds/` spike before code |
+| product vs architecture | mud ⟷ ivory tower | shape both in one brief; ADR or a spike in the brief's `rounds/` before code |
+| brief vs scenarios | briefs read as living spec and rot ⟷ the why is lost | briefs are closed records; scenarios are behaviour truth; scenarios tag their brief |
 | specs vs code | diagrams turn into wall art | *Diagrams-as-Code* + fitness checks in CI |
 | scenarios vs code | brittle, coupled tests | scenarios test only at the context boundary |
 | internal vs public docs | leaks ⟷ stale docs | generate reference, gate how-to on scenarios |

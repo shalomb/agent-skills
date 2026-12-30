@@ -9,7 +9,8 @@ Terms: [GLOSSARY.md](GLOSSARY.md).
 | Question | Read |
 |---|---|
 | Why does this exist? Who is it for? | [product/vision.md](product/vision.md) |
-| What must it do? | [product/prds/](product/prds/) |
+| What is changing, and why now? | [briefs/](briefs/) (status *shaping*) |
+| Why did it change? | [briefs/](briefs/) (status *landed*), by the ID in the commit trailer or scenario tag |
 | Why is it built this way? What is forbidden? | [architecture/ADRs/](architecture/ADRs/) |
 | What are its neighbours? | [architecture/context-map.md](architecture/context-map.md) |
 | How does it behave? | the `scenarios` role |
@@ -17,12 +18,13 @@ Terms: [GLOSSARY.md](GLOSSARY.md).
 
 ## Truth order
 
-When sources disagree: passing scenarios and fitness checks > ADRs > PRDs > prose docs.
+When sources disagree: passing scenarios and fitness checks > ADRs > the shaping brief > landed briefs > prose docs.
 Report the conflict; do not resolve it silently.
 
 ## Before you commit
 
 Run the `commit` station. Never bypass it; fix the cause.
+Name the brief in a commit trailer: `Refs: BR-012`.
 A code comment with an ADR ID is a guard: read the ADR before you change that code.
 
 ## Local deltas

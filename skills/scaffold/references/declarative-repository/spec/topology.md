@@ -9,8 +9,9 @@ The spec fixes only the **knowledge planes**. Code planes are **roles**. Each re
 ├── catalog-info.yaml             # ecosystem identity + plane map
 ├── AGENTS.md                     # control plane: routing, truth order  (Ground Rules)
 ├── GLOSSARY.md                   # ubiquitous language                  (Semantic Anchors)
-├── product/                      # WHAT & FOR WHOM: vision.md, prds/, discovery/
-├── architecture/                 # HOW & WHY NOT: ADRs/, specs/, rounds/
+├── product/                      # WHY & FOR WHOM: vision.md
+├── briefs/                       # CHANGE INTENT: BR-NNN-<slug>/brief.md (+ rounds/, notes)
+├── architecture/                 # HOW & WHY NOT: ADRs/, specs/
 ├── README · CONTRIBUTING · SECURITY · CHANGELOG · CODEOWNERS
 └── … stack-native layout …       MAPPED: roles below, where the stack's own conventions put them
 ```
@@ -23,6 +24,24 @@ The spec fixes only the **knowledge planes**. Code planes are **roles**. Each re
 | **fitness** | invariant checks | a test suite, a policy folder, a lint config |
 | **contracts** | machine-readable interface | schema files, generated interface definitions |
 | **reference** | generated docs projection (Diátaxis) | `docs/reference/`, a docs site |
+
+### Briefs
+
+A **brief** shapes one change while it is in flight. It holds product and architecture intent together, because the split is not known until the change lands ([ADR-007](../ADRs/DR-ADR-007-briefs-replace-prds.md)).
+
+```text
+ (private draft: tooling, out of scope)
+        └──► shaping ──► landed    settles scenarios (behaviour) and ADRs (decisions)
+                    └──► dropped   the reason stays on record
+```
+
+| Status | Means |
+|---|---|
+| **shaping** | the brief is in the repo and the change is open; edit it freely; its refinements are ordinary commits |
+| **landed** | the change merged; the brief lists what it settled; never edited again |
+| **dropped** | the change was abandoned; the brief says why; never edited again |
+
+A follow-up change gets a new brief that names the old one (*supersedes*). Durable behaviour lives in the scenarios role, not in briefs.
 
 The **plane map** binds each role to paths. It is declared once in `catalog-info.yaml`, and `AGENTS.md` links to it. A role with no path means "not used here" (for example, no `contracts` in a CLI-only repo).
 

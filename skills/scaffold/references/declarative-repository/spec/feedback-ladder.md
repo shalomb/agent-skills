@@ -5,11 +5,12 @@
 ## Change Loop
 
 ```text
- intake ──► tension check ──► lock contract ──► build ──► project
-(product/   (ADR conflict?   (scenarios,       (code +    (reference,
- or arch/)   → new ADR or     contracts)        tests      CHANGELOG,
-             rounds/ spike)                     until      GLOSSARY)
-                                                gates green)
+ brief ──► tension check ──► lock contract ──► build ──► land
+(briefs/,   (ADR conflict?   (scenarios,       (code +    (close brief,
+ shaping)    → new ADR or     contracts)        tests      reference,
+             spike in the                       until      CHANGELOG,
+             brief's rounds/)                   gates      GLOSSARY)
+                                                green)
 ```
 
 Agent loop for one task: **Sense → Route → Plan → Verify → Materialise**.
@@ -36,6 +37,7 @@ Fast inner loop for focus, thorough outer loop for safety. Each rung is defined 
 | **R4 Integration** | adapters, contracts, slow tests | minutes+ | may use sandboxes |
 | **R5 Deep** | end-to-end, fuzz, property search, drift, hotspots | hours | scheduled, may be non-deterministic |
 
+**Cold start:** an empty rung with no checks yet passes cleanly (Rule 27).
 **Ladder health:** ≥ 80 % of failures happen in the first 20 % of run time. A defect caught late (or after merge) means an earlier rung is missing a check. Add one (*Learning Loop*).
 
 ## Placing a check
@@ -59,5 +61,6 @@ Optional. Use them where the risk justifies the cost.
 - **Fuzzing**: assert "no crash" first. This is a cheap safety net for brownfield code.
 - **Oracle**: run the old and new implementations on the same inputs, and fail on any difference. Use it during large refactors.
 - **Drift and hotspots**: compare `traces.mmd` with the code, and mine history for change attractors (*Surface Change Attractors*).
+- **Semantic drift**: compare only the diff against the linked brief and ADRs to catch intent drift that structural R1 link gates miss (optional outer-loop or R5 check; never in R0–R3).
 
 Next: [Ecosystem](ecosystem.md)
