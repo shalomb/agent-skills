@@ -6,7 +6,7 @@ description: >-
   HTTP servers. Use when onboarding to an unfamiliar codebase, tracing a topic,
   reviewing a PR, or inspecting diffs with deep visual structure, C4 views,
   Cytoscape graph navigation, and contextual glossaries. Triggers: /understand,
-  /understand <topic>, /understand-pr <pr>, /understand-diff <ref>, 'understand
+  /understand TOPIC, /understand-pr PR, /understand-diff REF, 'understand
   repository', 'visualize repo', 'codebase map'.
 ---
 
