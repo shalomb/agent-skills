@@ -78,7 +78,7 @@ SCENARIOS = {
     "unpin_chip": {"steps": [{"snap": "rest"}] + pin_steps("AAA-1") + [{"eval": "window.topoToggle('AAA-3')"}, {"clickText": [".tbar .pc", "AAA-1"]}, {"snap": "one_left"},
                                                                                  {"clickText": [".tbar .pc", "AAA-3"]}, {"snap": "after"}]},
     "unpin_all": {"steps": [{"snap": "rest"}] + pin_steps("AAA-1") + [FULL, UNPIN_ALL, {"snap": "after"}]},
-    "unpin_esc": {"steps": [{"snap": "rest"}] + pin_steps("AAA-1") + [{"press": "Escape"}, {"snap": "after"}]},
+    "unpin_esc": {"steps": [{"snap": "rest"}] + pin_steps("AAA-1") + [{"leave": 1}, {"press": "Escape"}, {"snap": "after"}]},
     "stale_on_pin": {"steps": [{"hover": "AAA-3"}, {"snap": "hovering"}, {"evalSnap": "window.topoToggle('AAA-3')", "label": "pinned"}]},
     "stale_on_unpin": {"steps": [{"eval": "window.topoPin(['AAA-1','AAA-3'])"}, {"hover": "AAA-1"}, {"snap": "hovering"},
                                  {"evalSnap": "window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))", "label": "unpinned"}]},

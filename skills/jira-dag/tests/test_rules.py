@@ -1,7 +1,10 @@
 """Data-quality rule set (specs/data-quality-rules.md). Test names carry the scenario id (S-dq-N)."""
 import copy, os, sys, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
-import jira_timeline, po_view, rules, synth
+import jira_timeline
+import po_view
+import rules
+import synth
 from jira_common import EARLY, finalize
 
 NINE = ["External blockers not ready", "Blocked by enablers not started", "Starts before its blocker ends", "Priority does not match WSJF",
