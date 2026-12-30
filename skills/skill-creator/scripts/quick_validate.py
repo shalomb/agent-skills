@@ -235,6 +235,9 @@ def pep723_deps(scripts: list[Path]) -> list[str]:
 
 
 def run_tests(skill: Path) -> list[Finding]:
+    import os
+    import platform
+
     skill = skill.resolve()  # pytest runs with cwd=skill, so a relative path would point nowhere
     tests = [p for p in skill.rglob("*") if p.is_file() and not in_ignored_dir(p, skill) and is_test_file(p, skill) and p.suffix == ".py"]
     if not tests:
@@ -243,7 +246,17 @@ def run_tests(skill: Path) -> list[Finding]:
     ignore_opts = ["-o", "norecursedirs=.venv venv node_modules"]
     proj_dir = skill if (skill / "pyproject.toml").exists() else (skill / "scripts" if (skill / "scripts" / "pyproject.toml").exists() else None)
     run_cwd = proj_dir or skill
+    env = dict(os.environ)
     if proj_dir and uv:
+        venv_py = proj_dir / ".venv" / "bin" / "python"
+        if venv_py.exists():
+            try:
+                subprocess.run([str(venv_py), "-c", ""], capture_output=True, timeout=5)
+            except OSError:
+                cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+                env["UV_PROJECT_ENVIRONMENT"] = str(
+                    cache / "agent-skills" / "validate-venvs" / f"{skill.name}-{sys.platform}-{platform.machine()}"
+                )
         cmd = [uv, "run", "--quiet", "--directory", str(proj_dir), "--with", "pytest", "--with", "pytest-bdd",
                "pytest", "-q", *ignore_opts]
     elif uv:
@@ -253,7 +266,7 @@ def run_tests(skill: Path) -> list[Finding]:
     else:
         cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *ignore_opts, str(skill)]
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=TEST_TIMEOUT, cwd=run_cwd)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=TEST_TIMEOUT, cwd=run_cwd, env=env)
     except subprocess.TimeoutExpired:
         return [Finding("error", "tests-failed", f"tests did not finish in {TEST_TIMEOUT} s")]
     if r.returncode != 0:
