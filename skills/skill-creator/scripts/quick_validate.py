@@ -204,8 +204,34 @@ def names(script: Path, corpus: str) -> bool:
     """A test names a script by file name, or, for Python, by importing its module."""
     if script.name in corpus:
         return True
-    return script.suffix == ".py" and re.search(
-        rf"\b(from\s+{re.escape(script.stem)}\s+import|import\s+{re.escape(script.stem)}\b)", corpus) is not None
+    if script.suffix != ".py":
+        return False
+    stem = re.escape(script.stem)
+    return re.search(
+        rf"\b(from\s+(?:[\w.]+\.)?{stem}\s+import|from\s+[\w.]+\s+import\s+[^#\n]*\b{stem}\b|import\s+(?:[\w.]+\.)?{stem}\b)",
+        corpus,
+    ) is not None
+
+
+PEP723_BLOCK = re.compile(r"^# /// script\s*\n((?:#(?: .*)?\n)+?)# ///\s*$", re.M)
+
+
+def pep723_deps(scripts: list[Path]) -> list[str]:
+    """Collect PEP 723 inline script dependencies so in-process tests can import scripts."""
+    deps: list[str] = []
+    for s in scripts:
+        m = PEP723_BLOCK.search(s.read_text(errors="replace")[:4096])
+        if not m:
+            continue
+        body = "\n".join(line[2:] if line.startswith("# ") else line[1:] for line in m.group(1).splitlines())
+        try:
+            import tomllib
+            for d in tomllib.loads(body).get("dependencies", []):
+                if isinstance(d, str) and d not in deps:
+                    deps.append(d)
+        except Exception:
+            continue
+    return deps
 
 
 def run_tests(skill: Path) -> list[Finding]:
@@ -215,16 +241,19 @@ def run_tests(skill: Path) -> list[Finding]:
         return []
     uv = shutil.which("uv")
     ignore_opts = ["-o", "norecursedirs=.venv venv node_modules"]
-    if (skill / "pyproject.toml").exists() and uv:
-        cmd = [uv, "run", "--quiet", "--directory", str(skill), "--with", "pytest", "--with", "pytest-bdd",
+    proj_dir = skill if (skill / "pyproject.toml").exists() else (skill / "scripts" if (skill / "scripts" / "pyproject.toml").exists() else None)
+    run_cwd = proj_dir or skill
+    if proj_dir and uv:
+        cmd = [uv, "run", "--quiet", "--directory", str(proj_dir), "--with", "pytest", "--with", "pytest-bdd",
                "pytest", "-q", *ignore_opts]
     elif uv:
-        cmd = [uv, "run", "--quiet", "--with", "pytest", "--with", "pytest-bdd", "--with", "pyyaml",
+        extra = [arg for d in pep723_deps(scripts_of(skill)) for arg in ("--with", d)]
+        cmd = [uv, "run", "--quiet", "--with", "pytest", "--with", "pytest-bdd", "--with", "pyyaml", *extra,
                "pytest", "-q", "-p", "no:cacheprovider", *ignore_opts, str(skill)]
     else:
         cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *ignore_opts, str(skill)]
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=TEST_TIMEOUT, cwd=skill)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=TEST_TIMEOUT, cwd=run_cwd)
     except subprocess.TimeoutExpired:
         return [Finding("error", "tests-failed", f"tests did not finish in {TEST_TIMEOUT} s")]
     if r.returncode != 0:

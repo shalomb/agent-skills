@@ -101,6 +101,12 @@ Feature: Validate a skill against the spec and the authoring principles
     Then the output has no error "script-untested" for "client_lib.py"
     And the output has no error "code-without-tests"
 
+  Scenario: A Python module imported via a dotted package path counts as tested
+    Given a script "scripts/pkg/helper.py"
+    And a test "tests/test_pkg.py" that names "from pkg.helper import run"
+    When I validate the skill
+    Then the output has no error "script-untested" for "helper.py"
+
   Scenario: A feature file counts as a test
     Given a script "scripts/run.py"
     And a test "tests/features/run.feature" that names "run.py"
