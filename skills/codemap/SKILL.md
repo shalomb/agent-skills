@@ -54,15 +54,18 @@ Skills matched: hub-safety, explore — run `codemap skill show <name>` for guid
 
 Skills are pull-based — names are surfaced automatically, full body loaded only when needed.
 
-## Builtin skills
+## References (load on demand)
 
-| Skill | When to load |
-|---|---|
-| `config-setup` | Config missing, boilerplate, or output noisy |
-| `hub-safety` | Editing a file with 3+ importers |
-| `explore` | Understanding how code works |
-| `handoff` | Switching between agents |
+- Read [references/config-setup.md](references/config-setup.md) when `.codemap/config.json` is missing, boilerplate, or `codemap .` output is overwhelmed by assets/generated/vendor noise.
+- Read [references/explore.md](references/explore.md) when onboarding to an unfamiliar subsystem or tracing a feature end-to-end.
+- Read [references/hub-safety.md](references/hub-safety.md) before editing any file imported by 3 or more other files (`codemap --importers <file>`).
+- Read [references/codemap-api.md](references/codemap-api.md) when using Codemap's MCP tools or HTTP API endpoints.
 
-## Reference
+## Cross-Agent Codebase Handoff
 
-For MCP tools and HTTP API endpoints, load `references/codemap-api.md`.
+Use `codemap handoff .` (or `--prefix`, `--delta`, `--json`) to write `.codemap/handoff.latest.json`, and `codemap handoff --latest .` / `--detail <file> .` to resume in another agent session. For conversation-level session handoffs, use `handoff`.
+
+## Gotchas
+
+- Never edit a hub file (3+ importers) without checking `codemap --importers <file>` first; run dependent tests, not only the hub's own tests.
+- If `codemap .` output is noisy, tune `.codemap/config.json` before running `codemap --deps .`.

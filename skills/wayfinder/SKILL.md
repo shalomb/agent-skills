@@ -16,7 +16,7 @@ Read that file first and follow it. If it is missing or stale, refresh the clone
 - **Overlap with `codemap`**: wayfinder charts *decisions* about work to come; `codemap` charts the code that exists. Run `codemap` first when the fog is about the current code, and wayfinder when it is about what to build.
 - **Tracker & labels**: use the detected tracker (local `todo`, Jira, or `gh`) as in the `triage` skill; no `/setup-matt-pocock-skills`. Do not create `wayfinder:<type>` labels unilaterally: on GitHub run `gh label list` first and ask before creating; on Jira reuse existing labels/components; in `todo`, record the ticket type (`research`, `grilling`, `prototype`) in the card body or section.
 - **Research tickets**: resolve `research` tickets via the local `research` skill (capturing cited notes in the repo's research folder or `${XDG_CACHE_HOME:-~/.cache}/agent-skills/research/<repo>/`) instead of pushing throwaway `research/<name>` branches to remote.
-- Hand the resolved map to `/to-tickets` and `/implement-spec` rather than building directly.
+- Hand the resolved map to `/to-tickets` and `/implement` (spec mode) rather than building directly.
 
 ## Gotchas
 

@@ -1,8 +1,3 @@
----
-name: codemap-config-setup
-description: Configure and tune .codemap/config.json. Trigger this skill ONLY when codemap CLI output is overwhelmed by irrelevant files (like assets, generated code, or vendor folders), or when the prompt-submit hook explicitly suggests config-setup.
----
-
 # Codemap Config Setup
 
 ## Goal

@@ -1,6 +1,6 @@
 ---
 name: domain-modeling
-description: Build and sharpen a project's domain model. Use when discussing codebase terminology, writing or editing a GLOSSARY.md, or recording or editing an ADR. Not for standalone architectural decision authoring (use architecture-decision-records) or a full design interview with glossary updates (use grill-with-docs).
+description: Build and sharpen a project's domain model. Use when discussing codebase terminology, writing or editing a GLOSSARY.md, or recording or editing an ADR. Not for standalone architectural decision authoring (use architecture-decision-records) or a full design interview with live glossary/ADR updates (use grilling in live-docs mode).
 ---
 
 # Domain Modeling

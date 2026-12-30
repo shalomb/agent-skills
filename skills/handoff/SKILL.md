@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Compact the current conversation into a handoff document for the next agent, and load one back later. Use when pausing or switching sessions, or with --load to continue work from a previous handoff. Not for cross-agent codebase handoff maps (use codemap-handoff) or session retrospectives (use retro).
+description: Compact the current conversation into a handoff document for the next agent, and load one back later. Use when pausing or switching sessions, or with --load to continue work from a previous handoff. Not for cross-agent codebase handoff maps (use codemap) or session retrospectives (use retro).
 metadata:
   disable-model-invocation: "true"
 ---

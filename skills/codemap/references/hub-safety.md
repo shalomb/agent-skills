@@ -1,8 +1,3 @@
----
-name: codemap-hub-safety
-description: Strict safety protocol for modifying hub files. Trigger this skill immediately when you discover a file is imported by 3 or more other files, when the codemap hook surfaces 'hub-safety', or when making structural changes to core architecture files.
----
-
 # Hub Safety Protocol
 
 Hub files are imported by 3+ other files. Changes ripple across the codebase.

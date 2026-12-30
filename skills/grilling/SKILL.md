@@ -1,6 +1,6 @@
 ---
 name: grilling
-description: Grill the user about a plan, goal, decision or idea in frontier rounds, with the goal elicited first and sketch-and-correct questions. Use when the user wants to stress-test their thinking, define a goal, or says grill me or grilling. Not for a full feature design with ADRs and specs; use design-thinking.
+description: Grill the user about a plan, goal, decision or idea in frontier rounds, with the goal elicited first, sketch-and-correct questions, and optional live ADR/GLOSSARY capture. Use when the user wants to stress-test their thinking, define a goal, sharpen a design while updating ADRs and GLOSSARY.md, or says grill me or grilling. Not for a full feature design artefact package with vision and specs (use design-thinking).
 ---
 
 # Grilling
@@ -36,6 +36,14 @@ People recognise better than they recall. Act as a police artist, not as a form:
 - Pre-select the recommendation. Silence accepts it.
 - Raise fidelity in steps: one-line outcome → example → scenario → contract.
 - If the user corrects the same feature twice, it is tacit knowledge: give it a dedicated question next round.
+
+### Live-Docs Mode (ADRs + `GLOSSARY.md`)
+
+When the user asks to capture domain terms and architectural decisions concurrently during the interview (formerly `grill-with-docs`):
+
+- Also follow `${XDG_CACHE_HOME:-~/.cache}/agent-skills/mattpocock/skills/engineering/grill-with-docs/SKILL.md` if present, and load this repo's `domain-modeling` skill.
+- Record hard-to-reverse decisions using `architecture-decision-records` (Y-Statement format) rather than informal notes.
+- Do not skip Round 1's Goal Round or `domain-modeling`'s `GLOSSARY.md` format and `_Avoid_` synonym lists.
 
 ### Gotchas
 

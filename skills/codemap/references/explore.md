@@ -1,8 +1,3 @@
----
-name: codemap-explore
-description: Systematic codebase exploration. Trigger this skill when you need to understand how a specific subsystem works, trace the downstream impact of a feature, find where a function is defined, or onboard to an entirely new area of the codebase.
----
-
 # Systematic Codebase Exploration
 
 ## Start with the big picture
