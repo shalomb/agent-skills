@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Compact the current conversation into a handoff document for the next agent, and load one back later. Use when pausing or switching sessions, or with --load to continue work from a previous handoff.
+description: Compact the current conversation into a handoff document for the next agent, and load one back later. Use when pausing or switching sessions, or with --load to continue work from a previous handoff. Not for cross-agent codebase handoff maps (use codemap-handoff) or session retrospectives (use retro).
 metadata:
   disable-model-invocation: "true"
 ---
@@ -33,3 +33,9 @@ BODY
 1. Run `uv run skills/handoff/scripts/handoff.py load` to list this repo's handoffs, newest first.
 2. Ask which one (default: newest), then run `... load <N|filename>`. The helper prints the document followed by a **Reconcile** block (recorded vs current branch and HEAD, commits since, dirty files).
 3. Reconcile against reality: confirm each recorded todo id with `todo`, and tell the user anything that drifted before continuing the work.
+
+## Gotchas
+
+- Never write handoffs to `/tmp` or commit them into the repository; always pipe through `skills/handoff/scripts/handoff.py`.
+- Never alias or rename this command to `/resume` (Pi's built-in `/resume` owns that name).
+- Always check the **Reconcile** block on `--load` before acting — recorded branch, `HEAD`, or `todo` claims may have moved since the handoff was written.
