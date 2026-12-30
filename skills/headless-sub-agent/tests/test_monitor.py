@@ -19,7 +19,7 @@ def load(name: str):
     return mod
 
 
-monitor = load("monitor")
+monitor = load("agy_monitor")
 
 
 def test_successful_run_is_done_with_success_status():

@@ -14,7 +14,7 @@ def load(name: str):
     return mod
 
 
-poll = load("poll")
+poll = load("agy_poll")
 
 
 def test_read_pane_falls_back_to_tmux_capture(monkeypatch):
@@ -38,7 +38,7 @@ def test_parse_status_detects_done_and_failed():
 
 
 def test_successful_run_that_logged_an_error_is_not_failed(capsys):
-    monitor = load("monitor")
+    monitor = load("agy_monitor")
     data = monitor.parse_events(str(HERE / "fixtures" / "tool-run.jsonl"))
     data["errors"] = ["Error: transient tool failure"]
     monitor.render(data, "out.jsonl", clear=False)

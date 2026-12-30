@@ -1,9 +1,12 @@
----
-name: pi-sub-agent
-description: Launch a pi coding agent as a sub-process in a tmux pane, monitor its progress via JSONL streaming, and report results. Use when delegating a well-defined task (bug fix, feature, refactor) specifically to pi, with live observability. For another CLI use the matching skill (claude-sub-agent, agy-sub-agent, copilot-sub-agent, kiro-sub-agent); for a whole TODO.md backlog across worktrees use agent-mux. Triggers include "run pi agent", "delegate to pi", "pi sub-agent", "Ralph loop in pi", or any request to run pi in a tmux pane and monitor it.
----
-
 # Pi Sub-Agent Skill
+
+## Contents
+
+- When to use
+- Workflow
+- Common patterns
+- Agent / persona injection
+- Troubleshooting
 
 Launch pi coding agents in tmux panes with live monitoring. Depends on the `tmux` skill for pane interaction.
 
@@ -119,10 +122,10 @@ tmux send-keys -t "$TARGET" \
   "cd /path/to/repo && pi --models 'github-copilot/claude-sonnet-4.6' --no-session --mode json --no-extensions --no-skills --no-prompt-templates --no-themes -p @/tmp/task-prompt.md > /tmp/task-output.jsonl 2>&1 &" Enter
 sleep 5
 tmux send-keys -t "$TARGET" \
-  "python3 {SKILLS_DIR}/pi-sub-agent/scripts/pi-monitor.py /tmp/task-output.jsonl" Enter
+  "python3 {SKILLS_DIR}/headless-sub-agent/scripts/pi_monitor.py /tmp/task-output.jsonl" Enter
 
 # 4. Poll from your session (blocks until done or timeout)
-python3 {SKILLS_DIR}/pi-sub-agent/scripts/pi-poll.py "$TARGET" --interval 30
+python3 {SKILLS_DIR}/headless-sub-agent/scripts/pi_poll.py "$TARGET" --interval 30
 
 # 5. Kill monitor and verify
 tmux send-keys -t "$TARGET" C-c

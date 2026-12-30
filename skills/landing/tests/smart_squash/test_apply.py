@@ -1,3 +1,8 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ss_fixtures import repo, ss  # noqa: F401
+
 """Cycle C: apply the plan to a NEW branch and prove nothing was lost."""
 import json
 

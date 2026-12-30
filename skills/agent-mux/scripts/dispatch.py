@@ -46,7 +46,7 @@ AGENT_CONFIG = {
             "model": "sonnet",
             "persona": None,
             "jsonl": "/tmp/claude-ralph-{id}.jsonl",
-            "monitor": str(pathlib.Path(__file__).resolve().parent.parent.parent / "claude-sub-agent" / "scripts" / "monitor.py"),
+            "monitor": str(pathlib.Path(__file__).resolve().parent.parent.parent / "headless-sub-agent" / "scripts" / "claude_monitor.py"),
         },
         "kiro": {
             "model": None,  # uses kiro default
@@ -55,7 +55,7 @@ AGENT_CONFIG = {
         "agy": {
             "model": None,  # account default; pick ids from `agy models`
             "jsonl": "/tmp/agy-ralph-{id}.jsonl",
-            "monitor": str(pathlib.Path(__file__).resolve().parent.parent.parent / "agy-sub-agent" / "scripts" / "monitor.py"),
+            "monitor": str(pathlib.Path(__file__).resolve().parent.parent.parent / "headless-sub-agent" / "scripts" / "agy_monitor.py"),
         },
     },
     "bart": {
@@ -63,7 +63,7 @@ AGENT_CONFIG = {
             "model": "sonnet",
             "persona": str(pathlib.Path(__file__).resolve().parent.parent / "references" / "bart.md"),
             "jsonl": "/tmp/claude-bart-{id}.jsonl",
-            "monitor": str(pathlib.Path(__file__).resolve().parent.parent.parent / "claude-sub-agent" / "scripts" / "monitor.py"),
+            "monitor": str(pathlib.Path(__file__).resolve().parent.parent.parent / "headless-sub-agent" / "scripts" / "claude_monitor.py"),
         },
         "kiro": {
             "model": None,
@@ -72,7 +72,7 @@ AGENT_CONFIG = {
         "agy": {
             "model": None,  # account default; pick ids from `agy models`
             "jsonl": "/tmp/agy-bart-{id}.jsonl",
-            "monitor": str(pathlib.Path(__file__).resolve().parent.parent.parent / "agy-sub-agent" / "scripts" / "monitor.py"),
+            "monitor": str(pathlib.Path(__file__).resolve().parent.parent.parent / "headless-sub-agent" / "scripts" / "agy_monitor.py"),
         },
     },
 }

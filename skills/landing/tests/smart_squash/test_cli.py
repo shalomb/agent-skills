@@ -1,9 +1,13 @@
+import sys
+from pathlib import Path
+# Tests for scripts/smart_squash.py CLI behaviour
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 """Cycle D: the command line. Real subprocess, real repo."""
 import json
 import subprocess
 import sys
 
-from conftest import SCRIPT
+from ss_fixtures import repo, ss, SCRIPT
 from test_apply import feature
 
 

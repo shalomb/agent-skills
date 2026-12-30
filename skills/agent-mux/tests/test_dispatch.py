@@ -34,7 +34,7 @@ def test_agy_runner_launches_agy_print_mode_with_agy_monitor(tmp_path):
     assert "--output-format stream-json" in text
     assert "--dangerously-skip-permissions" in text
     monitor = text.split("python3 ")[-1].split()[0]
-    assert monitor.endswith("agy-sub-agent/scripts/monitor.py")
+    assert monitor.endswith("headless-sub-agent/scripts/agy_monitor.py")
     assert Path(monitor).is_file()
 
 

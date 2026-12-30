@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "smart_squash.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "smart_squash.py"
 
 
 def load_module():

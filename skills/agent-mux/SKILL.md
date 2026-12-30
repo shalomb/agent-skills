@@ -13,16 +13,14 @@ description: >
 
 # agent-mux — Multi-Agent Orchestrator
 
-Compose `ralph`, `bart`, `agy-sub-agent`, `pi-sub-agent`, and
+Compose `ralph-build-agent`, `reviewing-adversarially`, `headless-sub-agent`, and
 `dispatching-parallel-agents` skills into a wave-based build+review pipeline
 across git worktrees.
 
 **Read these skills first — agent-mux builds on them, not instead of them:**
 - `ralph` — TDD build loop
 - `bart` — adversarial review loop
-- `claude-sub-agent` — launching + monitoring Claude CLI agents
-- `agy-sub-agent` — launching + monitoring Antigravity (`agy`) agents
-- `pi-sub-agent` — launching + monitoring pi agents
+- `headless-sub-agent` — launching + monitoring headless CLI agents (`claude`, `agy`, `pi`, `copilot`, `kiro`)
 - `dispatching-parallel-agents` — independent task dispatch principles
 
 ## What agent-mux adds
@@ -96,11 +94,11 @@ Rules:
 
 | Task character | Model | Via |
 |---|---|---|
-| Focused feature, new API/CLI commands | `haiku` | claude-sub-agent |
-| Bug fixes, correctness-sensitive changes | `sonnet` | claude-sub-agent |
-| Large refactor, structural surgery, complex reasoning | a Gemini model from `agy models` (e.g. `gemini-4-carbon-medium`) | agy-sub-agent |
-| Bart review (all) | a Gemini model from `agy models` | agy-sub-agent |
-| Fallback when Antigravity quota exhausted | `sonnet` | claude-sub-agent |
+| Focused feature, new API/CLI commands | `haiku` | `headless-sub-agent` (`claude`) |
+| Bug fixes, correctness-sensitive changes | `sonnet` | `headless-sub-agent` (`claude`) |
+| Large refactor, structural surgery, complex reasoning | a Gemini model from `agy models` (e.g. `gemini-4-carbon-medium`) | `headless-sub-agent` (`agy`) |
+| Bart review (all) | a Gemini model from `agy models` | `headless-sub-agent` (`agy`) |
+| Fallback when Antigravity quota exhausted | `sonnet` | `headless-sub-agent` (`claude`) |
 | Re-run after rejection | same model as original | consistency |
 
 Claude CLI invocation for headless use:
@@ -112,8 +110,8 @@ claude --print --output-format stream-json \
   -p @/tmp/ralph-<feature>.md \
   > /tmp/claude-<feature>.jsonl 2>&1 &
 ```
-Monitor: `python3 {SKILLS_DIR}/claude-sub-agent/scripts/monitor.py /tmp/claude-<feature>.jsonl`
-Poll:    `python3 {SKILLS_DIR}/claude-sub-agent/scripts/poll.py "$TARGET" --interval 30`
+Monitor: `python3 {SKILLS_DIR}/headless-sub-agent/scripts/claude_monitor.py /tmp/claude-<feature>.jsonl`
+Poll:    `python3 {SKILLS_DIR}/headless-sub-agent/scripts/claude_poll.py "$TARGET" --interval 30`
 
 See `references/model-spread.md` for the rationale.
 
@@ -170,7 +168,7 @@ claude --print --output-format stream-json \
   -p @/tmp/ralph-<feature>.md \
   >> /tmp/claude-<feature>.jsonl 2>&1 &
 echo "PID: $!"
-python3 {SKILLS_DIR}/claude-sub-agent/scripts/monitor.py \
+python3 {SKILLS_DIR}/headless-sub-agent/scripts/claude_monitor.py \
   /tmp/claude-<feature>.jsonl
 SCRIPT
 chmod +x /tmp/launch-<feature>.sh
@@ -188,7 +186,7 @@ agy -p="$(cat /tmp/ralph-<feature>.md)" --output-format stream-json \
   --dangerously-skip-permissions --model gemini-4-carbon-medium \
   >> /tmp/agy-<feature>.jsonl 2>&1 &
 echo "PID: $!"
-python3 {SKILLS_DIR}/agy-sub-agent/scripts/monitor.py \
+python3 {SKILLS_DIR}/headless-sub-agent/scripts/agy_monitor.py \
   /tmp/agy-<feature>.jsonl
 SCRIPT
 chmod +x /tmp/launch-<feature>.sh
@@ -197,7 +195,7 @@ tmux send-keys -t "$TARGET" "bash /tmp/launch-<feature>.sh" Enter
 
 For pi agents, same background-then-monitor pattern with `pi-monitor.py`.
 
-See `claude-sub-agent`, `agy-sub-agent`, and `pi-sub-agent` skills for full invocation flags.
+See `headless-sub-agent` (`references/claude.md`, `references/agy.md`, `references/pi.md`) for full invocation flags.
 
 ---
 
@@ -231,7 +229,7 @@ Use the `bart` skill. Review PR #<N> in PR review mode:
 EOF
 ```
 
-Launch via claude-sub-agent with bart persona appended:
+Launch via `headless-sub-agent` (`claude`) with bart persona appended:
 ```bash
 cat > /tmp/launch-bart-<feature>.sh << 'SCRIPT'
 #!/bin/bash
@@ -245,7 +243,7 @@ claude --print --output-format stream-json \
   -p @/tmp/bart-<feature>.md \
   >> /tmp/claude-bart-<feature>.jsonl 2>&1 &
 echo "PID: $!"
-python3 {SKILLS_DIR}/claude-sub-agent/scripts/monitor.py \
+python3 {SKILLS_DIR}/headless-sub-agent/scripts/claude_monitor.py \
   /tmp/claude-bart-<feature>.jsonl
 SCRIPT
 chmod +x /tmp/launch-bart-<feature>.sh
@@ -321,10 +319,10 @@ Keep `/tmp/supervisor-state.md` updated:
 ### Quota management
 
 Antigravity has a plan quota. If you get `exhausted capacity` / 429 errors:
-- Switch pending agy agents to `claude-sub-agent` with `--model haiku`
+- Switch pending agy agents to `headless-sub-agent` (`claude` with `--model haiku`)
 - Update launch scripts: replace `agy -p=... --output-format stream-json` with
   `claude --print --output-format stream-json --dangerously-skip-permissions --no-session-persistence --model haiku`
-- Monitor with `claude-sub-agent/scripts/monitor.py` instead of `agy-sub-agent/scripts/monitor.py`
+- Monitor with `headless-sub-agent/scripts/claude_monitor.py` instead of `headless-sub-agent/scripts/agy_monitor.py`
 - Quota resets — switch back before Wave 2 if preferred
 
 ## Pitfalls (hard-won, not obvious)
@@ -355,7 +353,7 @@ Add to Bart prompt: `gh pr merge <N> --squash --repo <owner>/<repo>` (omit `--de
 `poll.py` reads tmux pane text for `✅ DONE`. After multiple monitor sessions in the
 same pane, old DONE boxes trigger false positives. Monitor the JSONL directly instead:
 ```bash
-python3 {SKILLS_DIR}/claude-sub-agent/scripts/monitor.py /tmp/claude-bart-<id>.jsonl --no-clear
+python3 {SKILLS_DIR}/headless-sub-agent/scripts/claude_monitor.py /tmp/claude-bart-<id>.jsonl --no-clear
 ```
 Or check the verdict file: `ls -lt /tmp/bart-verdict-*.md | head -1`
 

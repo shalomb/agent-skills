@@ -1,9 +1,15 @@
----
-name: claude-sub-agent
-description: Launch Claude Code CLI as a headless sub-agent in a tmux pane, monitor its stream-json JSONL output, and poll for completion. Use when delegating a well-defined coding task (bug fix, feature, refactor) to a Claude agent subprocess with live observability. Triggers include "run claude agent", "delegate to claude", "claude sub-agent", or any request to run claude headlessly and monitor it.
----
-
 # Claude Sub-Agent Skill
+
+## Contents
+
+- When to use
+- Output format
+- Non-interactive invocation
+- Workflow
+- Full copy-paste pattern
+- Agent / persona injection
+- Model selection
+- Cost control
 
 Launch `claude` as a headless sub-agent in a tmux pane with live JSONL monitoring. Depends on the `tmux` skill for pane interaction.
 
@@ -100,13 +106,13 @@ tmux send-keys -t "$TARGET" \
   "cd /path/to/repo && claude --print --output-format stream-json --dangerously-skip-permissions --no-session-persistence -p @/tmp/task-prompt.md > /tmp/claude-output.jsonl 2>&1 &" Enter
 sleep 5
 tmux send-keys -t "$TARGET" \
-  "python3 {SKILLS_DIR}/claude-sub-agent/scripts/monitor.py /tmp/claude-output.jsonl" Enter
+  "python3 {SKILLS_DIR}/headless-sub-agent/scripts/claude_monitor.py /tmp/claude-output.jsonl" Enter
 ```
 
 ### 4. Poll for completion
 
 ```bash
-python3 {SKILLS_DIR}/claude-sub-agent/scripts/poll.py "$TARGET" --interval 30
+python3 {SKILLS_DIR}/headless-sub-agent/scripts/claude_poll.py "$TARGET" --interval 30
 ```
 
 ### 5. Verify results
@@ -130,9 +136,9 @@ tmux send-keys -t "$TARGET" \
   "cd /path/to/repo && claude --print --output-format stream-json --dangerously-skip-permissions --no-session-persistence -p @/tmp/task-prompt.md > /tmp/claude-output.jsonl 2>&1 &" Enter
 sleep 5
 tmux send-keys -t "$TARGET" \
-  "python3 {SKILLS_DIR}/claude-sub-agent/scripts/monitor.py /tmp/claude-output.jsonl" Enter
+  "python3 {SKILLS_DIR}/headless-sub-agent/scripts/claude_monitor.py /tmp/claude-output.jsonl" Enter
 
-python3 {SKILLS_DIR}/claude-sub-agent/scripts/poll.py "$TARGET" --interval 30
+python3 {SKILLS_DIR}/headless-sub-agent/scripts/claude_poll.py "$TARGET" --interval 30
 
 tmux send-keys -t "$TARGET" C-c
 git log --oneline -5

@@ -1,3 +1,8 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ss_fixtures import repo, ss  # noqa: F401
+
 """Cycle B: read real history, decide the groups."""
 
 

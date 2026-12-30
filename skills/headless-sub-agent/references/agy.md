@@ -1,9 +1,15 @@
----
-name: agy-sub-agent
-description: Launch Google's Antigravity CLI (`agy`) as a headless sub-agent in a tmux pane, monitor its stream-json JSONL output, and poll for completion. Use when delegating a well-defined task to an Antigravity/Gemini agent with live observability. Replaces gemini-sub-agent (the older Gemini/Antigravity CLI is sunset). Triggers include "run agy agent", "delegate to agy", "delegate to antigravity", "delegate to gemini", "agy sub-agent", "gemini sub-agent", or any request to run agy headlessly and monitor it.
----
-
 # agy Sub-Agent Skill
+
+## Contents
+
+- When to use
+- Terms of service: drive `agy` itself
+- Prerequisites
+- Non-interactive invocation
+- Output format
+- Workflow
+- Full copy-paste pattern
+- Agent / persona injection
 
 Launch `agy` (Antigravity CLI) headless in a tmux pane with a live JSONL monitor.
 Depends on the `tmux-remote-control` skill for pane interaction.
@@ -103,13 +109,13 @@ tmux send-keys -t "$TARGET" \
   'cd /path/to/repo && agy -p="$(cat /tmp/task-prompt.md)" --output-format stream-json --dangerously-skip-permissions > /tmp/agy-output.jsonl 2>&1 &' Enter
 sleep 3
 tmux send-keys -t "$TARGET" \
-  "python3 {SKILLS_DIR}/agy-sub-agent/scripts/monitor.py /tmp/agy-output.jsonl" Enter
+  "python3 {SKILLS_DIR}/headless-sub-agent/scripts/agy_monitor.py /tmp/agy-output.jsonl" Enter
 ```
 
 ### 4. Poll for completion
 
 ```bash
-python3 {SKILLS_DIR}/agy-sub-agent/scripts/poll.py "$TARGET" --interval 30
+python3 {SKILLS_DIR}/headless-sub-agent/scripts/agy_poll.py "$TARGET" --interval 30
 ```
 
 `poll.py` exits `0` on success, `2` if the agent finished with an error,
@@ -136,9 +142,9 @@ tmux send-keys -t "$TARGET" \
   'cd /path/to/repo && agy -p="$(cat /tmp/task-prompt.md)" --output-format stream-json --dangerously-skip-permissions --model gemini-4-carbon-medium > /tmp/agy-output.jsonl 2>&1 &' Enter
 sleep 3
 tmux send-keys -t "$TARGET" \
-  "python3 {SKILLS_DIR}/agy-sub-agent/scripts/monitor.py /tmp/agy-output.jsonl" Enter
+  "python3 {SKILLS_DIR}/headless-sub-agent/scripts/agy_monitor.py /tmp/agy-output.jsonl" Enter
 
-python3 {SKILLS_DIR}/agy-sub-agent/scripts/poll.py "$TARGET" --interval 30
+python3 {SKILLS_DIR}/headless-sub-agent/scripts/agy_poll.py "$TARGET" --interval 30
 
 tmux send-keys -t "$TARGET" C-c
 git log --oneline -5
@@ -202,7 +208,7 @@ waits on a permission prompt. Add `--print-timeout` to bound runs.
 ## Tests
 
 ```bash
-uv run --with pytest pytest -q skills/agy-sub-agent/tests
+uv run --with pytest pytest -q skills/headless-sub-agent/tests
 ```
 
 Fixtures in `tests/fixtures/` are real `agy` 1.5.18 captures.

@@ -1,11 +1,16 @@
 ---
 name: landing
 description: >
-  Get a branch ready to merge (/polish) and land it on main, then clean up (/land). /polish warns early about
-  parallel work on the same files, tidies history and runs the gate; nothing leaves the machine. /land picks the
-  road from the repo (direct fast-forward for a private repo you own, PR + CI for work and open source), pushes,
-  verifies, and deletes only this work's branches and worktrees. Triggers on: 'polish', 'land', 'ship it',
-  'merge this into main and push', 'close the PR when CI passes', 'clean up branches and worktrees'.
+  Get a branch ready to merge (/polish), diagnose branch/CI/PR health (/doctor),
+  tidy noisy commit history (smart-squash), and land on main then clean up (/land).
+  /polish warns early about parallel work on the same files, tidies history and
+  runs the gate; nothing leaves the machine. /land picks the road from the repo
+  (direct fast-forward for a private repo you own, PR + CI for work and open
+  source), pushes, verifies, and deletes only this work's branches and worktrees.
+  Use when polishing, checking branch health, squashing noisy commits, or landing
+  a branch. Not for code review (use reviewing-adversarially). Triggers on:
+  'polish', 'land', 'doctor', 'branch health', 'smart squash', 'tidy this branch',
+  'ship it', 'merge this into main and push', 'clean up branches and worktrees'.
 ---
 
 # Landing: /polish then /land
@@ -46,11 +51,11 @@ done". Phrases like "ship it" suggest the command; they do not run it.
 1. `$L overlap`. Report each overlapping branch, worktree and PR with its shared files **before** touching history,
    plus backlog cards claimed by others in the same area (`todo list`). Warn, do not stop. If local default is ahead
    of origin, say so (it is landing work too).
-2. Tidy history with `smart-squash`: one logical change per commit, Conventional Commits. Fold every commit in
+2. Tidy history with `scripts/smart_squash.py` (read [references/smart-squash.md](references/smart-squash.md) when folding noisy WIP/lint/fixup commits into anchors — always `plan` first, never rewrite in place). Fold every commit in
    `$L plan`'s `fold` list (fixup!/squash!/amend! or WIP subjects) into the commit it fixes; `fold` must be empty
    before you say ready. Keep the history as is only when it is already clean.
 3. `git fetch` and rebase onto `origin/<default>`. Conflicts outside files this branch created: stop and ask.
-4. Run the repo's full gate (`just test`, `make test`, ...) and `branch-doctor`.
+4. Run the repo's full gate (`just test`, `make test`, ...) and the 5-point branch health check (`uv run {SKILLS_DIR}/landing/scripts/doctor.py`; read [references/branch-doctor.md](references/branch-doctor.md) when running `/doctor` standalone or auditing PR templates/CI).
 5. Goals (only where the repo has them): an open `/goal` whose done_check is green: say "run `/goal done`"; red:
    blocking. A stale vision approval: warn with the hash.
 6. Where the repo has a backlog, once the gate and goals pass: mark a card done (`todo done <id> --commit <sha>`) only

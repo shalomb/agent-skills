@@ -9,7 +9,7 @@ description: >
   authoring or auditing Gherkin BDD specs (use adzic-bdd), falsifying a single
   disputed claim (use prove), proposing broad codebase refactors (use
   improve-codebase-architecture), checking branch or CI hygiene (use
-  branch-doctor), or merging and landing work (use landing).
+  checking branch/CI hygiene or merging and landing work (use landing).
 compatibility: Requires git; GitHub PR reviews require authenticated gh CLI.
 metadata:
   version: 2.0.0
@@ -219,6 +219,6 @@ Tests: `uv run --with pytest --with pytest-bdd pytest -q skills/reviewing-advers
 - `adzic-bdd` — authoring and auditing Gherkin `.feature` specifications
 - `prove` — Popperian falsification for high-stakes or disputed claims
 - `improve-codebase-architecture` — broad structural refactor proposals
-- `branch-doctor` — branch hygiene, commit format, and CI diagnostics
+- `landing` — branch hygiene (`/doctor`), history tidy (`smart-squash`), `/polish`, and `/land`
 - `landing` — polishing, merging, and cleaning up branches
 - `receiving-code-review` — processing review feedback with technical rigor

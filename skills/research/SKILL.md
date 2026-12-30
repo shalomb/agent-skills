@@ -11,7 +11,7 @@ Read that file first and follow it. If it is missing or stale, refresh the clone
 
 ## Local Overrides & Biases
 
-- **Background delegation**: use the active harness's native background subagent with a fresh context window (or a headless sub-agent such as `pi-sub-agent`, `agy-sub-agent`, or `claude-sub-agent`) so the main thread keeps working while it reads.
+- **Background delegation**: use the active harness's native background subagent with a fresh context window (or a headless tmux CLI sub-agent via `headless-sub-agent`) so the main thread keeps working while it reads.
 - **Primary sources first**: follow every claim back to official docs, specs, release notes, source code, or first-party APIs, and cite canonical URLs, file paths, or commit SHAs. If the agent lacks built-in web access, use `native-web-search` (`search.mjs`) to locate the primary source, then read the primary source directly.
 - **Where to save**: match the target repo's existing research/notes convention (`docs/research/`, `docs/notes/`, etc.). If the repo has no such convention and the notes are exploratory rather than tracked repo documentation, write to `${XDG_CACHE_HOME:-~/.cache}/agent-skills/research/<repo>/<topic>.md` and report the exact path instead of polluting the working tree.
 - **Evidence discipline**: distinguish directly observed facts from inferences, and flag inaccessible, paywalled, or conflicting primary sources explicitly.

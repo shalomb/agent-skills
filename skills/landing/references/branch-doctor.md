@@ -1,13 +1,3 @@
----
-name: branch-doctor
-description: >
-  Comprehensive health check for the current git branch. Diagnoses working tree
-  cleanliness, validates git history against Conventional Commits, executes local
-  tests, checks GitHub Actions CI runs, and audits Pull Request well-formedness
-  against PR templates and issue linking standards. Triggers on: 'doctor',
-  'branch health', 'check branch', 'pre-flight check', 'PR health check'.
----
-
 # Branch Doctor: Git, Test, CI & PR Health Check
 
 Run a comprehensive diagnostic health check of the current branch before opening a PR, requesting review, or merging.
@@ -19,7 +9,7 @@ Run a comprehensive diagnostic health check of the current branch before opening
 When invoked, execute the diagnostic script or perform the 5 checks:
 
 ```bash
-uv run {SKILLS_DIR}/branch-doctor/scripts/doctor.py
+uv run {SKILLS_DIR}/landing/scripts/doctor.py
 ```
 
 ### 1. Working Tree Health

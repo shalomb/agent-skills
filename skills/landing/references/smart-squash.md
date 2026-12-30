@@ -1,8 +1,3 @@
----
-name: smart-squash
-description: Clean up a noisy branch history by folding insignificant commits (wip, typo, lint, format, review nits, tiny docs/test tweaks, template syncs) into the next significant commit, keeping feat/fix/perf, tagged, merge and PR commits as markers. Not a flat single-commit squash. Writes a new branch with a byte-identical tree and an old-to-new SHA map; never rewrites in place or pushes. Triggers on 'smart squash', 'squash the noise', 'clean up commit history', 'tidy this branch before PR', 'too many commits'.
----
-
 # Smart Squash
 
 Fold noise, keep markers. Result: a **new branch** with a shorter history whose final tree is **identical** to the source.
@@ -20,7 +15,7 @@ Script: `scripts/smart_squash.py` (stdlib only; tests in `tests/`, run `uv run -
 ## Workflow
 
 ```bash
-S=~/.pi/agent/skills/smart-squash/scripts/smart_squash.py
+S={SKILLS_DIR}/landing/scripts/smart_squash.py
 python3 $S plan  --repo <repo> [--branch B] [--base REF] [--json]   # read-only
 python3 $S apply --repo <repo> [--branch B] [--out NAME]            # creates the new branch
 ```

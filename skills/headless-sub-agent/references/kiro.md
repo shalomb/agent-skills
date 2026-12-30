@@ -1,13 +1,15 @@
----
-name: kiro-sub-agent
-description: >
-  Launch Kiro CLI as a headless sub-agent in a tmux pane and monitor its
-  completion. Use when delegating a well-defined coding task to a Kiro agent
-  subprocess. Triggers include "run kiro agent", "delegate to kiro",
-  "kiro sub-agent", or any request to run kiro-cli headlessly.
----
-
 # Kiro Sub-Agent Skill
+
+## Contents
+
+- When to use
+- Key differences from Claude CLI
+- Non-interactive invocation
+- Monitoring
+- Launch template (for dispatch.py)
+- Completion detection
+- Limitations
+- Integration with agent-mux
 
 Launch `kiro-cli chat` as a headless sub-agent in a tmux pane.
 

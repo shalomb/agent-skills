@@ -1,9 +1,15 @@
----
-name: copilot-sub-agent
-description: Launch GitHub Copilot CLI as a headless sub-agent in a tmux pane, monitor its JSONL output stream, and poll for completion. Use when delegating a well-defined coding task (bug fix, feature, refactor) to a Copilot agent subprocess with live observability. Triggers include "run copilot agent", "delegate to copilot", "copilot sub-agent", or any request to run copilot headlessly and monitor it.
----
-
 # Copilot Sub-Agent Skill
+
+## Contents
+
+- When to use
+- Output format
+- Non-interactive invocation
+- Workflow
+- Full copy-paste pattern
+- Agent / persona injection
+- Model selection
+- Troubleshooting
 
 Launch `copilot` as a headless sub-agent in a tmux pane with live JSONL monitoring. Depends on the `tmux` skill for pane interaction.
 
@@ -94,7 +100,7 @@ Other useful flags:
 - `--autopilot` — enable multi-step continuation
 - `--max-autopilot-continues <n>` — cap autopilot iterations
 
-For full flag reference, read `references/copilot-cli-reference.md`.
+For full flag reference, read `copilot-cli-reference.md`.
 
 ## Workflow
 
@@ -121,13 +127,13 @@ tmux send-keys -t "$TARGET" \
   "cd /path/to/repo && copilot --yolo -p @/tmp/task-prompt.md > /tmp/copilot-output.jsonl 2>&1 &" Enter
 sleep 3
 tmux send-keys -t "$TARGET" \
-  "python3 {SKILLS_DIR}/copilot-sub-agent/scripts/monitor.py /tmp/copilot-output.jsonl" Enter
+  "python3 {SKILLS_DIR}/headless-sub-agent/scripts/copilot_monitor.py /tmp/copilot-output.jsonl" Enter
 ```
 
 ### 4. Poll for completion
 
 ```bash
-python3 {SKILLS_DIR}/copilot-sub-agent/scripts/poll.py "$TARGET" --interval 30
+python3 {SKILLS_DIR}/headless-sub-agent/scripts/copilot_poll.py "$TARGET" --interval 30
 ```
 
 ### 5. Verify results
@@ -150,9 +156,9 @@ tmux send-keys -t "$TARGET" \
   "cd /path/to/repo && COPILOT_API_URL=https://api.business.githubcopilot.com copilot --yolo --no-auto-update --disable-builtin-mcps --no-custom-instructions --no-ask-user -p @/tmp/task-prompt.md > /tmp/copilot-output.jsonl 2>&1 &" Enter
 sleep 3
 tmux send-keys -t "$TARGET" \
-  "python3 {SKILLS_DIR}/copilot-sub-agent/scripts/monitor.py /tmp/copilot-output.jsonl" Enter
+  "python3 {SKILLS_DIR}/headless-sub-agent/scripts/copilot_monitor.py /tmp/copilot-output.jsonl" Enter
 
-python3 {SKILLS_DIR}/copilot-sub-agent/scripts/poll.py "$TARGET" --interval 30
+python3 {SKILLS_DIR}/headless-sub-agent/scripts/copilot_poll.py "$TARGET" --interval 30
 
 tmux send-keys -t "$TARGET" C-c
 git log --oneline -5

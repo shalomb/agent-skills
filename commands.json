@@ -125,12 +125,12 @@
     },
     {
       "name": "doctor",
-      "skill": "branch-doctor",
+      "skill": "landing",
       "title": "Branch & PR Doctor",
       "description": "Audit branch health, working tree cleanliness, conventional commits, local tests, GitHub CI, and PR well-formedness",
       "default_action": "running a comprehensive branch and PR health check",
       "instructions": [
-        "Run the automated diagnostic check: `uv run {SKILLS_DIR}/branch-doctor/scripts/doctor.py`.",
+        "Run the automated diagnostic check: `uv run {SKILLS_DIR}/landing/scripts/doctor.py`.",
         "Inspect the 5 health dimensions: (1) Working tree cleanliness, (2) Git commit history sanity against Conventional Commits & ACP, (3) Local test suite execution, (4) GitHub Actions CI status, (5) PR existence and well-formedness against PR templates and issue references.",
         "Provide actionable recommendations for any failing or warning health checks."
       ]
@@ -174,11 +174,12 @@
     },
     {
       "name": "lessons",
-      "skill": "lessons-learned",
+      "skill": "software-design-principles",
       "title": "Lessons Learned Retrospective",
       "description": "Extract software engineering principles, takeaways, and anti-patterns from recent commits or diffs",
       "default_action": "extracting software engineering lessons from recent work",
       "instructions": [
+        "Use Workflow 3 (Extracting Lessons from Recent Git Changes) in software-design-principles.",
         "Determine analysis scope: feature branch (`git log main..HEAD` + `git diff main...HEAD`), last N commits, or specific SHA.",
         "Load core software engineering principles catalog from `references/se-principles.md` and `references/anti-patterns.md`.",
         "Extract actionable, grounded software engineering lessons demonstrating what the code changes prove or caution against."
@@ -308,7 +309,7 @@
       "default_action": "running a retrospective on the coding session",
       "instructions": [
         "Read the base definition in the upstream cache first.",
-        "Record lessons with lessons-learned and file proposals as todo backlog cards.",
+        "Record durable engineering principles with software-design-principles and file proposals as todo backlog cards.",
         "Write the retro document outside the repo (~/.cache/agent-skills/retro/<repo>/)."
       ]
     },
@@ -349,12 +350,12 @@
     },
     {
       "name": "implement-spec",
-      "skill": "implement-spec",
+      "skill": "implement",
       "title": "Implement Spec",
       "description": "Implement a whole spec and its tickets on one integration branch",
       "default_action": "implementing a spec and its tickets",
       "instructions": [
-        "Apply the implement skill's overrides to every ticket.",
+        "Use the implement skill in multi-ticket spec mode.",
         "Use a worktree for the integration branch and one per parallel writer."
       ]
     },
