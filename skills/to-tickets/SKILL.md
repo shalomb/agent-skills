@@ -1,6 +1,6 @@
 ---
 name: to-tickets
-description: Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, published to the configured tracker (edges as text in one file per ticket locally, or native blocking links on a real tracker).
+description: Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, published to the configured tracker (edges as text in one file per ticket locally, or native blocking links on a real tracker). Use when slicing an agreed spec or plan into vertical implementation tickets. Not for writing the spec itself (use to-spec) or navigating existing backlog tasks (use todo-navigator).
 metadata:
   disable-model-invocation: "true"
 ---
@@ -19,3 +19,8 @@ Read that file first and follow it. If it is missing or stale, refresh the clone
 ## Lifecycle principles
 
 Catalogue principles for this phase: [references/lifecycle-principles.md](references/lifecycle-principles.md). Read it before slicing.
+
+## Gotchas
+
+- When publishing to the local `todo` backlog, use `todo add` (one card per ticket) instead of creating ad-hoc `.scratch/` ticket files.
+- Never leak private `todo` IDs into commit messages, branch names, or PR descriptions.

@@ -1,6 +1,6 @@
 ---
 name: domain-modeling
-description: Build and sharpen a project's domain model. Use when discussing codebase terminology, writing or editing a GLOSSARY.md, or recording or editing an ADR.
+description: Build and sharpen a project's domain model. Use when discussing codebase terminology, writing or editing a GLOSSARY.md, or recording or editing an ADR. Not for standalone architectural decision authoring (use architecture-decision-records) or a full design interview with glossary updates (use grill-with-docs).
 ---
 
 # Domain Modeling
@@ -26,4 +26,9 @@ Only offer to create an ADR when all three conditions from upstream are met:
 - **Prioritized Decision Drivers** and the standardized 8-row **Y-Statement**.
 - **Domain Quality Framework Alignment** and **Architectural Reification**.
 - **Multi-Criteria Comparison Matrix** evaluating discarded alternatives against the chosen option.
+
+## Gotchas
+
+- Never put implementation details, file paths, or ticket notes in `GLOSSARY.md` — keep it strictly a domain vocabulary.
+- Never write an informal ADR; load `architecture-decision-records` first and enforce one decision per ADR.
 

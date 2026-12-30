@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes
+description: Investigate and resolve bugs systematically with root cause analysis before proposing fixes. Use when encountering any bug, test failure, or unexpected behavior before writing a fix. Not for falsifying a single disputed design claim (use prove) or auditing test suite quality (use farley-tdd).
 ---
 
 # Systematic Debugging
@@ -306,3 +306,8 @@ These techniques are part of systematic debugging and available in this director
 - **`root-cause-tracing.md`** - Trace bugs backward through call stack to find original trigger
 - **`defense-in-depth.md`** - Add validation at multiple layers after finding root cause
 - **`condition-based-waiting.md`** - Replace arbitrary timeouts with condition polling
+
+## Gotchas
+
+- Never leave `[DEBUG-...]` instrumentation logs behind; run `rg "\[DEBUG-"` before committing.
+- If 3+ fix attempts fail, stop patching symptoms and question the underlying architecture with the user.

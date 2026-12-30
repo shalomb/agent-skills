@@ -1,6 +1,6 @@
 ---
 name: test-driven-development
-description: Use when implementing any feature or bugfix, before writing implementation code
+description: Build features and bugfixes test-first using a strict Red-Green-Refactor loop at clean seams. Use when implementing any feature or bugfix, before writing implementation code. Not for auditing an existing test suite (use farley-tdd) or designing 4-layer acceptance test harnesses (use farley-atdd).
 ---
 
 # Test-Driven Development (TDD)
@@ -335,6 +335,14 @@ Bug found? Write failing test reproducing it. Follow TDD cycle. Test proves fix 
 
 Never fix bugs without a test.
 
+## Outside-In Double Loop (with ATDD)
+
+When an outer acceptance test or executable specification exists (see `farley-atdd`), treat it as the **outer RED loop**:
+
+1. Confirm the outer acceptance test fails for the missing business behaviour.
+2. Run inner unit Red-Green-Refactor cycles here to build the underlying design.
+3. Done means **both** the inner unit suite and the outer black-box acceptance test are green — green unit tests alone do not prove the end-to-end behaviour works.
+
 ## Final Rule
 
 ```
@@ -359,3 +367,8 @@ If you touch a hub file, ensure you run:
 1. The hub's own tests
 2. Direct importers' tests
 3. Integration tests that cross the hub boundary
+
+## Gotchas
+
+- A test that passes on its first run proves nothing — verify the red failure matches the missing behaviour before writing production code.
+- When an outer acceptance test exists (`farley-atdd`), green unit tests alone are not done; both inner and outer loops must pass.

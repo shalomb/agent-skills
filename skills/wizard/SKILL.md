@@ -1,6 +1,6 @@
 ---
 name: wizard
-description: Generate an interactive bash wizard that walks a human through steps only they can perform. Use when provisioning infrastructure, setting up credentials or CI secrets, walking an unfamiliar third-party dashboard, or running a one-off migration or cutover. Don't invoke this for steps the agent can perform itself.
+description: Generate an interactive bash wizard that walks a human through steps only they can perform. Use when provisioning infrastructure, setting up credentials or CI secrets, walking an unfamiliar third-party dashboard, or running a one-off migration or cutover. Not for steps the agent can automate directly or run non-interactively.
 ---
 
 # Wizard
@@ -24,4 +24,9 @@ A **wizard** is an interactive bash script that walks a human step-by-step throu
 - Always run `bash -n <script>` and `shellcheck <script>` before presenting the wizard to the human.
 - Mark scripts with executable permissions (`chmod +x`).
 - Never attempt to run interactive wizards in non-interactive agent shells; direct the human to execute it in their own terminal pane.
+
+## Gotchas
+
+- Upstream's `template.sh` lives under `${XDG_CACHE_HOME:-~/.cache}/agent-skills/mattpocock/skills/engineering/wizard/template.sh`, not inside this repo's `skills/wizard/`.
+- Always pass `bash -n` and `shellcheck` before handing the script to the user, and never run an interactive wizard inside an agent shell.
 

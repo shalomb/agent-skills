@@ -1,6 +1,6 @@
 ---
 name: research
-description: Investigate a question against high-trust primary sources in a background agent and capture cited findings as a Markdown file in the repo. Use when the user wants a topic researched, official docs or API facts gathered, or reading legwork delegated to a fresh-context agent. Not for searching local disk, GitHub, and Jira for an existing file or ticket (use cross-source-search) or quick one-shot web lookups (use native-web-search).
+description: Investigate a question against high-trust primary sources in a background agent and capture cited findings as a Markdown file. Use when the user wants a topic researched, official docs or API facts gathered, or reading legwork delegated to a fresh-context agent. Not for searching local disk, GitHub, and Jira for an existing file or ticket (use cross-source-search) or quick one-shot web lookups (use native-web-search).
 ---
 
 # Research

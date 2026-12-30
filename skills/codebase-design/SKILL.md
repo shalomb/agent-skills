@@ -1,6 +1,6 @@
 ---
 name: codebase-design
-description: Shared vocabulary for designing deep modules. Use when the user wants to design or improve a module's interface, find deepening opportunities, decide where a seam goes, make code more testable or AI-navigable, or when another skill needs the deep-module vocabulary.
+description: Shared vocabulary for designing deep modules. Use when the user wants to design or improve a module's interface, find deepening opportunities, decide where a seam goes, make code more testable or AI-navigable, or when another skill needs the deep-module vocabulary. Not for scanning a whole codebase for refactoring candidates (use improve-codebase-architecture) or recording architectural decisions (use architecture-decision-records).
 ---
 
 # Codebase Design
@@ -23,4 +23,9 @@ Design **deep modules**: a lot of behaviour behind a small interface, placed at 
 For detailed dependency deepening or exploring alternative interfaces, refer to the upstream docs:
 - **Deepening a cluster**: `${XDG_CACHE_HOME:-~/.cache}/agent-skills/mattpocock/skills/engineering/codebase-design/DEEPENING.md`
 - **Exploring alternatives (Design it Twice)**: `${XDG_CACHE_HOME:-~/.cache}/agent-skills/mattpocock/skills/engineering/codebase-design/DESIGN-IT-TWICE.md`
+
+## Gotchas
+
+- Relative links (`DEEPENING.md`, `DESIGN-IT-TWICE.md`) inside the upstream `SKILL.md` resolve under `${XDG_CACHE_HOME:-~/.cache}/agent-skills/mattpocock/skills/engineering/codebase-design/`, not this repo's `skills/codebase-design/`.
+- If tests must reach past a module's public interface to assert behaviour, the seam is in the wrong place — reshape the module rather than testing internals.
 

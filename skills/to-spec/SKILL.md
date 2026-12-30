@@ -13,13 +13,14 @@ Read that file first and follow it. If it is missing or stale, refresh the clone
 
 ## Local Overrides & Biases
 
-- **No `/setup-matt-pocock-skills`**: do not ask for it. Detect the tracker in this order: the local `todo` backlog (`TODO.md` via `todo`), Jira (via `jira-issue-manager`), then GitHub issues via `gh` (`github-cli`).
-- **Labels**: reuse existing tracker labels rather than creating `ready-for-agent` unilaterally. On GitHub, run `gh label list` first and ask before creating any missing label.
-- **Seams and testing**: use `codebase-design` vocabulary when proposing seams, and align Testing Decisions with `test-driven-development` and `farley-tdd` (test external behaviour at the seam, not implementation details).
-- **Domain language and ADRs**: use terms from `GLOSSARY.md` consistently and respect existing ADRs in the touched area.
+- **No `/setup-matt-pocock-skills`**: do not ask for it. Publish specs to the repo's shared tracker first when configured — Jira (via `jira-issue-manager`) or GitHub Issues via `gh` (`github-cli`). If no remote tracker is configured (or the user asks for a local spec), write a Markdown spec file (`docs/specs/<slug>.md`, or `${XDG_CACHE_HOME:-~/.cache}/agent-skills/specs/<repo>/<slug>.md` to keep the repo clean) rather than stuffing a multi-section spec into `todo add`.
+- **Labels & issue types**: reuse existing tracker labels rather than creating `ready-for-agent` unilaterally. On GitHub, run `gh label list` first and ask before creating any missing label. On Jira, confirm the issue type (e.g. Epic or Story) and reuse existing labels/components. For local Markdown specs, record status in the file header instead of labels.
+- **Seams and testing**: use `codebase-design` vocabulary when proposing seams, and align Testing Decisions with `farley-atdd` (name the black-box acceptance seam — public interface plus external dependencies to stub at the boundary), `test-driven-development`, and `farley-tdd`.
+- **Domain language and ADRs**: reference `GLOSSARY.md` (`domain-modeling`) and existing ADRs (`architecture-decision-records`) in the touched area.
 - **Next steps**: hand off to `to-tickets` to slice the spec into tracer-bullet tickets, or `implement-spec` when tickets are ready.
 
 ## Gotchas
 
-- Do not start a new interview — only confirm the proposed test seams with the user before publishing the spec.
-- Omit volatile file paths and code snippets from Implementation Decisions unless inlining a trimmed, decision-rich snippet produced by a `prototype`.
+- Upstream instructs applying `ready-for-agent` directly — never create that label on GitHub or Jira without asking the user first.
+- When both a remote tracker (GitHub/Jira) and a local `todo` backlog exist, confirm where the spec should be published before writing it.
+- Never leak private `todo` backlog IDs into a spec published to GitHub or Jira.
