@@ -1,6 +1,12 @@
 ---
 name: writing-for-agents
-description: Reference principles for writing documents consumed by AI agents — skills, AGENTS.md, CLAUDE.md, and pointer-reached docs (context pointers, information hierarchy, leading words, pruning). Use when authoring or tightening agent instructions, skill prose, or AGENTS.md files. Not for scaffolding and validating skills (use skill-creator) or splitting a bloated AGENTS.md into progressive-disclosure files (use agent-md-refactor).
+description: >
+  Write, tighten, and refactor documents consumed by AI agents — skills,
+  AGENTS.md, CLAUDE.md, and pointer-reached docs (context pointers, information
+  hierarchy, progressive disclosure, leading words, pruning). Use when
+  authoring or tightening agent instructions, skill prose, or splitting a
+  bloated AGENTS.md or CLAUDE.md into organized linked files. Not for
+  scaffolding and validating Agent Skill folders (use skill-creator).
 ---
 
 # Writing For Agents
@@ -12,8 +18,9 @@ Read that file first and follow it. If it is missing or stale, refresh the clone
 ## Local Overrides & Biases
 
 - **Upstream companion reference**: when writing or editing a skill, also read `${XDG_CACHE_HOME:-~/.cache}/agent-skills/mattpocock/skills/productivity/writing-for-agents/SKILL-MECHANICS.md` for frontmatter, invocation choice, and router skills.
+- **Refactoring a bloated `AGENTS.md` / `CLAUDE.md`**: read [references/refactor-agent-md.md](references/refactor-agent-md.md) when decomposing a monolithic agent instruction file into a minimal root plus linked progressive-disclosure docs (find contradictions → extract essentials → group → structure → prune).
 - **Repo skill standards**: when authoring skills in this repository, pair these prose levers with `skill-creator` (`references/principles.md` and `quick_validate.py --run-tests`). Local validation rules win where they are stricter.
-- **Related skills**: pair with `asd-ste100` for machine-parsed tool descriptions and error messages, and `agent-md-refactor` when decomposing a bloated `AGENTS.md` or `CLAUDE.md`.
+- **Related skills**: pair with `asd-ste100` for machine-parsed tool descriptions and error messages.
 
 ## Gotchas
 

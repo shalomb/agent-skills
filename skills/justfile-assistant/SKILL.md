@@ -1,6 +1,6 @@
 ---
 name: justfile-assistant
-description: Create well-formed justfiles with test ladder patterns, standard recipes (install, build, test, clean, lint, dev, docs), and Makefile compatibility wrappers. Detects project type and generates appropriate recipes for Node.js, Python, Rust, Go, Terraform, and generic projects. Use when creating or fixing a justfile, or adding standard recipes to a project. Not for running tests directly (use test-accordion). Triggers include 'justfile', 'just recipes', 'test ladder'.
+description: Create well-formed justfiles with test ladder patterns, standard recipes (install, build, test, clean, lint, dev, docs), Makefile compatibility wrappers, and elastic inner/outer test-loop execution. Detects project type and generates appropriate recipes for Node.js, Python, Rust, Go, Terraform, and generic projects. Use when creating or fixing a justfile, adding standard recipes, or expanding/contracting a test ladder during inner/outer feedback loops. Not for writing tests test-first (use test-driven-development). Triggers include 'justfile', 'just recipes', 'test ladder', 'elastic loop'.
 ---
 
 # Justfile Assistant
@@ -98,6 +98,9 @@ just test (Master Orchestrator)
 **Benefits:**
 - Developers get feedback on the fastest checks first (lint/format)
 - CI/CD doesn't run slow E2E tests if linting fails
+
+### Running the Elastic Test Loop (Expand & Contract)
+Read [references/elastic-test-loop.md](references/elastic-test-loop.md) when actively iterating through a repo's existing test ladder (fast-fail inner loop → full outer loop → diagnostic contraction on regression), and run `scripts/discover_ladder.py` to discover existing `justfile`/`Makefile` rungs without modifying repo files.
 - Each rung stops on failure—no wasted time on subsequent tiers
 - Encourages breaking test suites into focused, purposeful groups
 

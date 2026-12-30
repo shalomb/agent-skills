@@ -1,8 +1,3 @@
----
-name: test-accordion
-description: Manage the "Elastic Loop" of development by expanding and contracting test scope. Use when (1) coding in a "Fast-Fail" inner loop (3-5s), (2) graduating to a "Full-Validation" outer loop (2-3m), or (3) performing "Diagnostic Contraction" to a specific Unit Eval after a regression.
----
-
 # Test Accordion: Elastic Loop Management
 
 This skill orchestrates a dynamic, signal-driven control loop where the test "aperture" expands for confidence and contracts for focus.

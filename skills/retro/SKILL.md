@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Run a retrospective on a coding session and propose improvements to the agent's environment (skills, AGENTS.md, tooling). Use when a session just finished, went badly, or the user says retro, retrospective, or what should we change. Not for extracting software design principles from a diff (use lessons-learned) or saving session state to resume later (use handoff).
+description: Run a retrospective on a coding session and propose improvements to the agent's environment (skills, AGENTS.md, tooling). Use when a session just finished, went badly, or the user says retro, retrospective, or what should we change. Not for extracting software design principles from a diff (use software-design-principles) or saving session state to resume later (use handoff).
 metadata:
   disable-model-invocation: "true"
 ---
@@ -13,7 +13,7 @@ Read that file first and follow it. If it is missing or stale, refresh the clone
 
 ## Local Overrides & Biases
 
-- **Lessons**: record durable takeaways with the `lessons-learned` skill rather than inventing a new store.
+- **Lessons**: record durable engineering takeaways with `software-design-principles` rather than inventing a new store.
 - **Backlog**: turn each proposed environment change into a `todo` backlog card (`todo add`), not a bare bullet. Keep ticket ids out of commit messages.
 - **Output outside the repo**: write the retro document to `${XDG_CACHE_HOME:-~/.cache}/agent-skills/retro/<repo>/<date>-<slug>.md`. Never commit it and never drop it in the workspace.
 - Propose changes; do not apply them to AGENTS.md or skills without the user's go-ahead.

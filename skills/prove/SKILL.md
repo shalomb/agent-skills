@@ -15,7 +15,7 @@ Popperian: attack the claim, and call it proven only when it survives a check th
 2. **Classify and pick methods, cheapest tier first** (see [methods](references/methods.md)). Tier 0 is mechanical and needs no model. Climb a tier only when the lower one returns UNDECIDABLE.
 3. **Attack first.** Run the check built to break the hypothesis: red at the base commit, a negative control, a mutation that must flip it. A check that was already green before the change proves nothing.
 4. **Verdict:** `PROVEN`, `DISPROVEN`, `PARTIAL` or `UNDECIDABLE`, with evidence (real command output), which methods agreed, and residual risk.
-5. **Keep.** Prefer extending an existing test over adding one; propose it and write only with the user's approval. Capture surprises with `lessons-learned`.
+5. **Keep.** Prefer extending an existing test over adding one; propose it and write only with the user's approval. Capture surprises with `software-design-principles`.
 
 ## Rules
 
